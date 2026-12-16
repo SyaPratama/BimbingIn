@@ -1,0 +1,2098 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: Portal Bimbingan Mahasiswa - Dosen API
+  version: 1.1.0
+  description: |
+    Kontrak REST API versi 1 untuk Portal Bimbingan Mahasiswa - Dosen.
+
+    Semua endpoint berada di bawah /api/v1 dan mengembalikan envelope JSON yang
+    sama: success, message, data, dan meta. Identitas resource yang dikirim atau
+    diterima melalui API publik selalu UUID; integer internal aplikasi tidak
+    menjadi bagian dari URL atau payload resource.
+
+    Badge dan penghitung pending adalah snapshot pada waktu respons. Kontrak ini
+    tidak menjanjikan pengiriman real-time atau integrasi provider push tertentu.
+    SSO akademik tidak diklaim tersedia karena provider dan protokolnya belum
+    ditentukan; login yang dikontrak menggunakan kredensial aplikasi.
+  contact:
+    name: BimbingIn API
+  license:
+    name: Proprietary
+    identifier: proprietary
+servers:
+  - url: https://api-bimbingan.kampus.ac.id/api/v1
+    description: Production Server
+tags:
+  - name: Authentication
+    description: Login, logout, token, dan cookie session.
+  - name: Student
+    description: Operasi portal mahasiswa pada supervision milik sendiri.
+  - name: Lecturer
+    description: Operasi dosen pada supervision mahasiswa bimbingannya.
+  - name: Documents
+    description: Dokumen privat, versi append-only, review, dan signed download.
+
+components:
+  securitySchemes:
+    SanctumBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: SanctumToken
+      description: Token Sanctum terikat perangkat untuk aplikasi mobile.
+    SanctumSpaCookie:
+      type: apiKey
+      in: cookie
+      name: laravel_session
+      description: |
+        Cookie sesi HttpOnly untuk SPA desktop. Klien juga harus mengirim
+        X-XSRF-TOKEN sesuai alur CSRF Sanctum pada request yang mengubah data.
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+        format: uuid
+      description: |
+        Kunci UUID unik klien. Jika dikirim, server menyimpan hasil mutasi secara
+        atomik dan mengembalikan hasil yang sama untuk pengulangan request dengan
+        payload dan identitas pengguna yang sama.
+    RequiredIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: |
+        Wajib untuk transaksi booking, keputusan sesi, dan verifikasi catatan.
+        Pengulangan dengan payload berbeda menghasilkan IDEMPOTENCY_KEY_REUSED.
+    XsrfToken:
+      name: X-XSRF-TOKEN
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    UuidPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: UUID publik resource.
+    SessionIdPath:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: UUID publik sesi bimbingan.
+    NoteIdPath:
+      name: noteId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: UUID publik catatan bimbingan.
+    DocumentIdPath:
+      name: documentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: UUID publik dokumen bimbingan.
+    VersionIdPath:
+      name: versionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: UUID publik versi dokumen.
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PerPage:
+      name: per_page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    DateFrom:
+      name: date_from
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+    DateTo:
+      name: date_to
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+
+  responses:
+    Unauthorized:
+      description: Kredensial tidak ada, tidak valid, atau token sudah dicabut.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Autentikasi diperlukan.
+            data:
+              error_code: UNAUTHENTICATED
+              errors: {}
+            meta:
+              timestamp: '2026-12-17T09:00:00+07:00'
+    Forbidden:
+      description: Akun, peran, mode arsip, atau kebijakan resource menolak operasi.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Operasi tidak diizinkan.
+            data:
+              error_code: FORBIDDEN
+              errors: {}
+            meta:
+              timestamp: '2026-12-17T09:00:00+07:00'
+    NotFound:
+      description: Resource tidak ditemukan pada scope pengguna.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Resource tidak ditemukan.
+            data:
+              error_code: RESOURCE_NOT_FOUND
+              errors: {}
+            meta:
+              timestamp: '2026-12-17T09:00:00+07:00'
+    Conflict:
+      description: Konflik kuota, jadwal, idempotensi, atau transisi state machine.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Slot jadwal sudah penuh atau bertabrakan.
+            data:
+              error_code: SLOT_CONFLICT
+              errors: {}
+            meta:
+              timestamp: '2026-12-17T09:00:00+07:00'
+    Validation:
+      description: Input tidak lolos validasi atau magic-byte file.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Data yang dikirim tidak valid.
+            data:
+              error_code: VALIDATION_FAILED
+              errors:
+                file:
+                  - Berkas harus PDF asli dan berukuran paling banyak 15 MiB.
+            meta:
+              timestamp: '2026-12-17T09:00:00+07:00'
+    TooManyRequests:
+      description: Batas laju request terlampaui.
+      headers:
+        Retry-After:
+          description: Jumlah detik sebelum request boleh dicoba kembali.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: Terlalu banyak request.
+            data:
+              error_code: RATE_LIMITED
+              errors: {}
+            meta:
+              timestamp: '2026-12-17T09:00:00+07:00'
+
+  schemas:
+    PortalRole:
+      type: string
+      enum: [mahasiswa, dosen, admin]
+    SupervisionRole:
+      type: string
+      enum: [pembimbing_1, pembimbing_2]
+    SupervisionStatus:
+      type: string
+      enum: [active, completed, terminated]
+    SessionStatus:
+      type: string
+      enum: [pending, approved, rejected, rescheduled, completed, cancelled, expired, no_show]
+    NoteStatus:
+      type: string
+      enum: [draft, submitted, verified, revision_needed]
+    DocumentStage:
+      type: string
+      enum: [proposal, bab_1, bab_2, bab_3, bab_4, bab_5, full_draft, revisi_sidang]
+    DocumentReviewStatus:
+      type: string
+      enum: [submitted, under_review, revision_needed, approved]
+    GuidanceMode:
+      type: string
+      enum: [online, offline]
+    BadgeVariant:
+      type: string
+      enum: [neutral, info, warning, success, danger]
+    ExportFormat:
+      type: string
+      enum: [pdf, xlsx]
+
+    ApiMeta:
+      type: object
+      required: [timestamp]
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        badges:
+          $ref: '#/components/schemas/BadgeCounts'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        idempotency_replayed:
+          type: boolean
+          description: True jika response berasal dari hasil idempotensi yang tersimpan.
+      additionalProperties: false
+    BadgeCounts:
+      type: object
+      required: [unread_notifications, pending_actions]
+      properties:
+        unread_notifications:
+          type: integer
+          minimum: 0
+        pending_actions:
+          type: integer
+          minimum: 0
+        pending_schedules:
+          type: integer
+          minimum: 0
+        unverified_notes:
+          type: integer
+          minimum: 0
+        pending_documents:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    Pagination:
+      type: object
+      required: [current_page, per_page, total, last_page]
+      properties:
+        current_page:
+          type: integer
+          minimum: 1
+        per_page:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        last_page:
+          type: integer
+          minimum: 1
+      additionalProperties: false
+    SuccessEnvelope:
+      type: object
+      required: [success, message, data, meta]
+      properties:
+        success:
+          const: true
+        message:
+          type: string
+        data: {}
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+      additionalProperties: false
+    ErrorCode:
+      type: string
+      description: Kode stabil untuk penanganan error oleh klien.
+      enum:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - RESOURCE_NOT_FOUND
+        - VALIDATION_FAILED
+        - RATE_LIMITED
+        - SLOT_CONFLICT
+        - SLOT_QUOTA_EXCEEDED
+        - IDEMPOTENCY_KEY_REQUIRED
+        - IDEMPOTENCY_KEY_REUSED
+        - INVALID_STATE_TRANSITION
+        - SUPERVISION_INACTIVE
+        - SESSION_CANCELLATION_CUTOFF
+        - NOTE_NOT_READY
+        - VERIFIED_NOTE_LOCKED
+        - DOCUMENT_FINAL_LOCKED
+        - FILE_INVALID_PDF
+        - FILE_TOO_LARGE
+        - SIGNED_URL_UNAVAILABLE
+        - ARCHIVE_READ_ONLY
+    ErrorData:
+      type: object
+      required: [error_code, errors]
+      properties:
+        error_code:
+          $ref: '#/components/schemas/ErrorCode'
+        errors:
+          type: object
+          description: Kesalahan per field; objek kosong jika error tidak terkait field.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      additionalProperties: false
+    ErrorResponse:
+      type: object
+      required: [success, message, data, meta]
+      properties:
+        success:
+          const: false
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ErrorData'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+      additionalProperties: false
+
+    StatusBadge:
+      type: object
+      required: [label, variant]
+      properties:
+        label:
+          type: string
+        variant:
+          $ref: '#/components/schemas/BadgeVariant'
+      additionalProperties: false
+    UserSummary:
+      type: object
+      required: [id, name, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/PortalRole'
+        avatar_url:
+          type: [string, 'null']
+          format: uri
+    UserProfile:
+      allOf:
+        - $ref: '#/components/schemas/UserSummary'
+        - type: object
+          required: [identity_number, email, department, is_active]
+          properties:
+            identity_number:
+              type: string
+              description: NIM atau NIDN; bukan identifier resource publik.
+            email:
+              type: string
+              format: email
+            department:
+              type: [string, 'null']
+            is_active:
+              type: boolean
+            password_changed_at:
+              type: [string, 'null']
+              format: date-time
+    SupervisionSummary:
+      type: object
+      required: [id, student, lecturer, role_type, thesis_title, academic_period, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        student:
+          $ref: '#/components/schemas/UserSummary'
+        lecturer:
+          $ref: '#/components/schemas/UserSummary'
+        role_type:
+          $ref: '#/components/schemas/SupervisionRole'
+        thesis_title:
+          type: string
+        academic_period:
+          type: string
+        status:
+          $ref: '#/components/schemas/SupervisionStatus'
+      additionalProperties: false
+
+    SessionCard:
+      type: object
+      required: [id, supervision_id, topic, scheduled_at, duration_minutes, mode, location_or_url, status, status_badge]
+      properties:
+        id:
+          type: string
+          format: uuid
+        supervision_id:
+          type: string
+          format: uuid
+        topic:
+          type: string
+        scheduled_at:
+          type: string
+          format: date-time
+        duration_minutes:
+          type: integer
+          minimum: 1
+        mode:
+          $ref: '#/components/schemas/GuidanceMode'
+        location_or_url:
+          type: [string, 'null']
+          description: Null atau disamarkan sampai status approved.
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        status_reason:
+          type: [string, 'null']
+        status_badge:
+          $ref: '#/components/schemas/StatusBadge'
+    SessionDetail:
+      allOf:
+        - $ref: '#/components/schemas/SessionCard'
+        - type: object
+          required: [agenda_notes, supervision, student, lecturer, can_cancel]
+          properties:
+            agenda_notes:
+              type: [string, 'null']
+            supervision:
+              $ref: '#/components/schemas/SupervisionSummary'
+            student:
+              $ref: '#/components/schemas/UserSummary'
+            lecturer:
+              $ref: '#/components/schemas/UserSummary'
+            decided_at:
+              type: [string, 'null']
+              format: date-time
+            can_cancel:
+              type: boolean
+            cancellation_deadline:
+              type: [string, 'null']
+              format: date-time
+            note:
+              oneOf:
+                - $ref: '#/components/schemas/GuidanceNote'
+                - type: 'null'
+    AvailabilitySlot:
+      type: object
+      required: [id, supervision_id, lecturer_id, date, starts_at, ends_at, remaining_quota, mode]
+      properties:
+        id:
+          type: string
+          format: uuid
+        supervision_id:
+          type: string
+          format: uuid
+        lecturer_id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        remaining_quota:
+          type: integer
+          minimum: 0
+        max_quota:
+          type: integer
+          minimum: 1
+        mode:
+          $ref: '#/components/schemas/GuidanceMode'
+        default_location:
+          type: [string, 'null']
+      additionalProperties: false
+    AvailabilityRule:
+      type: object
+      required: [id, day_of_week, start_time, end_time, max_quota, default_mode, is_active]
+      properties:
+        id:
+          type: string
+          format: uuid
+        day_of_week:
+          type: integer
+          minimum: 1
+          maximum: 7
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        max_quota:
+          type: integer
+          minimum: 1
+        default_mode:
+          $ref: '#/components/schemas/GuidanceMode'
+        default_location:
+          type: [string, 'null']
+        is_active:
+          type: boolean
+      additionalProperties: false
+
+    GuidanceNote:
+      type: object
+      required: [id, session_id, supervision_id, discussion_summary, next_action_plan, verification_status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        supervision_id:
+          type: string
+          format: uuid
+        discussion_summary:
+          type: string
+        next_action_plan:
+          type: string
+        lecturer_feedback:
+          type: [string, 'null']
+        verification_status:
+          $ref: '#/components/schemas/NoteStatus'
+        submitted_at:
+          type: [string, 'null']
+          format: date-time
+        verified_at:
+          type: [string, 'null']
+          format: date-time
+        verified_by:
+          oneOf:
+            - $ref: '#/components/schemas/UserSummary'
+            - type: 'null'
+      additionalProperties: false
+    LogbookEntry:
+      type: object
+      required: [session, note, supervision, student]
+      properties:
+        session:
+          $ref: '#/components/schemas/SessionCard'
+        note:
+          $ref: '#/components/schemas/GuidanceNote'
+        supervision:
+          $ref: '#/components/schemas/SupervisionSummary'
+        student:
+          $ref: '#/components/schemas/UserSummary'
+      additionalProperties: false
+
+    DownloadLink:
+      type: object
+      required: [version_id, variant, url, expires_at]
+      properties:
+        version_id:
+          type: string
+          format: uuid
+        variant:
+          type: string
+          enum: [original, annotated]
+        url:
+          type: string
+          format: uri
+          description: Temporary signed application URL; bukan URL storage publik.
+        expires_at:
+          type: string
+          format: date-time
+      additionalProperties: false
+    DocumentVersion:
+      type: object
+      required: [id, document_id, version_number, original_filename, mime_type, file_size_bytes, sha256_hash, uploaded_at, downloads]
+      properties:
+        id:
+          type: string
+          format: uuid
+        document_id:
+          type: string
+          format: uuid
+        version_number:
+          type: integer
+          minimum: 1
+        original_filename:
+          type: string
+        mime_type:
+          const: application/pdf
+        file_size_bytes:
+          type: integer
+          minimum: 1
+          maximum: 15728640
+        sha256_hash:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        uploader_note:
+          type: [string, 'null']
+        reviewer_note:
+          type: [string, 'null']
+        uploaded_at:
+          type: string
+          format: date-time
+        downloads:
+          type: array
+          description: Link tersedia paling lama 15 menit sejak dibuat.
+          items:
+            $ref: '#/components/schemas/DownloadLink'
+      additionalProperties: false
+    DocumentSummary:
+      type: object
+      required: [id, supervision_id, title, stage, latest_version_number, review_status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        supervision_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        stage:
+          $ref: '#/components/schemas/DocumentStage'
+        latest_version_number:
+          type: integer
+          minimum: 1
+        review_status:
+          $ref: '#/components/schemas/DocumentReviewStatus'
+        latest_version:
+          oneOf:
+            - $ref: '#/components/schemas/DocumentVersion'
+            - type: 'null'
+    DocumentDetail:
+      allOf:
+        - $ref: '#/components/schemas/DocumentSummary'
+        - type: object
+          required: [versions, supervision]
+          properties:
+            supervision:
+              $ref: '#/components/schemas/SupervisionSummary'
+            versions:
+              type: array
+              items:
+                $ref: '#/components/schemas/DocumentVersion'
+
+    StudentDashboard:
+      type: object
+      required: [has_active_supervision, empty_state_code, nearest_sessions, verified_session_counts, latest_document_status]
+      properties:
+        has_active_supervision:
+          type: boolean
+        empty_state_code:
+          type: [string, 'null']
+          enum: [NO_SUPERVISOR_ASSIGNED, null]
+        supervisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupervisionSummary'
+        nearest_sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionCard'
+        verified_session_counts:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+          description: Jumlah sesi terverifikasi keyed by supervision UUID.
+        latest_document_status:
+          oneOf:
+            - $ref: '#/components/schemas/DocumentSummary'
+            - type: 'null'
+      additionalProperties: false
+    LecturerDashboard:
+      type: object
+      required: [kpi, today_agenda]
+      properties:
+        kpi:
+          type: object
+          required: [active_students, pending_schedules, unverified_notes, pending_documents]
+          properties:
+            active_students:
+              type: integer
+              minimum: 0
+            pending_schedules:
+              type: integer
+              minimum: 0
+            unverified_notes:
+              type: integer
+              minimum: 0
+            pending_documents:
+              type: integer
+              minimum: 0
+          additionalProperties: false
+        today_agenda:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionCard'
+      additionalProperties: false
+    LecturerStudent:
+      type: object
+      required: [student, supervision_id, supervision_role, thesis_title, current_stage, verified_session_count, last_activity_at, inactive_warning]
+      properties:
+        student:
+          $ref: '#/components/schemas/UserSummary'
+        supervision_id:
+          type: string
+          format: uuid
+        supervision_role:
+          $ref: '#/components/schemas/SupervisionRole'
+        thesis_title:
+          type: string
+        current_stage:
+          oneOf:
+            - $ref: '#/components/schemas/DocumentStage'
+            - type: 'null'
+        verified_session_count:
+          type: integer
+          minimum: 0
+        last_activity_at:
+          type: [string, 'null']
+          format: date-time
+        inactive_warning:
+          type: boolean
+          description: True jika tidak ada aktivitas bimbingan lebih dari 14 hari.
+      additionalProperties: false
+
+    ExportData:
+      type: object
+      required: [format, filename, download]
+      properties:
+        format:
+          $ref: '#/components/schemas/ExportFormat'
+        filename:
+          type: string
+        download:
+          $ref: '#/components/schemas/DownloadLink'
+      additionalProperties: false
+    BatchVerifyResult:
+      type: object
+      required: [requested, verified, revision_needed, skipped]
+      properties:
+        requested:
+          type: integer
+          minimum: 0
+        verified:
+          type: integer
+          minimum: 0
+        revision_needed:
+          type: integer
+          minimum: 0
+        skipped:
+          type: integer
+          minimum: 0
+        skipped_note_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+
+    MobileLoginRequest:
+      type: object
+      required: [identity_number, password, device_name]
+      properties:
+        identity_number:
+          type: string
+          description: NIM/NIDN atau email yang diterima sebagai identitas login.
+          example: '2201020045'
+        password:
+          type: string
+          format: password
+          minLength: 1
+        device_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Samsung Galaxy S24
+        fcm_token:
+          type: [string, 'null']
+          description: Token notifikasi perangkat; provider push tidak diklaim oleh API.
+      additionalProperties: false
+    SpaLoginRequest:
+      type: object
+      required: [identity_number, password]
+      properties:
+        identity_number:
+          type: string
+          description: NIM/NIDN atau email yang diterima sebagai identitas login.
+        password:
+          type: string
+          format: password
+          minLength: 1
+        remember:
+          type: boolean
+          default: false
+      additionalProperties: false
+    LoginData:
+      type: object
+      required: [user, auth_mode, access_token, token_type]
+      properties:
+        user:
+          $ref: '#/components/schemas/UserProfile'
+        auth_mode:
+          type: string
+          enum: [mobile_bearer, spa_cookie]
+        access_token:
+          type: [string, 'null']
+          description: Diisi hanya pada mobile_bearer; SPA menerima cookie HttpOnly.
+        token_type:
+          type: [string, 'null']
+          enum: [Bearer, null]
+        expires_at:
+          type: [string, 'null']
+          format: date-time
+      additionalProperties: false
+    LogoutData:
+      type: object
+      required: [revoked_device_count]
+      properties:
+        revoked_device_count:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    AvailabilityRuleInput:
+      type: object
+      required: [day_of_week, start_time, end_time, max_quota, default_mode, is_active]
+      properties:
+        day_of_week:
+          type: integer
+          minimum: 1
+          maximum: 7
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        max_quota:
+          type: integer
+          minimum: 1
+        default_mode:
+          $ref: '#/components/schemas/GuidanceMode'
+        default_location:
+          type: [string, 'null']
+        is_active:
+          type: boolean
+      additionalProperties: false
+    AvailabilityUpdateRequest:
+      type: object
+      required: [availabilities]
+      properties:
+        availabilities:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/AvailabilityRuleInput'
+      additionalProperties: false
+    SessionCreateRequest:
+      type: object
+      required: [supervision_id, topic, scheduled_at, duration_minutes, mode, location_or_url]
+      properties:
+        supervision_id:
+          type: string
+          format: uuid
+        topic:
+          type: string
+          minLength: 1
+          maxLength: 255
+        agenda_notes:
+          type: [string, 'null']
+        scheduled_at:
+          type: string
+          format: date-time
+          description: Waktu dengan zona waktu eksplisit.
+        duration_minutes:
+          type: integer
+          minimum: 1
+          default: 30
+          description: Batas atas/bawah bisnis mengikuti konfigurasi jadwal server.
+        mode:
+          $ref: '#/components/schemas/GuidanceMode'
+        location_or_url:
+          type: string
+          minLength: 1
+          description: URL rapat untuk online atau ruang untuk offline.
+      additionalProperties: false
+    SessionCancelRequest:
+      type: object
+      properties:
+        reason:
+          type: [string, 'null']
+          maxLength: 1000
+      additionalProperties: false
+    SessionDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approved, rejected, rescheduled, no_show]
+        status_reason:
+          type: [string, 'null']
+          description: Wajib untuk rejected, rescheduled, dan no_show.
+        rescheduled_at:
+          type: [string, 'null']
+          format: date-time
+          description: Wajib untuk decision rescheduled.
+        duration_minutes:
+          type: [integer, 'null']
+          minimum: 1
+          description: Durasi baru; hanya digunakan pada rescheduled.
+        mode:
+          oneOf:
+            - $ref: '#/components/schemas/GuidanceMode'
+            - type: 'null'
+        location_or_url:
+          type: [string, 'null']
+      additionalProperties: false
+    NoteWriteRequest:
+      type: object
+      required: [discussion_summary, next_action_plan, action]
+      properties:
+        discussion_summary:
+          type: string
+          minLength: 1
+        next_action_plan:
+          type: string
+          minLength: 1
+        action:
+          type: string
+          enum: [draft, submit]
+      additionalProperties: false
+    NoteVerifyRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [verified, revision_needed]
+        lecturer_feedback:
+          type: [string, 'null']
+          description: Wajib saat decision revision_needed.
+      additionalProperties: false
+    BatchVerifyRequest:
+      type: object
+      required: [note_ids, decision]
+      properties:
+        note_ids:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+        decision:
+          type: string
+          enum: [verified, revision_needed]
+        lecturer_feedback:
+          type: [string, 'null']
+          description: Wajib saat decision revision_needed dan diterapkan ke item yang diproses.
+      additionalProperties: false
+    DocumentUploadRequest:
+      type: object
+      required: [supervision_id, stage, title, file]
+      properties:
+        supervision_id:
+          type: string
+          format: uuid
+        stage:
+          $ref: '#/components/schemas/DocumentStage'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        uploader_note:
+          type: [string, 'null']
+        file:
+          type: string
+          format: binary
+          maxLength: 15728640
+          description: PDF asli dengan magic bytes; maksimum 15 MiB (15,728,640 byte).
+      additionalProperties: false
+    DocumentReviewRequest:
+      type: object
+      required: [review_status]
+      properties:
+        review_status:
+          $ref: '#/components/schemas/DocumentReviewStatus'
+        reviewer_note:
+          type: [string, 'null']
+        annotated_file:
+          type: string
+          format: binary
+          maxLength: 15728640
+          description: PDF anotasi opsional, divalidasi sebagai PDF asli dan disimpan privat.
+      additionalProperties: false
+
+    LoginResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/LoginData'
+    LogoutResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/LogoutData'
+    DashboardStudentResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/StudentDashboard'
+    DashboardLecturerResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/LecturerDashboard'
+    AvailabilityListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/AvailabilitySlot'
+              additionalProperties: false
+    AvailabilityUpdateResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/AvailabilityRule'
+              additionalProperties: false
+    SessionResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/SessionDetail'
+    SessionListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SessionCard'
+              additionalProperties: false
+    NoteResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/GuidanceNote'
+    LogbookResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/LogbookEntry'
+              additionalProperties: false
+    DocumentListResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/DocumentSummary'
+              additionalProperties: false
+    DocumentResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/DocumentDetail'
+    DownloadResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/DownloadLink'
+    LecturerStudentsResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/LecturerStudent'
+              additionalProperties: false
+    ExportResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ExportData'
+    BatchVerifyResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/BatchVerifyResult'
+
+paths:
+  /auth/mobile/login:
+    post:
+      operationId: mobileLogin
+      summary: Masuk Mobile Mahasiswa
+      description: Menerbitkan token Sanctum yang terikat pada device_name.
+      tags: [Authentication]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileLoginRequest'
+      responses:
+        '200':
+          description: Autentikasi berhasil.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /auth/spa/login:
+    post:
+      operationId: spaLogin
+      summary: Masuk SPA Desktop
+      description: Membuat sesi cookie Sanctum setelah klien menyelesaikan alur CSRF Sanctum.
+      tags: [Authentication]
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaLoginRequest'
+      responses:
+        '200':
+          description: Sesi cookie HttpOnly dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Keluar dan cabut sesi atau token perangkat aktif
+      tags: [Authentication]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: Sesi atau token perangkat aktif dicabut.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /student/dashboard:
+    get:
+      operationId: studentDashboard
+      summary: Dashboard mahasiswa
+      description: Mengembalikan empty state NO_SUPERVISOR_ASSIGNED bila tidak ada supervision aktif.
+      tags: [Student]
+      security:
+        - SanctumBearerAuth: []
+      responses:
+        '200':
+          description: Ringkasan bimbingan dan dokumen mahasiswa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardStudentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /student/availabilities:
+    get:
+      operationId: studentAvailabilities
+      summary: Baca slot ketersediaan dosen
+      description: Membaca slot konkret pada tanggal terpilih untuk supervision aktif tertentu.
+      tags: [Student]
+      security:
+        - SanctumBearerAuth: []
+      parameters:
+        - name: supervision_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Default server adalah rentang tanggal terdekat yang tersedia.
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Slot ketersediaan beserta sisa kuota.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /student/sessions:
+    get:
+      operationId: studentSessions
+      summary: Daftar sesi bimbingan mahasiswa
+      tags: [Student]
+      security:
+        - SanctumBearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/SessionStatus'
+        - name: supervision_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/DateFrom'
+        - $ref: '#/components/parameters/DateTo'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Sesi milik mahasiswa dalam bentuk SessionCard seragam.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: studentCreateSession
+      summary: Ajukan sesi bimbingan baru
+      description: |
+        Membuat sesi pending pada supervision aktif. Operasi wajib idempoten dan
+        ditolak untuk supervision completed atau terminated, kuota penuh, dan overlap.
+      tags: [Student]
+      security:
+        - SanctumBearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RequiredIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionCreateRequest'
+      responses:
+        '201':
+          description: Pengajuan berhasil dibuat dengan status pending.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /student/sessions/{sessionId}:
+    get:
+      operationId: studentSessionDetail
+      summary: Detail sesi bimbingan mahasiswa
+      description: URL atau lokasi rapat hanya dikembalikan setelah status approved.
+      tags: [Student]
+      security:
+        - SanctumBearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SessionIdPath'
+      responses:
+        '200':
+          description: Detail sesi dengan alasan keputusan dan hak pembatalan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /student/sessions/{sessionId}/cancel:
+    patch:
+      operationId: studentCancelSession
+      summary: Batalkan sesi bimbingan
+      description: Mahasiswa hanya dapat membatalkan sesi approved paling lambat dua jam sebelum scheduled_at.
+      tags: [Student]
+      security:
+        - SanctumBearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SessionIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionCancelRequest'
+      responses:
+        '200':
+          description: Sesi berubah menjadi cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+
+  /student/sessions/{sessionId}/notes:
+    post:
+      operationId: studentWriteNote
+      summary: Simpan draf atau kirim catatan pascabimbingan
+      description: Hanya sesi approved yang waktunya sudah dimulai dan belum no_show atau verified yang dapat ditulis.
+      tags: [Student]
+      security:
+        - SanctumBearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SessionIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteWriteRequest'
+      responses:
+        '200':
+          description: Catatan berhasil disimpan atau dikirim.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+
+  /student/logbook:
+    get:
+      operationId: studentLogbook
+      summary: Logbook mahasiswa
+      description: Riwayat sesi dan status catatan, dapat difilter per pembimbing.
+      tags: [Student]
+      security:
+        - SanctumBearerAuth: []
+      parameters:
+        - name: supervision_role
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SupervisionRole'
+        - name: verification_status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/NoteStatus'
+        - $ref: '#/components/parameters/DateFrom'
+        - $ref: '#/components/parameters/DateTo'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Logbook terurut kronologis.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogbookResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /student/documents:
+    get:
+      operationId: studentDocuments
+      summary: Daftar dokumen mahasiswa
+      tags: [Student]
+      security:
+        - SanctumBearerAuth: []
+      parameters:
+        - name: stage
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DocumentStage'
+        - name: review_status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DocumentReviewStatus'
+        - name: supervision_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Dokumen dalam scope mahasiswa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: studentUploadDocument
+      summary: Unggah dokumen atau versi revisi
+      description: |
+        Setiap upload membuat document_versions baru dengan nomor sekuensial. Berkas
+        disimpan privat, divalidasi magic bytes PDF, dan tidak boleh mengganti versi
+        yang telah ditinjau. Upload baru pada status approved ditolak sampai dosen
+        mengubah status menjadi revision_needed.
+      tags: [Student]
+      security:
+        - SanctumBearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentUploadRequest'
+      responses:
+        '201':
+          description: Dokumen dan versi baru tersimpan pada private storage.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+
+  /student/documents/{id}:
+    get:
+      operationId: studentDocumentDetail
+      summary: Detail dokumen mahasiswa
+      tags: [Student, Documents]
+      security:
+        - SanctumBearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UuidPath'
+      responses:
+        '200':
+          description: Riwayat append-only versi beserta link bertanda tangan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /documents/{documentId}:
+    get:
+      operationId: documentDetail
+      summary: Detail dokumen lintas role yang berwenang
+      description: Dapat dibaca mahasiswa pemilik atau dosen pembimbing yang relevan.
+      tags: [Documents]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentIdPath'
+      responses:
+        '200':
+          description: Detail dokumen dan daftar versi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /documents/{documentId}/versions/{versionId}/download:
+    get:
+      operationId: documentVersionDownload
+      summary: Dapatkan signed download URL
+      description: |
+        Mengotorisasi pemilik atau dosen pembimbing lalu mengembalikan URL aplikasi
+        bertanda tangan yang berlaku 15 menit. Endpoint tidak pernah mengembalikan
+        path bucket atau URL storage publik.
+      tags: [Documents]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentIdPath'
+        - $ref: '#/components/parameters/VersionIdPath'
+        - name: variant
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [original, annotated]
+            default: original
+          description: annotated hanya tersedia jika dosen mengunggah berkas anotasi.
+      responses:
+        '200':
+          description: URL download privat sementara.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /lecturer/dashboard:
+    get:
+      operationId: lecturerDashboard
+      summary: Dashboard dosen
+      description: KPI dan agenda hari ini; badge adalah snapshot, bukan stream real-time.
+      tags: [Lecturer]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      responses:
+        '200':
+          description: KPI mahasiswa, jadwal pending, catatan, dan dokumen.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardLecturerResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /lecturer/students:
+    get:
+      operationId: lecturerStudents
+      summary: Direktori mahasiswa bimbingan
+      tags: [Lecturer]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Nama atau identitas akademik mahasiswa.
+        - name: supervision_role
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SupervisionRole'
+        - name: inactive_only
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Mahasiswa pada supervision milik dosen saja.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LecturerStudentsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /lecturer/availabilities:
+    put:
+      operationId: lecturerUpdateAvailabilities
+      summary: Ganti pola ketersediaan mingguan dosen
+      description: PUT mengganti himpunan aturan ketersediaan milik dosen yang sedang login.
+      tags: [Lecturer]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvailabilityUpdateRequest'
+      responses:
+        '200':
+          description: Aturan ketersediaan terbaru.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityUpdateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+
+  /lecturer/sessions/{sessionId}/decide:
+    patch:
+      operationId: lecturerDecideSession
+      summary: Putuskan pengajuan sesi
+      description: Mendukung approved, rejected, rescheduled, dan no_show melalui state machine.
+      tags: [Lecturer]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - $ref: '#/components/parameters/SessionIdPath'
+        - $ref: '#/components/parameters/RequiredIdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionDecisionRequest'
+      responses:
+        '200':
+          description: Status sesi dan metadata keputusan diperbarui.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /lecturer/notes/{noteId}/verify:
+    patch:
+      operationId: lecturerVerifyNote
+      summary: Verifikasi satu catatan mahasiswa
+      description: Quick action desktop/mobile yang idempoten dan mengunci catatan verified secara permanen.
+      tags: [Lecturer]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - $ref: '#/components/parameters/NoteIdPath'
+        - $ref: '#/components/parameters/RequiredIdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteVerifyRequest'
+      responses:
+        '200':
+          description: Status verifikasi catatan diperbarui.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /lecturer/logbook:
+    get:
+      operationId: lecturerLogbook
+      summary: Logbook mahasiswa bimbingan
+      description: Filter lintas mahasiswa dibatasi pada supervision yang dimiliki dosen.
+      tags: [Lecturer]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - name: student_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: UUID publik mahasiswa, bukan integer internal.
+        - name: student_name
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: supervision_role
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SupervisionRole'
+        - name: verification_status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/NoteStatus'
+        - $ref: '#/components/parameters/DateFrom'
+        - $ref: '#/components/parameters/DateTo'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Logbook terfilter dan terpagina.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogbookResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /lecturer/logbook/batch-verify:
+    post:
+      operationId: lecturerBatchVerifyNotes
+      summary: Verifikasi batch catatan logbook
+      description: Memproses catatan yang berada pada scope dosen; item ilegal dilaporkan sebagai skipped.
+      tags: [Lecturer]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequiredIdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchVerifyRequest'
+      responses:
+        '200':
+          description: Hasil batch dengan jumlah item yang diproses dan dilewati.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchVerifyResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /lecturer/logbook/export:
+    get:
+      operationId: lecturerExportLogbook
+      summary: Ekspor logbook PDF atau XLSX
+      description: Mengembalikan signed URL privat untuk berkas ekspor yang telah dibuat.
+      tags: [Lecturer]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - name: format
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ExportFormat'
+        - name: student_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: student_name
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: verification_status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/NoteStatus'
+        - $ref: '#/components/parameters/DateFrom'
+        - $ref: '#/components/parameters/DateTo'
+      responses:
+        '200':
+          description: Metadata ekspor dan URL bertanda tangan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Validation'
+
+  /lecturer/documents:
+    get:
+      operationId: lecturerDocumentQueue
+      summary: Antrean dokumen mahasiswa
+      description: Daftar dokumen pada supervision aktif yang berada dalam scope dosen.
+      tags: [Lecturer, Documents]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - name: review_status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DocumentReviewStatus'
+        - name: stage
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DocumentStage'
+        - name: student_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Antrean dokumen yang dapat direview dosen.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /lecturer/documents/{documentId}/review:
+    post:
+      operationId: lecturerReviewDocument
+      summary: Review dokumen dan unggah anotasi
+      description: Mengubah status review melalui state machine dan menyimpan PDF anotasi privat jika dikirim.
+      tags: [Lecturer, Documents]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentReviewRequest'
+      responses:
+        '200':
+          description: Status review dan anotasi dokumen diperbarui.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+
+x-source-ambiguities:
+  - The source documents do not specify a duration range; duration_minutes is positive and the server's configured business bounds apply.
+  - The source endpoint table omits a batch-verification path and a signed-download path; this contract defines /lecturer/logbook/batch-verify and /documents/{documentId}/versions/{versionId}/download.
+  - The source documents do not define export processing latency; the contract returns a completed export's temporary signed URL and does not claim asynchronous or real-time delivery.
+  - The source documents mention SSO and FCM but do not name providers or protocols; this contract exposes credential login and optional fcm_token storage only.
