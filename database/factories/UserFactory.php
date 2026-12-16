@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\PortalRole;
 use App\Enums\TeamRole;
 use App\Models\Team;
 use App\Models\User;
@@ -60,6 +61,24 @@ class UserFactory extends Factory
 
     /**
      * Indicate that the model's email address should be unverified.
+     */
+    public function mahasiswa(): static
+    {
+        return $this->state(['portal_role' => PortalRole::Mahasiswa]);
+    }
+
+    public function dosen(): static
+    {
+        return $this->state(['portal_role' => PortalRole::Dosen]);
+    }
+
+    public function admin(): static
+    {
+        return $this->state(['portal_role' => PortalRole::Admin]);
+    }
+
+    /**
+     * Indicate that the user's email address should be unverified.
      */
     public function unverified(): static
     {

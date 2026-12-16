@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Concerns\HasTeams;
+use App\Enums\PortalRole;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -22,6 +24,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $email
  * @property string|null $public_uuid
+ * @property PortalRole|null $portal_role
+ * @property bool $is_active
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -36,7 +40,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property-read Collection<int, Membership> $teamMemberships
  * @property-read Collection<int, Team> $teams
  */
-#[Fillable(['name', 'email', 'password', 'current_team_id'])]
+#[Fillable(['name', 'email', 'password', 'current_team_id', 'identity_number', 'portal_role', 'department', 'avatar_path', 'is_active', 'password_changed_at'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -54,6 +58,10 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             if ($user->public_uuid === null) {
                 $user->public_uuid = (string) Str::uuid7();
             }
+
+            if (! array_key_exists('is_active', $user->getAttributes())) {
+                $user->is_active = true;
+            }
         });
 
         static::updating(function (User $user): void {
@@ -61,6 +69,24 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
                 throw new \LogicException('User public_uuid is immutable after creation.');
             }
         });
+    }
+
+    /** @return HasMany<Supervision, $this> */
+    public function supervisionsAsStudent(): HasMany
+    {
+        return $this->hasMany(Supervision::class, 'student_id');
+    }
+
+    /** @return HasMany<Supervision, $this> */
+    public function supervisionsAsLecturer(): HasMany
+    {
+        return $this->hasMany(Supervision::class, 'lecturer_id');
+    }
+
+    /** @return HasMany<UserDevice, $this> */
+    public function devices(): HasMany
+    {
+        return $this->hasMany(UserDevice::class);
     }
 
     /**
@@ -73,6 +99,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'portal_role' => PortalRole::class,
+            'is_active' => 'boolean',
             /* @chisel-2fa */
             'two_factor_confirmed_at' => 'datetime',
             /* @end-chisel-2fa */
