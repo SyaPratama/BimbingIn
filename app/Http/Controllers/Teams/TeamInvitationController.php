@@ -22,12 +22,15 @@ class TeamInvitationController extends Controller
      */
     public function store(CreateTeamInvitationRequest $request, Team $team): RedirectResponse
     {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+
         Gate::authorize('inviteMember', $team);
 
         $invitation = $team->invitations()->create([
             'email' => $request->validated('email'),
             'role' => TeamRole::from($request->validated('role')),
-            'invited_by' => $request->user()->id,
+            'invited_by' => $user->id,
             'expires_at' => now()->addDays(3),
         ]);
 
@@ -61,6 +64,7 @@ class TeamInvitationController extends Controller
     public function accept(RespondToTeamInvitationRequest $request, TeamInvitation $invitation): RedirectResponse
     {
         $user = $request->user();
+        abort_unless($user !== null, 401);
 
         DB::transaction(function () use ($user, $invitation) {
             $team = $invitation->team;

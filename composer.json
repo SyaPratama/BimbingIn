@@ -59,6 +59,24 @@
         "lint:check": [
             "pint --parallel --test"
         ],
+        "check:clean-tree": [
+            "bash scripts/check-clean-tree.sh"
+        ],
+        "check:pint": [
+            "pint --parallel --test"
+        ],
+        "check:phpstan": [
+            "phpstan analyse --level=8 --memory-limit=512M"
+        ],
+        "test:backend": [
+            "@php artisan test --parallel"
+        ],
+        "check:quality": [
+            "@check:clean-tree",
+            "@check:pint",
+            "@check:phpstan",
+            "@test:backend"
+        ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
             "npm run check",
@@ -66,7 +84,7 @@
             "@test"
         ],
         "types:check": [
-            "phpstan analyse"
+            "phpstan analyse --memory-limit=512M"
         ],
         "test": [
             "@php artisan config:clear --ansi",

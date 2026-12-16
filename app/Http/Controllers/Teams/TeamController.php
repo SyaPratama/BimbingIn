@@ -25,6 +25,7 @@ class TeamController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
+        abort_unless($user !== null, 401);
 
         return Inertia::render('teams/index', [
             'teams' => $user->toUserTeams(includeCurrent: true),
@@ -36,9 +37,12 @@ class TeamController extends Controller
      */
     public function store(SaveTeamRequest $request, CreateTeam $createTeam): RedirectResponse
     {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+
         Gate::authorize('create', Team::class);
 
-        $team = $createTeam->handle($request->user(), $request->validated('name'));
+        $team = $createTeam->handle($user, $request->validated('name'));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Team created.')]);
 
@@ -53,6 +57,7 @@ class TeamController extends Controller
         Gate::authorize('view', $team);
 
         $user = $request->user();
+        abort_unless($user !== null, 401);
 
         return Inertia::render('teams/edit', [
             'team' => [
@@ -82,7 +87,7 @@ class TeamController extends Controller
                     'email' => $invitation->email,
                     'role' => $invitation->role->value,
                     'role_label' => $invitation->role->label(),
-                    'created_at' => $invitation->created_at->toISOString(),
+                    'created_at' => $invitation->created_at?->toISOString(),
                 ]),
             'permissions' => $user->toTeamPermissions($team),
             'availableRoles' => TeamRole::assignable(),
@@ -114,9 +119,12 @@ class TeamController extends Controller
      */
     public function switch(Request $request, Team $team): RedirectResponse
     {
-        abort_unless($request->user()->belongsToTeam($team), 403);
+        $user = $request->user();
+        abort_unless($user !== null, 401);
 
-        $request->user()->switchTeam($team);
+        abort_unless($user->belongsToTeam($team), 403);
+
+        $user->switchTeam($team);
 
         return back();
     }
@@ -129,6 +137,7 @@ class TeamController extends Controller
         Gate::authorize('leave', $team);
 
         $user = $request->user();
+        abort_unless($user !== null, 401);
 
         $fallbackTeam = $user->isCurrentTeam($team)
             ? $user->fallbackTeam($team)
@@ -138,7 +147,7 @@ class TeamController extends Controller
             ->where('user_id', $user->id)
             ->delete();
 
-        if ($fallbackTeam) {
+        if ($fallbackTeam !== null) {
             $user->switchTeam($fallbackTeam);
         }
 
@@ -153,6 +162,8 @@ class TeamController extends Controller
     public function destroy(DeleteTeamRequest $request, Team $team): RedirectResponse
     {
         $user = $request->user();
+        abort_unless($user !== null, 401);
+
         $fallbackTeam = $user->isCurrentTeam($team)
             ? $user->fallbackTeam($team)
             : null;
@@ -160,14 +171,20 @@ class TeamController extends Controller
         DB::transaction(function () use ($user, $team) {
             User::where('current_team_id', $team->id)
                 ->where('id', '!=', $user->id)
-                ->each(fn (User $affectedUser) => $affectedUser->switchTeam($affectedUser->personalTeam()));
+                ->each(function (User $affectedUser): void {
+                    $personalTeam = $affectedUser->personalTeam();
+
+                    if ($personalTeam !== null) {
+                        $affectedUser->switchTeam($personalTeam);
+                    }
+                });
 
             $team->invitations()->delete();
             $team->memberships()->delete();
             $team->delete();
         });
 
-        if ($fallbackTeam) {
+        if ($fallbackTeam !== null) {
             $user->switchTeam($fallbackTeam);
         }
 
