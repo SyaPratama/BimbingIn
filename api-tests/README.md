@@ -34,13 +34,24 @@ runs the collection, and stops the server:
 ```bash
 api-tests/run-bruno.sh                    # all folders, Local
 api-tests/run-bruno.sh -- auth student    # selected folders
-api-tests/run-bruno.sh --env Staging      # against a deployed baseUrl
+api-tests/run-bruno.sh --env Staging      # Staging credentials, local server
+```
+
+The runner always starts a local server against the throwaway database; `--env`
+only selects the Bruno environment's credentials. To test a deployed baseUrl,
+run the Bruno CLI directly against that environment:
+
+```bash
+# in api-tests/bruno
+npx --yes @usebruno/cli run auth student lecturer documents cleanup --env Staging
 ```
 
 It needs `php` and `npx` (Node) only; `npx` fetches `@usebruno/cli` on demand.
-Stop any other server on the same port first, otherwise the run silently talks
-to stale/dirty data (the runner uses port 8123 by default; override with
-`BRUNO_PORT`).
+The runner aborts when `bootstrap/cache/config.php` exists (run
+`php artisan config:clear` first), exports `DB_URL` empty, and starts the server
+with `--no-reload` so the throwaway database settings always win. Stop any other
+server on the same port first, otherwise the run silently talks to stale/dirty
+data (the runner uses port 8123 by default; override with `BRUNO_PORT`).
 
 ### Run manually against a running server
 
