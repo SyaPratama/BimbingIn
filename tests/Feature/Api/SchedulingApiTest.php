@@ -73,6 +73,81 @@ class SchedulingApiTest extends TestCase
             ->assertJsonPath('data.error_code', 'IDEMPOTENCY_KEY_REQUIRED');
     }
 
+    public function test_student_can_cancel_a_pending_session_and_replay_the_request(): void
+    {
+        [$student, , $supervision, $date] = $this->context();
+        $session = GuidanceSession::factory()->create([
+            'supervision_id' => $supervision->getKey(),
+            'created_by' => $student->getKey(),
+            'scheduled_at' => $date,
+            'status' => GuidanceSessionStatus::Pending,
+        ]);
+        $headers = ['Authorization' => 'Bearer '.$this->token($student), 'Idempotency-Key' => 'api-cancel-key'];
+
+        $first = $this->withHeaders($headers)
+            ->patchJson('/api/v1/student/sessions/'.$session->getKey().'/cancel', ['reason' => 'Changed plans.']);
+        $replay = $this->withHeaders($headers)
+            ->patchJson('/api/v1/student/sessions/'.$session->getKey().'/cancel', ['reason' => 'Changed plans.']);
+
+        $first->assertOk()
+            ->assertJsonPath('data.status', 'cancelled');
+        $replay->assertOk()
+            ->assertJsonPath('data.id', $first->json('data.id'))
+            ->assertJsonPath('data.status', 'cancelled');
+        $this->assertDatabaseCount('scheduling_idempotencies', 1);
+    }
+
+    public function test_student_cancel_requires_idempotency_key(): void
+    {
+        [$student, , $supervision, $date] = $this->context();
+        $session = GuidanceSession::factory()->create([
+            'supervision_id' => $supervision->getKey(),
+            'created_by' => $student->getKey(),
+            'scheduled_at' => $date,
+            'status' => GuidanceSessionStatus::Pending,
+        ]);
+
+        $this->withToken($this->token($student))
+            ->patchJson('/api/v1/student/sessions/'.$session->getKey().'/cancel', ['reason' => 'Missing key.'])
+            ->assertStatus(422)
+            ->assertJsonPath('data.error_code', 'IDEMPOTENCY_KEY_REQUIRED');
+    }
+
+    public function test_student_cancel_rejects_approved_session_inside_cutoff(): void
+    {
+        [$student, , $supervision] = $this->context();
+        $session = GuidanceSession::factory()->approved()->create([
+            'supervision_id' => $supervision->getKey(),
+            'created_by' => $student->getKey(),
+            'scheduled_at' => Carbon::now()->addHour(),
+        ]);
+
+        $this->withToken($this->token($student))
+            ->withHeader('Idempotency-Key', 'api-cancel-cutoff')
+            ->patchJson('/api/v1/student/sessions/'.$session->getKey().'/cancel', ['reason' => 'Too late.'])
+            ->assertStatus(409)
+            ->assertJsonPath('data.error_code', 'SESSION_CANCELLATION_CUTOFF');
+    }
+
+    public function test_student_cannot_cancel_another_students_session(): void
+    {
+        [$student, $lecturer, , $date] = $this->context();
+        $otherStudent = User::factory()->mahasiswa()->create();
+        $otherSupervision = $this->supervision($otherStudent, $lecturer, SupervisionRole::Pembimbing2);
+        $session = GuidanceSession::factory()->create([
+            'supervision_id' => $otherSupervision->getKey(),
+            'created_by' => $otherStudent->getKey(),
+            'scheduled_at' => $date,
+            'status' => GuidanceSessionStatus::Pending,
+        ]);
+
+        $this->withToken($this->token($student))
+            ->withHeader('Idempotency-Key', 'api-cancel-idor')
+            ->patchJson('/api/v1/student/sessions/'.$session->getKey().'/cancel', ['reason' => 'IDOR.'])
+            ->assertNotFound()
+            ->assertJsonPath('data.error_code', 'RESOURCE_NOT_FOUND');
+    }
+
     public function test_student_cannot_read_another_students_session(): void
     {
         [$student, $lecturer, , $date] = $this->context();

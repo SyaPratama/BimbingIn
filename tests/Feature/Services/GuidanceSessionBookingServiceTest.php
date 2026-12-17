@@ -145,6 +145,102 @@ class GuidanceSessionBookingServiceTest extends TestCase
         );
     }
 
+    public function test_cancel_replays_an_approved_session_without_reapplying_the_transition(): void
+    {
+        [$student, $supervision, $scheduledAt] = $this->bookingContext();
+        $session = GuidanceSession::factory()->approved()->create([
+            'supervision_id' => $supervision->getKey(),
+            'created_by' => $student->id,
+            'scheduled_at' => $scheduledAt,
+        ]);
+        $service = app(GuidanceSessionBookingService::class);
+
+        $cancelled = $service->cancel($student, $session, 'Schedule conflict.', 'cancel-key-1');
+        $replayed = $service->cancel($student, $session, 'Schedule conflict.', 'cancel-key-1');
+
+        $this->assertSame($session->getKey(), $cancelled->getKey());
+        $this->assertSame($cancelled->getKey(), $replayed->getKey());
+        $this->assertSame(GuidanceSessionStatus::Cancelled, $cancelled->status);
+        $this->assertDatabaseCount('scheduling_idempotencies', 1);
+    }
+
+    public function test_cancel_rejects_a_blank_idempotency_key(): void
+    {
+        [$student, $supervision, $scheduledAt] = $this->bookingContext();
+        $session = GuidanceSession::factory()->create([
+            'supervision_id' => $supervision->getKey(),
+            'created_by' => $student->id,
+            'scheduled_at' => $scheduledAt,
+            'status' => GuidanceSessionStatus::Pending,
+        ]);
+
+        $this->expectException(SchedulingDomainException::class);
+        $this->expectExceptionMessage('idempotency key is required');
+
+        app(GuidanceSessionBookingService::class)->cancel($student, $session, 'Missing key.', '   ');
+    }
+
+    public function test_cancel_allows_a_pending_session_without_the_two_hour_cutoff(): void
+    {
+        [$student, $supervision, $scheduledAt] = $this->bookingContext();
+        $session = GuidanceSession::factory()->create([
+            'supervision_id' => $supervision->getKey(),
+            'created_by' => $student->id,
+            'scheduled_at' => Carbon::now()->addHour(),
+            'status' => GuidanceSessionStatus::Pending,
+        ]);
+
+        $cancelled = app(GuidanceSessionBookingService::class)->cancel(
+            $student,
+            $session,
+            'Student changed plans.',
+            'cancel-key-pending',
+        );
+
+        $this->assertSame(GuidanceSessionStatus::Cancelled, $cancelled->status);
+        $this->assertDatabaseHas('guidance_sessions', [
+            'id' => $session->getKey(),
+            'status' => GuidanceSessionStatus::Cancelled->value,
+        ]);
+    }
+
+    public function test_cancel_rejects_an_approved_session_inside_the_two_hour_cutoff(): void
+    {
+        [$student, $supervision] = $this->bookingContext();
+        $session = GuidanceSession::factory()->approved()->create([
+            'supervision_id' => $supervision->getKey(),
+            'created_by' => $student->id,
+            'scheduled_at' => Carbon::now()->addHour(),
+        ]);
+
+        try {
+            app(GuidanceSessionBookingService::class)->cancel($student, $session, 'Too late.', 'cancel-key-2');
+            $this->fail('Expected the student cancellation cutoff exception.');
+        } catch (SchedulingDomainException $exception) {
+            $this->assertSame(SchedulingErrorCode::SessionCancellationCutoff->value, $exception->getErrorCode());
+        }
+    }
+
+    public function test_cancel_rejects_a_session_owned_by_another_student(): void
+    {
+        $lecturer = User::factory()->dosen()->create();
+        $student = User::factory()->mahasiswa()->create();
+        $otherStudent = User::factory()->mahasiswa()->create();
+        $otherSupervision = $this->makeSupervision($otherStudent, $lecturer);
+        $session = GuidanceSession::factory()->approved()->create([
+            'supervision_id' => $otherSupervision->getKey(),
+            'created_by' => $otherStudent->id,
+            'scheduled_at' => Carbon::now()->addDays(2),
+        ]);
+
+        try {
+            app(GuidanceSessionBookingService::class)->cancel($student, $session, 'IDOR attempt.', 'cancel-key-3');
+            $this->fail('Expected the ownership exception.');
+        } catch (SchedulingDomainException $exception) {
+            $this->assertSame(SchedulingErrorCode::InvalidStateTransition->value, $exception->getErrorCode());
+        }
+    }
+
     public function test_expire_pending_marks_sessions_past_their_start_time(): void
     {
         [$student, $supervision, $scheduledAt] = $this->bookingContext();

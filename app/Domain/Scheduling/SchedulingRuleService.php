@@ -94,8 +94,9 @@ final class SchedulingRuleService
         DateTimeInterface $scheduledAt,
         DateTimeInterface $now,
     ): bool {
-        return $this->isSessionStatus($status, GuidanceSessionStatus::Approved)
-            && $this->cancellationRule->isAllowed($scheduledAt, $now);
+        return $this->isSessionStatus($status, GuidanceSessionStatus::Pending)
+            || ($this->isSessionStatus($status, GuidanceSessionStatus::Approved)
+                && $this->cancellationRule->isAllowed($scheduledAt, $now));
     }
 
     public function assertStudentCancellationAllowed(
@@ -103,10 +104,14 @@ final class SchedulingRuleService
         DateTimeInterface $scheduledAt,
         DateTimeInterface $now,
     ): void {
+        if ($this->isSessionStatus($status, GuidanceSessionStatus::Pending)) {
+            return;
+        }
+
         if (! $this->isSessionStatus($status, GuidanceSessionStatus::Approved)) {
             throw new SchedulingDomainException(
                 SchedulingErrorCode::InvalidStateTransition,
-                'Only an approved session can be cancelled by a student.',
+                'Only a pending or approved session can be cancelled by a student.',
             );
         }
 

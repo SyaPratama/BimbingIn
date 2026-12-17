@@ -110,6 +110,15 @@ final class StudentSchedulingController extends Controller
     public function sessionCancel(CancelGuidanceSessionRequest $request, string $sessionId, GuidanceSessionBookingService $booking): JsonResponse
     {
         $student = $this->user($request);
+        $ownedSession = GuidanceSession::query()
+            ->whereKey($sessionId)
+            ->whereHas('supervision', fn ($query) => $query->where('student_id', $student->getKey()))
+            ->exists();
+
+        if (! $ownedSession) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 'The guidance session was not found.', Response::HTTP_NOT_FOUND);
+        }
+
         $idempotencyKey = $request->header('Idempotency-Key');
 
         if ($idempotencyKey === null || trim($idempotencyKey) === '') {

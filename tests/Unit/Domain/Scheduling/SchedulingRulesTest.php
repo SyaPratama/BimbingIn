@@ -120,18 +120,22 @@ it('enforces the exact two-hour student cancellation cutoff', function (): void 
     }
 });
 
-it('requires approved status and the cancellation cutoff', function (): void {
+it('allows pending cancellation and applies the cutoff only to approved sessions', function (): void {
     $rules = new SchedulingRuleService;
     $scheduledAt = new DateTimeImmutable('2026-12-21 10:00:00+07:00');
-    $now = new DateTimeImmutable('2026-12-21 07:59:59+07:00');
+    $beforeCutoff = new DateTimeImmutable('2026-12-21 07:59:59+07:00');
+    $insideCutoff = new DateTimeImmutable('2026-12-21 08:00:01+07:00');
 
-    expect($rules->isStudentCancellationAllowed(GuidanceSessionStatus::Approved, $scheduledAt, $now))->toBeTrue()
-        ->and($rules->isStudentCancellationAllowed(GuidanceSessionStatus::Pending, $scheduledAt, $now))->toBeFalse();
+    expect($rules->isStudentCancellationAllowed(GuidanceSessionStatus::Pending, $scheduledAt, $insideCutoff))->toBeTrue()
+        ->and($rules->isStudentCancellationAllowed(GuidanceSessionStatus::Approved, $scheduledAt, $beforeCutoff))->toBeTrue()
+        ->and($rules->isStudentCancellationAllowed(GuidanceSessionStatus::Approved, $scheduledAt, $insideCutoff))->toBeFalse();
+
+    $rules->assertStudentCancellationAllowed(GuidanceSessionStatus::Pending, $scheduledAt, $insideCutoff);
 
     expect(fn () => $rules->assertStudentCancellationAllowed(
-        GuidanceSessionStatus::Pending,
+        GuidanceSessionStatus::Approved,
         $scheduledAt,
-        $now,
+        $insideCutoff,
     ))->toThrow(SchedulingDomainException::class);
 });
 

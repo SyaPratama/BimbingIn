@@ -171,23 +171,21 @@ final class GuidanceSessionBookingService
         });
     }
 
-    public function cancel(User $student, GuidanceSession|string $session, ?string $reason = null, ?string $idempotencyKey = null): GuidanceSession
+    public function cancel(User $student, GuidanceSession|string $session, ?string $reason, string $idempotencyKey): GuidanceSession
     {
         return DB::transaction(function () use ($student, $session, $reason, $idempotencyKey): GuidanceSession {
             $actor = $this->lockUser($student);
             $sessionId = $session instanceof GuidanceSession ? $session->getKey() : $session;
             $payload = ['session_id' => $sessionId, 'reason' => $reason];
 
-            if ($idempotencyKey !== null) {
-                $this->idempotency->assertKey($idempotencyKey);
-                $existing = $this->idempotency->assertReusable(
-                    $this->idempotency->find($actor, 'session_cancel', $idempotencyKey, true),
-                    $payload,
-                );
+            $this->idempotency->assertKey($idempotencyKey);
+            $existing = $this->idempotency->assertReusable(
+                $this->idempotency->find($actor, 'session_cancel', $idempotencyKey, true),
+                $payload,
+            );
 
-                if ($existing instanceof GuidanceSession) {
-                    return $existing;
-                }
+            if ($existing instanceof GuidanceSession) {
+                return $existing;
             }
 
             $guidanceSession = $this->lockSession($sessionId);
@@ -202,9 +200,7 @@ final class GuidanceSessionBookingService
             $guidanceSession->forceFill(['status' => GuidanceSessionStatus::Cancelled, 'status_reason' => $reason])->save();
 
             $guidanceSession = $guidanceSession->refresh();
-            if ($idempotencyKey !== null) {
-                $this->idempotency->remember($actor, 'session_cancel', $idempotencyKey, $payload, $guidanceSession);
-            }
+            $this->idempotency->remember($actor, 'session_cancel', $idempotencyKey, $payload, $guidanceSession);
 
             return $guidanceSession;
         });
