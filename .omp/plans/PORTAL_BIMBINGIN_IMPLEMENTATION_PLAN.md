@@ -65,16 +65,16 @@ The roadmap below is grouped by phase, but each module follows `Rules.md`'s five
 **No implementation starts before the clean-tree gate in section 2.**
 
 1. `chore(ci): add active-worktree clean-tree and quality gates`
-   - Add the guard script to the active worktree.
-   - Add composer aliases for clean-tree, Pint, Larastan level 8, backend tests, and the combined quality check.
-   - Keep existing `npm run check` and `npm run types:check` unchanged; include them in the combined gate only when frontend files are touched.
+    - Add the guard script to the active worktree.
+    - Add composer aliases for clean-tree, Pint, Larastan level 8, backend tests, and the combined quality check.
+    - Keep existing `npm run check` and `npm run types:check` unchanged; include them in the combined gate only when frontend files are touched.
 2. `chore(ci): install portal backend dependencies`
-   - Add compatible current-Laravel releases of Sanctum, Spatie permissions/data/activity logging, private S3/MinIO Flysystem support, PDF export, OpenAPI tooling, Pest Laravel integration, and any explicitly verified XLSX/QR libraries needed by the PRD.
-   - Resolve and lock dependencies; run Composer's conflict checks before application code is changed.
-   - Configure PostgreSQL, Redis, private filesystem, timezone `Asia/Jakarta`, queue, Sanctum stateful domains, and upload limits in `.env.example` and config.
+    - Add compatible current-Laravel releases of Sanctum, Spatie permissions/data/activity logging, private S3/MinIO Flysystem support, PDF export, OpenAPI tooling, Pest Laravel integration, and any explicitly verified XLSX/QR libraries needed by the PRD.
+    - Resolve and lock dependencies; run Composer's conflict checks before application code is changed.
+    - Configure PostgreSQL, Redis, private filesystem, timezone `Asia/Jakarta`, queue, Sanctum stateful domains, and upload limits in `.env.example` and config.
 3. `docs(api): reconcile the complete portal contract`
-   - Extend the active contract from `openapi_spec.yaml` to cover all Design/PRD operations, including SPA/mobile login, logout, availability reads/writes, session detail/cancel/decision, lecturer logbook filtering/export/batch actions, document review/annotation, dashboard responses, and signed-download responses.
-   - Resolve the documented omissions before coding: OpenAPI currently describes only a subset of the Design endpoint table; the implementation must not invent an undocumented response shape at controller time.
+    - Extend the active contract from `openapi_spec.yaml` to cover all Design/PRD operations, including SPA/mobile login, logout, availability reads/writes, session detail/cancel/decision, lecturer logbook filtering/export/batch actions, document review/annotation, dashboard responses, and signed-download responses.
+    - Resolve the documented omissions before coding: OpenAPI currently describes only a subset of the Design endpoint table; the implementation must not invent an undocumented response shape at controller time.
 
 ### Phase 1 — identity, dual auth, RBAC, supervision, and RLS
 
@@ -128,13 +128,13 @@ The roadmap below is grouped by phase, but each module follows `Rules.md`'s five
 **API commit**
 
 - Implement:
-  - `GET /student/availabilities`
-  - `GET /student/sessions`
-  - `POST /student/sessions`
-  - `GET /student/sessions/{id}`
-  - `PATCH /student/sessions/{id}/cancel`
-  - `PUT /lecturer/availabilities`
-  - `PATCH /lecturer/sessions/{id}/decide`
+    - `GET /student/availabilities`
+    - `GET /student/sessions`
+    - `POST /student/sessions`
+    - `GET /student/sessions/{id}`
+    - `PATCH /student/sessions/{id}/cancel`
+    - `PUT /lecturer/availabilities`
+    - `PATCH /lecturer/sessions/{id}/decide`
 - Hide meeting URL/location unless the session is approved, return standardized `409` conflicts, and add feature tests for IDOR, role isolation, validation, idempotency, and all documented status responses.
 
 **Contract/docs commit**
@@ -164,10 +164,10 @@ The roadmap below is grouped by phase, but each module follows `Rules.md`'s five
 **API commit**
 
 - Implement:
-  - `POST /student/sessions/{id}/notes`
-  - `GET /student/logbook`
-  - `PATCH /lecturer/notes/{id}/verify`
-  - lecturer logbook filter/batch/export routes defined in the reconciled contract
+    - `POST /student/sessions/{id}/notes`
+    - `GET /student/logbook`
+    - `PATCH /lecturer/notes/{id}/verify`
+    - lecturer logbook filter/batch/export routes defined in the reconciled contract
 - Add feature tests for the student and lecturer roles, consistent desktop/mobile quick-action results, error envelopes, and audit side effects.
 
 **Contract/docs commit**
@@ -195,11 +195,11 @@ The roadmap below is grouped by phase, but each module follows `Rules.md`'s five
 **API commit**
 
 - Implement:
-  - `GET /student/documents`
-  - `POST /student/documents`
-  - `GET /documents/{id}`
-  - lecturer document queue/review/annotation routes from the reconciled contract
-  - signed original/annotated download route
+    - `GET /student/documents`
+    - `POST /student/documents`
+    - `GET /documents/{id}`
+    - lecturer document queue/review/annotation routes from the reconciled contract
+    - signed original/annotated download route
 - Add multipart validation, standardized `422` responses, authorization tests, and no direct storage URL exposure.
 
 **Contract/docs commit**

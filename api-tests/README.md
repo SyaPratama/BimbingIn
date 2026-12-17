@@ -62,11 +62,11 @@ the database (or use the runner) before a full run.
 
 The collection expects the demo dataset from `PortalDemoSeeder`:
 
-| Account | Identity number | Password | Role |
-| --- | --- | --- | --- |
-| Mahasiswa Demo | `2299001` | `password` | mahasiswa |
-| Dosen Demo | `1199001` | `password` | dosen |
-| Dosen Lain | `1199002` | `password` | dosen |
+| Account        | Identity number | Password   | Role      |
+| -------------- | --------------- | ---------- | --------- |
+| Mahasiswa Demo | `2299001`       | `password` | mahasiswa |
+| Dosen Demo     | `1199001`       | `password` | dosen     |
+| Dosen Lain     | `1199002`       | `password` | dosen     |
 
 Reset the database before a full run so documents and sessions start empty:
 

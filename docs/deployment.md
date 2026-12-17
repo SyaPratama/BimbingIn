@@ -37,23 +37,23 @@ expire after 10 minutes and never expose public storage paths.
 1. Run migrations as a privileged role: `php artisan migrate --force`.
 2. Create a non-superuser application role:
 
-   ```sql
-   CREATE ROLE bimbingin_app LOGIN PASSWORD '...';
-   GRANT CONNECT ON DATABASE bimbingin TO bimbingin_app;
-   GRANT USAGE ON SCHEMA public TO bimbingin_app;
-   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO bimbingin_app;
-   GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO bimbingin_app;
-   ```
+    ```sql
+    CREATE ROLE bimbingin_app LOGIN PASSWORD '...';
+    GRANT CONNECT ON DATABASE bimbingin TO bimbingin_app;
+    GRANT USAGE ON SCHEMA public TO bimbingin_app;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO bimbingin_app;
+    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO bimbingin_app;
+    ```
 
-   `FORCE ROW LEVEL SECURITY` only protects data when the app connection is
-   **not** a superuser and does not have `BYPASSRLS`.
+    `FORCE ROW LEVEL SECURITY` only protects data when the app connection is
+    **not** a superuser and does not have `BYPASSRLS`.
 
-   Migrations must run as the owner of the portal tables (normally the same
-   non-superuser role that serves the application, which keeps every table and
-   policy owned by one role). Slot occupancy is read from
-   `availability_occupancy`, an aggregate counter without personal data that
-   is maintained by a trigger on `guidance_sessions`; it therefore never needs
-   `BYPASSRLS` or a privileged helper to see other students' sessions.
+    Migrations must run as the owner of the portal tables (normally the same
+    non-superuser role that serves the application, which keeps every table and
+    policy owned by one role). Slot occupancy is read from
+    `availability_occupancy`, an aggregate counter without personal data that
+    is maintained by a trigger on `guidance_sessions`; it therefore never needs
+    `BYPASSRLS` or a privileged helper to see other students' sessions.
 
 3. The API middleware `SetPostgresRlsContext` sets
    `app.current_user_uuid` and `app.current_user_role` per transaction on

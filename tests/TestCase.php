@@ -12,6 +12,9 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // Web pages render @vite; tests must not depend on a built manifest.
+        $this->withoutVite();
+
         if (DB::connection()->getDriverName() !== 'pgsql') {
             return;
         }

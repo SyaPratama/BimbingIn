@@ -78,6 +78,9 @@ class DashboardApiTest extends TestCase
 
     public function test_lecturer_dashboard_and_directory_are_isolated(): void
     {
+        // Pin the clock so "+2 hours" never crosses midnight into tomorrow.
+        $this->travelTo(Carbon::today()->setTime(9, 0));
+
         [$student, $lecturer, $supervision] = $this->supervision();
         $otherStudent = User::factory()->mahasiswa()->create();
         $otherLecturer = User::factory()->dosen()->create();
