@@ -60,7 +60,7 @@ return new class extends Migration
             DB::statement('ALTER TABLE user_devices ENABLE ROW LEVEL SECURITY');
             DB::statement('ALTER TABLE user_devices FORCE ROW LEVEL SECURITY');
 
-            DB::statement(<<<'SQL'
+            DB::unprepared(<<<'SQL'
                 CREATE POLICY supervisions_portal_isolation ON supervisions
                 USING (
                     current_setting('app.current_user_role', true) = 'admin'
@@ -82,7 +82,7 @@ return new class extends Migration
                 )
                 SQL);
 
-            DB::statement(<<<'SQL'
+            DB::unprepared(<<<'SQL'
                 CREATE POLICY user_devices_portal_isolation ON user_devices
                 USING (
                     current_setting('app.current_user_role', true) = 'admin'

@@ -61,7 +61,7 @@ return new class extends Migration
         DB::statement('ALTER TABLE document_versions ENABLE ROW LEVEL SECURITY');
         DB::statement('ALTER TABLE document_versions FORCE ROW LEVEL SECURITY');
 
-        DB::statement(<<<'SQL'
+        DB::unprepared(<<<'SQL'
             CREATE POLICY guidance_documents_read ON guidance_documents
             FOR SELECT
             USING (
@@ -80,7 +80,7 @@ return new class extends Migration
             )
             SQL);
 
-        DB::statement(<<<'SQL'
+        DB::unprepared(<<<'SQL'
             CREATE POLICY guidance_documents_insert ON guidance_documents
             FOR INSERT
             WITH CHECK (
@@ -99,7 +99,7 @@ return new class extends Migration
             )
             SQL);
 
-        DB::statement(<<<'SQL'
+        DB::unprepared(<<<'SQL'
             CREATE POLICY guidance_documents_update ON guidance_documents
             FOR UPDATE
             USING (
@@ -132,7 +132,7 @@ return new class extends Migration
             )
             SQL);
 
-        DB::statement(<<<'SQL'
+        DB::unprepared(<<<'SQL'
             CREATE POLICY document_versions_read ON document_versions
             FOR SELECT
             USING (
@@ -152,7 +152,7 @@ return new class extends Migration
             )
             SQL);
 
-        DB::statement(<<<'SQL'
+        DB::unprepared(<<<'SQL'
             CREATE POLICY document_versions_insert ON document_versions
             FOR INSERT
             WITH CHECK (
@@ -173,7 +173,7 @@ return new class extends Migration
             )
             SQL);
 
-        DB::statement(<<<'SQL'
+        DB::unprepared(<<<'SQL'
             CREATE POLICY document_versions_review_update ON document_versions
             FOR UPDATE
             USING (
@@ -206,8 +206,8 @@ return new class extends Migration
             )
             SQL);
 
-        DB::statement(<<<'SQL'
-            CREATE FUNCTION portal_guard_guidance_document_update() RETURNS trigger
+        DB::unprepared(<<<'SQL'
+            CREATE OR REPLACE FUNCTION portal_guard_guidance_document_update() RETURNS trigger
             LANGUAGE plpgsql
             AS $function$
             BEGIN
@@ -233,8 +233,8 @@ return new class extends Migration
             SQL);
         DB::statement('CREATE TRIGGER guidance_documents_update_guard BEFORE UPDATE ON guidance_documents FOR EACH ROW EXECUTE FUNCTION portal_guard_guidance_document_update()');
 
-        DB::statement(<<<'SQL'
-            CREATE FUNCTION portal_guard_document_version_update() RETURNS trigger
+        DB::unprepared(<<<'SQL'
+            CREATE OR REPLACE FUNCTION portal_guard_document_version_update() RETURNS trigger
             LANGUAGE plpgsql
             AS $function$
             BEGIN

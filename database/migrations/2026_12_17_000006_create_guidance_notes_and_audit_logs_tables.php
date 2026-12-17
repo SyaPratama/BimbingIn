@@ -50,7 +50,7 @@ return new class extends Migration
 
         DB::statement('ALTER TABLE guidance_notes ENABLE ROW LEVEL SECURITY');
         DB::statement('ALTER TABLE guidance_notes FORCE ROW LEVEL SECURITY');
-        DB::statement(<<<'SQL'
+        DB::unprepared(<<<'SQL'
             CREATE POLICY guidance_notes_read ON guidance_notes
             FOR SELECT
             USING (
@@ -115,7 +115,7 @@ return new class extends Migration
 
         DB::statement('ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY');
         DB::statement('ALTER TABLE audit_logs FORCE ROW LEVEL SECURITY');
-        DB::statement(<<<'SQL'
+        DB::unprepared(<<<'SQL'
             CREATE POLICY audit_logs_read ON audit_logs
             FOR SELECT
             USING (
@@ -141,7 +141,7 @@ return new class extends Migration
             );
             SQL);
 
-        DB::statement(<<<'SQL'
+        DB::unprepared(<<<'SQL'
             CREATE OR REPLACE FUNCTION prevent_audit_log_mutation() RETURNS trigger
             LANGUAGE plpgsql AS $$
             BEGIN
@@ -149,7 +149,7 @@ return new class extends Migration
             END;
             $$;
             SQL);
-        DB::statement(<<<'SQL'
+        DB::unprepared(<<<'SQL'
             CREATE TRIGGER audit_logs_append_only
             BEFORE UPDATE OR DELETE ON audit_logs
             FOR EACH ROW EXECUTE FUNCTION prevent_audit_log_mutation();

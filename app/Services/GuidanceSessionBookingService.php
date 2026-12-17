@@ -304,7 +304,12 @@ final class GuidanceSessionBookingService
             $query->where($query->getModel()->getKeyName(), '!=', $excludeSessionId);
         }
 
-        return $query->lockForUpdate()->count();
+        // PostgreSQL rejects FOR UPDATE on aggregate queries; locking the rows
+        // first keeps the quota check serialized across concurrent bookings.
+        // lockForUpdate() mutates the builder, so lock a clone only.
+        $query->clone()->lockForUpdate()->get(['id']);
+
+        return $query->count();
     }
 
     private function assertNoLecturerOverlap(int $lecturerId, Carbon $start, Carbon $end, ?string $excludeSessionId = null): void

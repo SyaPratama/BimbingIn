@@ -62,7 +62,7 @@ return new class extends Migration
             DB::statement('ALTER TABLE guidance_sessions ENABLE ROW LEVEL SECURITY');
             DB::statement('ALTER TABLE guidance_sessions FORCE ROW LEVEL SECURITY');
 
-            DB::statement(<<<'SQL'
+            DB::unprepared(<<<'SQL'
                 CREATE POLICY lecturer_availabilities_read ON lecturer_availabilities
                 FOR SELECT
                 USING (
@@ -102,7 +102,7 @@ return new class extends Migration
                 );
                 SQL);
 
-            DB::statement(<<<'SQL'
+            DB::unprepared(<<<'SQL'
                 CREATE POLICY guidance_sessions_read ON guidance_sessions
                 FOR SELECT
                 USING (
