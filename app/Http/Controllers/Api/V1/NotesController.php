@@ -6,6 +6,7 @@ use App\Domain\Scheduling\SchedulingErrorCode;
 use App\Enums\VerificationStatus;
 use App\Exceptions\Domain\SchedulingDomainException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\BatchVerifyGuidanceNotesRequest;
 use App\Http\Requests\Api\V1\SaveGuidanceNoteRequest;
 use App\Http\Requests\Api\V1\VerifyGuidanceNoteRequest;
 use App\Http\Resources\Api\V1\ApiResponse;
@@ -65,6 +66,29 @@ final class NotesController extends Controller
         }
 
         return ApiResponse::success('Guidance note verified.', new GuidanceNoteResource($note));
+    }
+
+    public function lecturerBatchVerify(BatchVerifyGuidanceNotesRequest $request, NoteVerificationService $notes): JsonResponse
+    {
+        $lecturer = $this->user($request);
+        $idempotencyKey = $request->header('Idempotency-Key');
+
+        if ($idempotencyKey === null || trim($idempotencyKey) === '') {
+            return ApiResponse::error('IDEMPOTENCY_KEY_REQUIRED', 'An Idempotency-Key header is required.', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        try {
+            $result = $notes->verifyBatch(
+                $lecturer,
+                array_values($request->validated('note_ids')),
+                VerificationStatus::from($request->string('decision')->toString()),
+                $idempotencyKey,
+            );
+        } catch (SchedulingDomainException $exception) {
+            return $this->domainError($exception);
+        }
+
+        return ApiResponse::success('Batch verification completed.', $result);
     }
 
     public function lecturerLogbook(Request $request): JsonResponse

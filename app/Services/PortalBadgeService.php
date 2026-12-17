@@ -25,7 +25,7 @@ final class PortalBadgeService
             'pending_schedules' => $this->pendingSchedules($supervisionIds),
             'unverified_notes' => $this->unverifiedNotes($supervisionIds),
             'pending_documents' => $this->pendingDocuments($supervisionIds),
-            'unread_notifications' => 0,
+            'unread_notifications' => $user->unreadNotifications()->count(),
         ];
     }
 

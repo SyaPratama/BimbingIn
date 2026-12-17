@@ -107,6 +107,42 @@ class NotesApiTest extends TestCase
             ->assertJsonPath('data.error_code', 'NOTE_ACCESS_DENIED');
     }
 
+    public function test_lecturer_batch_verify_processes_owned_notes_and_skips_foreign_notes(): void
+    {
+        [$student, $lecturer, $session] = $this->context();
+        $ownNote = $this->submittedNote($session);
+        [, , $otherSession] = $this->context();
+        $foreignNote = $this->submittedNote($otherSession);
+
+        $this->withToken($this->token($lecturer))
+            ->withHeader('Idempotency-Key', 'batch-key')
+            ->postJson('/api/v1/lecturer/logbook/batch-verify', [
+                'note_ids' => [$ownNote->getKey(), $foreignNote->getKey()],
+                'decision' => 'verified',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.requested', 2)
+            ->assertJsonPath('data.verified', 1)
+            ->assertJsonPath('data.skipped', 1)
+            ->assertJsonPath('data.skipped_note_ids.0', $foreignNote->getKey());
+
+        $this->assertSame('verified', $ownNote->refresh()->verification_status->value);
+    }
+
+    public function test_batch_verify_requires_idempotency_key(): void
+    {
+        [$student, $lecturer, $session] = $this->context();
+        $note = $this->submittedNote($session);
+
+        $this->withToken($this->token($lecturer))
+            ->postJson('/api/v1/lecturer/logbook/batch-verify', [
+                'note_ids' => [$note->getKey()],
+                'decision' => 'verified',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('data.error_code', 'IDEMPOTENCY_KEY_REQUIRED');
+    }
+
     public function test_student_logbook_is_scoped_to_own_sessions(): void
     {
         [$student, , $session] = $this->context();

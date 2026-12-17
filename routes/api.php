@@ -41,6 +41,7 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('lecturer/sessions/{sessionId}/decide', [LecturerSchedulingController::class, 'sessionDecide']);
             Route::patch('lecturer/notes/{noteId}/verify', [NotesController::class, 'lecturerVerify']);
             Route::get('lecturer/logbook', [NotesController::class, 'lecturerLogbook']);
+            Route::post('lecturer/logbook/batch-verify', [NotesController::class, 'lecturerBatchVerify']);
             Route::get('lecturer/logbook/export', [NotesController::class, 'lecturerLogbookExport']);
             Route::get('lecturer/dashboard', [DashboardController::class, 'lecturer']);
             Route::get('lecturer/students', [DashboardController::class, 'lecturerStudents']);

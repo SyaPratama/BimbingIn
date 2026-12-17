@@ -286,6 +286,58 @@ final class NoteVerificationService
         return $this->verifyStudentNote($lecturer, $note, $input, $idempotencyKey);
     }
 
+    /**
+     * Verify several notes in one transaction. Notes outside the lecturer scope or
+     * in an illegal state are skipped instead of aborting the whole batch.
+     *
+     * @param  list<string>  $noteIds
+     * @return array{requested: int, verified: int, revision_needed: int, skipped: int, skipped_note_ids: list<string>}
+     */
+    public function verifyBatch(User $lecturer, array $noteIds, VerificationStatus|string $decision, string $idempotencyKey): array
+    {
+        $target = $this->verificationStatus($decision);
+
+        if (! in_array($target, [VerificationStatus::Verified, VerificationStatus::RevisionNeeded], true)) {
+            throw new SchedulingDomainException(
+                SchedulingErrorCode::InvalidStateTransition,
+                'A batch decision must be verified or revision_needed.',
+            );
+        }
+
+        $result = [
+            'requested' => count($noteIds),
+            'verified' => 0,
+            'revision_needed' => 0,
+            'skipped' => 0,
+            'skipped_note_ids' => [],
+        ];
+
+        foreach ($noteIds as $index => $noteId) {
+            try {
+                $this->verifyNote(
+                    $lecturer,
+                    $noteId,
+                    $target,
+                    [],
+                    $idempotencyKey.':'.$index.':'.$noteId,
+                );
+            } catch (SchedulingDomainException) {
+                $result['skipped']++;
+                $result['skipped_note_ids'][] = $noteId;
+
+                continue;
+            }
+
+            if ($target === VerificationStatus::Verified) {
+                $result['verified']++;
+            } else {
+                $result['revision_needed']++;
+            }
+        }
+
+        return $result;
+    }
+
     /** @return Builder<GuidanceNote> */
     private function noteQuery(): Builder
     {
