@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\LecturerSchedulingController;
+use App\Http\Controllers\Api\V1\StudentSchedulingController;
 use App\Http\Controllers\Api\V1\SupervisionController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsurePortalRole;
@@ -16,7 +18,19 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', EnsureActiveAccount::class, SetPostgresRlsContext::class])->group(function (): void {
         Route::post('auth/logout', [AuthController::class, 'logout']);
 
-        Route::middleware(EnsurePortalRole::class.':mahasiswa')->get('student/supervisions', [SupervisionController::class, 'studentIndex']);
-        Route::middleware(EnsurePortalRole::class.':dosen')->get('lecturer/supervisions', [SupervisionController::class, 'lecturerIndex']);
+        Route::middleware(EnsurePortalRole::class.':mahasiswa')->group(function (): void {
+            Route::get('student/supervisions', [SupervisionController::class, 'studentIndex']);
+            Route::get('student/availabilities', [StudentSchedulingController::class, 'availabilityIndex']);
+            Route::get('student/sessions', [StudentSchedulingController::class, 'sessionIndex']);
+            Route::post('student/sessions', [StudentSchedulingController::class, 'sessionStore']);
+            Route::get('student/sessions/{sessionId}', [StudentSchedulingController::class, 'sessionShow']);
+            Route::patch('student/sessions/{sessionId}/cancel', [StudentSchedulingController::class, 'sessionCancel']);
+        });
+
+        Route::middleware(EnsurePortalRole::class.':dosen')->group(function (): void {
+            Route::get('lecturer/supervisions', [SupervisionController::class, 'lecturerIndex']);
+            Route::put('lecturer/availabilities', [LecturerSchedulingController::class, 'availabilityUpdate']);
+            Route::patch('lecturer/sessions/{sessionId}/decide', [LecturerSchedulingController::class, 'sessionDecide']);
+        });
     });
 });
