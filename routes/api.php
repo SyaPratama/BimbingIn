@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\LecturerSchedulingController;
+use App\Http\Controllers\Api\V1\NotesController;
 use App\Http\Controllers\Api\V1\StudentSchedulingController;
 use App\Http\Controllers\Api\V1\SupervisionController;
 use App\Http\Middleware\EnsureActiveAccount;
@@ -25,12 +26,16 @@ Route::prefix('v1')->group(function (): void {
             Route::post('student/sessions', [StudentSchedulingController::class, 'sessionStore']);
             Route::get('student/sessions/{sessionId}', [StudentSchedulingController::class, 'sessionShow']);
             Route::patch('student/sessions/{sessionId}/cancel', [StudentSchedulingController::class, 'sessionCancel']);
+            Route::post('student/sessions/{sessionId}/notes', [NotesController::class, 'studentSave']);
+            Route::get('student/logbook', [NotesController::class, 'studentLogbook']);
         });
 
         Route::middleware(EnsurePortalRole::class.':dosen')->group(function (): void {
             Route::get('lecturer/supervisions', [SupervisionController::class, 'lecturerIndex']);
             Route::put('lecturer/availabilities', [LecturerSchedulingController::class, 'availabilityUpdate']);
             Route::patch('lecturer/sessions/{sessionId}/decide', [LecturerSchedulingController::class, 'sessionDecide']);
+            Route::patch('lecturer/notes/{noteId}/verify', [NotesController::class, 'lecturerVerify']);
+            Route::get('lecturer/logbook', [NotesController::class, 'lecturerLogbook']);
         });
     });
 });
