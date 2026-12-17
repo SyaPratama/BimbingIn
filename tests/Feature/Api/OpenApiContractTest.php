@@ -40,6 +40,32 @@ class OpenApiContractTest extends TestCase
         $this->assertSame($registered, $documented);
     }
 
+    public function test_every_required_property_is_defined(): void
+    {
+        $spec = Yaml::parseFile(base_path('openapi_spec.yaml'));
+        $this->assertIsArray($spec);
+        $schemas = $spec['components']['schemas'] ?? [];
+        $this->assertIsArray($schemas);
+
+        foreach ($schemas as $name => $schema) {
+            if (! is_array($schema) || ! isset($schema['required'])) {
+                continue;
+            }
+
+            $properties = is_array($schema['properties'] ?? null) ? $schema['properties'] : [];
+            $required = is_array($schema['required']) ? $schema['required'] : [];
+
+            foreach ($required as $property) {
+                $this->assertIsString($property);
+                $this->assertArrayHasKey(
+                    $property,
+                    $properties,
+                    "Schema [{$name}] requires undefined property [{$property}].",
+                );
+            }
+        }
+    }
+
     public function test_openapi_document_has_no_dangling_references(): void
     {
         $spec = Yaml::parseFile(base_path('openapi_spec.yaml'));

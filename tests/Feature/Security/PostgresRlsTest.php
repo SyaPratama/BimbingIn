@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Security;
 
+use App\Models\GuidanceSession;
+use App\Models\LecturerAvailability;
 use App\Models\Supervision;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -48,6 +51,41 @@ class PostgresRlsTest extends TestCase
         }
 
         $this->assertTrue($blocked, 'RLS must block cross-student supervision writes.');
+    }
+
+    public function test_occupancy_counter_reveals_only_aggregate_counts_to_students(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Native RLS is only enforced on PostgreSQL.');
+        }
+
+        [$studentA, $studentB, , $lecturerB, , $supervisionB] = $this->seedPortalData();
+        $date = Carbon::parse('2026-12-21 10:00:00', 'Asia/Jakarta');
+        $availability = LecturerAvailability::factory()->create([
+            'lecturer_id' => $lecturerB->getKey(),
+            'day_of_week' => $date->dayOfWeekIso,
+            'start_time' => '09:00:00',
+            'end_time' => '12:00:00',
+            'max_quota' => 3,
+        ]);
+        GuidanceSession::factory()->create([
+            'supervision_id' => $supervisionB->getKey(),
+            'created_by' => $studentB->getKey(),
+            'availability_id' => $availability->getKey(),
+            'scheduled_at' => $date,
+        ]);
+
+        $booked = DB::transaction(function () use ($studentA, $availability, $date): int {
+            $this->setRlsContext($studentA, 'mahasiswa');
+            $this->assertSame(0, GuidanceSession::query()->count(), 'Other students sessions must stay hidden.');
+
+            return (int) (DB::table('availability_occupancy')
+                ->where('availability_id', $availability->getKey())
+                ->where('local_date', $date->toDateString())
+                ->value('booked_count') ?? 0);
+        });
+
+        $this->assertSame(1, $booked);
     }
 
     /** @return array{User, User, User, User, Supervision, Supervision} */

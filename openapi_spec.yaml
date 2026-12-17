@@ -1114,6 +1114,13 @@ components:
           items:
             type: string
             format: uuid
+        decision:
+          type: string
+          enum: [verified, revision_needed]
+        lecturer_feedback:
+          type: [string, 'null']
+          maxLength: 5000
+          description: Wajib saat decision revision_needed; diterapkan ke setiap item yang diproses.
       additionalProperties: false
     DocumentUploadRequest:
       type: object

@@ -147,13 +147,12 @@ final class StudentSchedulingController extends Controller
     private function bookedCount(LecturerAvailability $availability, Carbon $date): int
     {
         if (DB::connection()->getDriverName() === 'pgsql') {
-            // RLS hides other students' sessions; the helper exposes only the count.
-            $count = DB::selectOne(
-                'SELECT portal_availability_booked_count(?, ?, NULL) AS booked',
-                [(string) $availability->getKey(), $date->toDateString()],
-            );
-
-            return (int) ($count->booked ?? 0);
+            // RLS hides other students' sessions; the aggregate counter
+            // exposes only how many slots are occupied.
+            return (int) (DB::table('availability_occupancy')
+                ->where('availability_id', $availability->getKey())
+                ->where('local_date', $date->toDateString())
+                ->value('booked_count') ?? 0);
         }
 
         return GuidanceSession::query()

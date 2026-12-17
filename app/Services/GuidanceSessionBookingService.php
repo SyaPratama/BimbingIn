@@ -311,17 +311,33 @@ final class GuidanceSessionBookingService
         }
 
         if (DB::connection()->getDriverName() === 'pgsql') {
-            // RLS hides other students' sessions, so count through the narrow
-            // SECURITY DEFINER helper instead of widening session policies.
-            $count = DB::selectOne(
-                'SELECT portal_availability_booked_count(?, ?, ?) AS booked',
-                [(string) $availability->getKey(), $localScheduledAt->toDateString(), $excludeSessionId],
-            );
+            // RLS hides other students' sessions, so read the aggregate
+            // occupancy counter instead of widening session policies.
+            $count = DB::table('availability_occupancy')
+                ->where('availability_id', $availability->getKey())
+                ->where('local_date', $localScheduledAt->toDateString())
+                ->value('booked_count');
+            $booked = (int) ($count ?? 0);
 
-            return (int) ($count->booked ?? 0);
+            if ($excludeSessionId !== null && $this->occupiesSlot($excludeSessionId, $availability, $localScheduledAt)) {
+                $booked = max(0, $booked - 1);
+            }
+
+            return $booked;
         }
 
         return $query->count();
+    }
+
+    private function occupiesSlot(string $sessionId, LecturerAvailability $availability, Carbon $scheduledAt): bool
+    {
+        return GuidanceSession::query()
+            ->withoutGlobalScopes()
+            ->whereKey($sessionId)
+            ->where('availability_id', $availability->getKey())
+            ->whereDate('scheduled_at', $scheduledAt->toDateString())
+            ->whereIn('status', [GuidanceSessionStatus::Pending, GuidanceSessionStatus::Approved, GuidanceSessionStatus::Rescheduled])
+            ->exists();
     }
 
     private function assertNoLecturerOverlap(int $lecturerId, Carbon $start, Carbon $end, ?string $excludeSessionId = null): void
