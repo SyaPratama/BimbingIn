@@ -129,6 +129,7 @@ return new class extends Migration
                         FROM supervisions
                         JOIN users AS students ON students.id = supervisions.student_id
                         WHERE supervisions.id = guidance_sessions.supervision_id
+                          AND supervisions.status = 'active'
                           AND students.id = guidance_sessions.created_by
                           AND students.public_uuid::text = current_setting('app.current_user_uuid', true)
                     )
