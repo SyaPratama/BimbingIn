@@ -1,0 +1,22 @@
+meta {
+  name: Document Detail
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}{{apiPrefix}}/documents/{{documentId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{studentToken}}
+}
+
+tests {
+  test("returns the document and its versions", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.id).to.equal(bru.getEnvVar("documentId"));
+    expect(res.body.data.versions).to.be.an("array");
+  });
+}

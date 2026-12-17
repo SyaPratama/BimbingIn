@@ -1,0 +1,21 @@
+meta {
+  name: Lecturer Documents Queue
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}{{apiPrefix}}/lecturer/documents
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{lecturerToken}}
+}
+
+tests {
+  test("lists documents to review", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.be.an("array");
+  });
+}

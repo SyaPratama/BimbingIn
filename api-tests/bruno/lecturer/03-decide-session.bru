@@ -1,0 +1,32 @@
+meta {
+  name: Lecturer Decide Session (approve)
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}{{apiPrefix}}/lecturer/sessions/{{sessionId}}/decide
+  body: json
+  auth: bearer
+}
+
+headers {
+  Idempotency-Key: bruno-decide-{{$timestamp}}
+}
+
+auth:bearer {
+  token: {{lecturerToken}}
+}
+
+body:json {
+  {
+    "decision": "approved"
+  }
+}
+
+tests {
+  test("approves the pending session", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.status).to.equal("approved");
+    expect(res.body.data.location_or_url).to.be.a("string");
+  });
+}

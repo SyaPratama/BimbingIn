@@ -1,0 +1,22 @@
+meta {
+  name: Student Dashboard
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}{{apiPrefix}}/student/dashboard
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{studentToken}}
+}
+
+tests {
+  test("returns the student dashboard", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.have.property("empty_state");
+    expect(res.body.data.badges).to.have.property("unread_notifications");
+  });
+}

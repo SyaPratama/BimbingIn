@@ -1,0 +1,44 @@
+meta {
+  name: Student Create Session (capture id)
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/student/sessions
+  body: json
+  auth: bearer
+}
+
+headers {
+  Idempotency-Key: bruno-session-{{$timestamp}}
+}
+
+auth:bearer {
+  token: {{studentToken}}
+}
+
+body:json {
+  {
+    "supervision_id": "{{supervisionId}}",
+    "topic": "Konsultasi bab 1",
+    "agenda_notes": "Pembahasan latar belakang dan rumusan masalah.",
+    "scheduled_at": "{{availabilityDate}}T10:00:00+07:00",
+    "duration_minutes": 30,
+    "mode": "offline",
+    "location_or_url": "Ruang 101"
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body.success) {
+    bru.setEnvVar("sessionId", res.body.data.id);
+  }
+}
+
+tests {
+  test("creates a pending session", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.data.status).to.equal("pending");
+    expect(res.body.data.location_or_url).to.equal(null);
+  });
+}

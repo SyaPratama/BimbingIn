@@ -1,0 +1,39 @@
+meta {
+  name: Student Upload Document (new stage)
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/student/documents
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{studentToken}}
+}
+
+body:multipart-form {
+  supervision_id: {{supervisionId}}
+  stage: bab_2
+  title: Draft bab 2 bimbingan
+  uploader_note: Revisi pertama setelah konsultasi.
+  file: @file(fixtures/sample.pdf)
+}
+
+script:post-response {
+  if (res.status === 201 && res.body.success) {
+    bru.setEnvVar("documentId", res.body.data.id);
+    if (res.body.data.versions.length > 0) {
+      bru.setEnvVar("versionId", res.body.data.versions[0].id);
+    }
+  }
+}
+
+tests {
+  test("stores the first upload privately", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.data.review_status).to.equal("submitted");
+    expect(res.body.data.versions[0]).to.not.have.property("file_path");
+  });
+}

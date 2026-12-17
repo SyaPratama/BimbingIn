@@ -1,0 +1,22 @@
+meta {
+  name: Lecturer Students Directory
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}{{apiPrefix}}/lecturer/students
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{lecturerToken}}
+}
+
+tests {
+  test("returns the supervised students directory", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.students).to.be.an("array");
+    expect(res.body.data.total).to.be.a("number");
+  });
+}

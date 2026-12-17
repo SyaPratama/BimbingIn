@@ -1,0 +1,25 @@
+meta {
+  name: SPA Login (Cookie)
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/auth/spa/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "identity_number": "{{lecturerIdentity}}",
+    "password": "{{password}}",
+    "remember": false
+  }
+}
+
+tests {
+  test("returns the cookie session profile", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.auth_mode).to.equal("spa_cookie");
+  });
+}

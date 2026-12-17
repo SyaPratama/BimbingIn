@@ -1,0 +1,29 @@
+meta {
+  name: Student Save Note (rejected before approval)
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/student/sessions/{{sessionId}}/notes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{studentToken}}
+}
+
+body:json {
+  {
+    "discussion_summary": "Ringkasan konsultasi.",
+    "next_action_plan": "Revisi rumusan masalah.",
+    "action": "submit"
+  }
+}
+
+tests {
+  test("rejects notes while the session is not approved", function () {
+    expect(res.status).to.equal(403);
+    expect(res.body.data.error_code).to.equal("NOTE_SESSION_NOT_APPROVED");
+  });
+}

@@ -1,0 +1,96 @@
+name: quality
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: bimbingin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bimbingin"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, pdo_pgsql, fileinfo, gd, zip, intl, redis
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          touch database/database.sqlite
+
+      - name: Check formatting
+        run: vendor/bin/pint --test app config database routes tests bootstrap/app.php bootstrap/providers.php
+
+      - name: Static analysis
+        run: vendor/bin/phpstan analyse --level=8 --memory-limit=1G
+
+      - name: Run test suite
+        run: php artisan test
+
+      - name: Create non-superuser application role
+        env:
+          PGPASSWORD: secret
+        run: |
+          psql -h 127.0.0.1 -U postgres -d bimbingin -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE bimbingin_app LOGIN PASSWORD 'secret' NOSUPERUSER NOBYPASSRLS NOCREATEDB;" \
+            -c "GRANT ALL ON DATABASE bimbingin TO bimbingin_app;" \
+            -c "GRANT ALL ON SCHEMA public TO bimbingin_app;" \
+            -c "ALTER SCHEMA public OWNER TO bimbingin_app;"
+
+      - name: Verify PostgreSQL RLS under a non-superuser role
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: bimbingin
+          DB_USERNAME: bimbingin_app
+          DB_PASSWORD: secret
+          CACHE_STORE: redis
+          QUEUE_CONNECTION: redis
+          SESSION_DRIVER: array
+        run: |
+          php artisan migrate --force
+          php artisan test tests/Feature/Security/PostgresRlsTest.php

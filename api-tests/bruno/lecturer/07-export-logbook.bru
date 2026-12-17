@@ -1,0 +1,21 @@
+meta {
+  name: Lecturer Export Logbook (PDF)
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}{{apiPrefix}}/lecturer/logbook/export?format=pdf
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{lecturerToken}}
+}
+
+tests {
+  test("returns the PDF logbook", function () {
+    expect(res.status).to.equal(200);
+    expect(res.headers["content-type"]).to.include("application/pdf");
+  });
+}

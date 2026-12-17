@@ -35,4 +35,19 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Portal Bimbingan API clients
+    |--------------------------------------------------------------------------
+    |
+    | Credentials used by API tooling (Postman/Bruno collections) and trusted
+    | integrations. Values are read from the environment and never committed.
+    |
+    */
+
+    'portal' => [
+        'api_key' => env('PORTAL_API_KEY'),
+        'webhook_secret' => env('PORTAL_WEBHOOK_SECRET'),
+    ],
+
 ];

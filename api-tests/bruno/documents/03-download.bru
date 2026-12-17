@@ -1,0 +1,21 @@
+meta {
+  name: Document Version Download
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}{{apiPrefix}}/documents/versions/{{versionId}}/download
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{studentToken}}
+}
+
+tests {
+  test("streams the stored file", function () {
+    expect(res.status).to.equal(200);
+    expect(res.headers["content-type"]).to.include("application/pdf");
+  });
+}

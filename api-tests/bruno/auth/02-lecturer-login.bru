@@ -1,0 +1,31 @@
+meta {
+  name: Lecturer Login (Bearer)
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/auth/mobile/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "identity_number": "{{lecturerIdentity}}",
+    "password": "{{password}}",
+    "device_name": "{{deviceName}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200 && res.body.success) {
+    bru.setEnvVar("lecturerToken", res.body.data.access_token);
+  }
+}
+
+tests {
+  test("returns a bearer token", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.user.role).to.equal("dosen");
+  });
+}

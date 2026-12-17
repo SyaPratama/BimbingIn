@@ -1,0 +1,33 @@
+meta {
+  name: Student Login (Bearer)
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}{{apiPrefix}}/auth/mobile/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "identity_number": "{{studentIdentity}}",
+    "password": "{{password}}",
+    "device_name": "{{deviceName}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200 && res.body.success) {
+    bru.setEnvVar("studentToken", res.body.data.access_token);
+  }
+}
+
+tests {
+  test("returns a bearer token", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.success).to.equal(true);
+    expect(res.body.data.token_type).to.equal("Bearer");
+    expect(res.body.data.access_token).to.be.a("string");
+  });
+}
