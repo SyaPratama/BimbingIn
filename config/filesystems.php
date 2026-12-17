@@ -41,7 +41,8 @@ return [
         'private' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => false,
+            'url' => '/private-storage',
+            'serve' => true,
             'visibility' => 'private',
             'throw' => true,
             'report' => false,
