@@ -61,6 +61,7 @@ final class LecturerAvailabilityService
 
             return LecturerAvailability::query()
                 ->where('lecturer_id', $lecturer->getKey())
+                ->where('is_active', true)
                 ->orderBy('day_of_week')
                 ->orderBy('start_time')
                 ->get();

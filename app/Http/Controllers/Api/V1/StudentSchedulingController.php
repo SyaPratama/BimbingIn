@@ -19,6 +19,7 @@ use App\Services\GuidanceSessionBookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 final class StudentSchedulingController extends Controller
@@ -46,13 +47,7 @@ final class StudentSchedulingController extends Controller
             ->orderBy('start_time')
             ->get()
             ->each(function (LecturerAvailability $availability) use ($date, $supervision): void {
-                $count = GuidanceSession::query()
-                    ->withoutGlobalScopes()
-                    ->where('availability_id', $availability->getKey())
-                    ->whereDate('scheduled_at', $date->toDateString())
-                    ->whereIn('status', ['pending', 'approved', 'rescheduled'])
-                    ->count();
-                $availability->setAttribute('remaining_quota', max(0, $availability->max_quota - $count));
+                $availability->setAttribute('remaining_quota', max(0, $availability->max_quota - $this->bookedCount($availability, $date)));
                 $availability->setAttribute('supervision_id', $supervision->getKey());
             });
 
@@ -147,6 +142,26 @@ final class StudentSchedulingController extends Controller
     private function timezone(): string
     {
         return (string) config('app.timezone', 'UTC');
+    }
+
+    private function bookedCount(LecturerAvailability $availability, Carbon $date): int
+    {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            // RLS hides other students' sessions; the helper exposes only the count.
+            $count = DB::selectOne(
+                'SELECT portal_availability_booked_count(?, ?, NULL) AS booked',
+                [(string) $availability->getKey(), $date->toDateString()],
+            );
+
+            return (int) ($count->booked ?? 0);
+        }
+
+        return GuidanceSession::query()
+            ->withoutGlobalScopes()
+            ->where('availability_id', $availability->getKey())
+            ->whereDate('scheduled_at', $date->toDateString())
+            ->whereIn('status', ['pending', 'approved', 'rescheduled'])
+            ->count();
     }
 
     private function domainError(SchedulingDomainException $exception): JsonResponse

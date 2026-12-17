@@ -48,6 +48,13 @@ expire after 10 minutes and never expose public storage paths.
    `FORCE ROW LEVEL SECURITY` only protects data when the app connection is
    **not** a superuser and does not have `BYPASSRLS`.
 
+   Migrations must run with a privileged role (superuser or a role with
+   `BYPASSRLS`). The narrow `portal_availability_booked_count` helper is
+   `SECURITY DEFINER`, so it can count session rows that the student's RLS
+   policy hides while exposing only the count. A single-role test database that
+   migrates as the restricted app user cannot see those rows and will undercount
+   quota in that specific setup.
+
 3. The API middleware `SetPostgresRlsContext` sets
    `app.current_user_uuid` and `app.current_user_role` per transaction on
    `/api/*` requests.

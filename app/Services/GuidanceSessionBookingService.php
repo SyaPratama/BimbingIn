@@ -274,7 +274,6 @@ final class GuidanceSessionBookingService
             ->where('lecturer_id', $supervision->lecturer_id)
             ->where('day_of_week', $localStart->dayOfWeekIso)
             ->where('is_active', true)
-            ->lockForUpdate()
             ->get()
             ->first(function (LecturerAvailability $candidate) use ($localStart, $localEnd): bool {
                 return $this->rules->matchesAvailability(
@@ -286,6 +285,13 @@ final class GuidanceSessionBookingService
 
         if (! $availability instanceof LecturerAvailability) {
             throw new SchedulingDomainException(SchedulingErrorCode::AvailabilityMismatch, 'No active lecturer availability matches the requested time.');
+        }
+
+        // Students cannot take FOR UPDATE locks on lecturer rows under RLS.
+        // A transaction-scoped advisory lock serializes bookings per availability
+        // without widening any row policy.
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            DB::selectOne('SELECT pg_advisory_xact_lock(hashtext(?))', [(string) $availability->getKey()]);
         }
 
         return $availability;
@@ -304,10 +310,16 @@ final class GuidanceSessionBookingService
             $query->where($query->getModel()->getKeyName(), '!=', $excludeSessionId);
         }
 
-        // PostgreSQL rejects FOR UPDATE on aggregate queries; locking the rows
-        // first keeps the quota check serialized across concurrent bookings.
-        // lockForUpdate() mutates the builder, so lock a clone only.
-        $query->clone()->lockForUpdate()->get(['id']);
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            // RLS hides other students' sessions, so count through the narrow
+            // SECURITY DEFINER helper instead of widening session policies.
+            $count = DB::selectOne(
+                'SELECT portal_availability_booked_count(?, ?, ?) AS booked',
+                [(string) $availability->getKey(), $localScheduledAt->toDateString(), $excludeSessionId],
+            );
+
+            return (int) ($count->booked ?? 0);
+        }
 
         return $query->count();
     }
