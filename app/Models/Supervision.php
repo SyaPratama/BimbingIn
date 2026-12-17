@@ -63,6 +63,12 @@ class Supervision extends Model
         return $this->hasMany(GuidanceNote::class, 'supervision_id');
     }
 
+    /** @return HasMany<GuidanceDocument, $this> */
+    public function guidanceDocuments(): HasMany
+    {
+        return $this->hasMany(GuidanceDocument::class, 'supervision_id');
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
