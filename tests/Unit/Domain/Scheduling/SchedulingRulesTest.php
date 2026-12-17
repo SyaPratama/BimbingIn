@@ -13,8 +13,6 @@ use App\Domain\Scheduling\TimeInterval;
 use App\Enums\GuidanceSessionStatus;
 use App\Enums\SupervisionStatus;
 use App\Exceptions\Domain\SchedulingDomainException;
-use DateTimeImmutable;
-use DateTimeZone;
 
 it('rejects scheduling for completed and terminated supervisions with stable codes', function (SupervisionStatus $status): void {
     $rules = new SchedulingRuleService;
