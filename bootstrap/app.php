@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureActiveAccount;
+use App\Http\Middleware\EnsureArchiveReadOnly;
 use App\Http\Middleware\EnsurePortalRole;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'portal.active' => EnsureActiveAccount::class,
+            'portal.archive' => EnsureArchiveReadOnly::class,
             'portal.role' => EnsurePortalRole::class,
             'portal.rls' => SetPostgresRlsContext::class,
         ]);
