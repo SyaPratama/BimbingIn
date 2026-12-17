@@ -35,6 +35,26 @@ class DeviceTokenService
         ]);
     }
 
+    public function revokeByTokenOrDeviceName(User $user, ?string $token, ?string $deviceName): int
+    {
+        if ($token === null && $deviceName === null) {
+            return 0;
+        }
+
+        return $user->devices()
+            ->whereNull('revoked_at')
+            ->where(function ($query) use ($token, $deviceName): void {
+                if ($token !== null) {
+                    $query->where('token', $token);
+                }
+
+                if ($deviceName !== null) {
+                    $query->orWhere('device_name', $deviceName);
+                }
+            })
+            ->update(['revoked_at' => Carbon::now()]);
+    }
+
     public function revokeAll(User $user): int
     {
         return $user->devices()->whereNull('revoked_at')->update([

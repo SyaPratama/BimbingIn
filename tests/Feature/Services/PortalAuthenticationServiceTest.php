@@ -16,6 +16,7 @@ class PortalAuthenticationServiceTest extends TestCase
     public function test_mobile_login_issues_a_token_and_registers_a_device(): void
     {
         $user = User::factory()->mahasiswa()->create([
+            'identity_number' => '2201020045',
             'password' => Hash::make('secret'),
         ]);
 
@@ -27,7 +28,7 @@ class PortalAuthenticationServiceTest extends TestCase
         );
 
         $this->assertSame($user->id, $result['user']->id);
-        $this->assertNotSame('', $result['token']);
+        $this->assertNotSame('', $result['access_token']);
         $this->assertDatabaseHas('user_devices', [
             'user_id' => $user->id,
             'token' => 'fcm-token',
@@ -38,6 +39,7 @@ class PortalAuthenticationServiceTest extends TestCase
     public function test_inactive_and_unprovisioned_users_cannot_login(): void
     {
         $user = User::factory()->create([
+            'identity_number' => '2201020046',
             'password' => Hash::make('secret'),
             'portal_role' => null,
             'is_active' => true,
@@ -58,8 +60,9 @@ class PortalAuthenticationServiceTest extends TestCase
         ]);
         $user->withAccessToken($token->accessToken);
 
-        app(PortalAuthenticationService::class)->logout($user, $device->token);
+        $revokedDeviceCount = app(PortalAuthenticationService::class)->logout($user, $device->token);
 
+        $this->assertSame(1, $revokedDeviceCount);
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $token->accessToken->id]);
         $this->assertNotNull($device->fresh()->revoked_at);
     }

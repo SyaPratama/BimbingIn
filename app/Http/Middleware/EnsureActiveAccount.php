@@ -54,9 +54,12 @@ class EnsureActiveAccount
     {
         return response()->json([
             'success' => false,
-            'error_code' => $code,
             'message' => $message,
-            'errors' => [],
+            'data' => [
+                'error_code' => $code,
+                'errors' => [],
+            ],
+            'meta' => ['timestamp' => now()->toISOString()],
         ], $status);
     }
 }

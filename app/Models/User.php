@@ -24,8 +24,11 @@ use Laravel\Sanctum\HasApiTokens;
  * @property int $id
  * @property string $name
  * @property string $email
+ * @property string|null $identity_number
  * @property string|null $public_uuid
  * @property PortalRole|null $portal_role
+ * @property string|null $department
+ * @property string|null $avatar_path
  * @property bool $is_active
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -33,6 +36,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property Carbon|null $password_changed_at
  * @property int|null $current_team_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -102,6 +106,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'portal_role' => PortalRole::class,
             'is_active' => 'boolean',
+            'password_changed_at' => 'datetime',
             /* @chisel-2fa */
             'two_factor_confirmed_at' => 'datetime',
             /* @end-chisel-2fa */
