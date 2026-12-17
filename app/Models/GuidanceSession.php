@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -76,6 +77,12 @@ class GuidanceSession extends Model
         if ($session->idempotency_key !== null && trim($session->idempotency_key) === '') {
             throw new InvalidArgumentException('Session idempotency key cannot be empty.');
         }
+    }
+
+    /** @return HasOne<GuidanceNote, $this> */
+    public function note(): HasOne
+    {
+        return $this->hasOne(GuidanceNote::class, 'session_id');
     }
 
     /** @return BelongsTo<Supervision, $this> */

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
@@ -54,6 +55,12 @@ class Supervision extends Model
     public function lecturer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'lecturer_id');
+    }
+
+    /** @return HasMany<GuidanceNote, $this> */
+    public function guidanceNotes(): HasMany
+    {
+        return $this->hasMany(GuidanceNote::class, 'supervision_id');
     }
 
     /** @return array<string, string> */
