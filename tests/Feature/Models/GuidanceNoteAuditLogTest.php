@@ -80,6 +80,43 @@ class GuidanceNoteAuditLogTest extends TestCase
         $log->delete();
     }
 
+    public function test_guidance_notes_are_scoped_to_authenticated_students_and_lecturers(): void
+    {
+        [$studentA, $lecturerA, $supervisionA] = $this->supervisionContext();
+        [$studentB, $lecturerB, $supervisionB] = $this->supervisionContext();
+
+        $sessionA = GuidanceSession::factory()->create([
+            'supervision_id' => $supervisionA->getKey(),
+            'created_by' => $studentA->getKey(),
+        ]);
+        $sessionB = GuidanceSession::factory()->create([
+            'supervision_id' => $supervisionB->getKey(),
+            'created_by' => $studentB->getKey(),
+        ]);
+        $noteA = GuidanceNote::factory()->create([
+            'session_id' => $sessionA->getKey(),
+            'supervision_id' => $supervisionA->getKey(),
+        ]);
+        $noteB = GuidanceNote::factory()->create([
+            'session_id' => $sessionB->getKey(),
+            'supervision_id' => $supervisionB->getKey(),
+        ]);
+
+        $this->actingAs($studentA);
+        $this->assertSame([$noteA->getKey()], GuidanceNote::query()->pluck('id')->all());
+        $this->assertNull(GuidanceNote::query()->find($noteB->getKey()));
+
+        $this->actingAs($lecturerA);
+        $this->assertSame([$noteA->getKey()], GuidanceNote::query()->pluck('id')->all());
+        $this->assertNull(GuidanceNote::query()->find($noteB->getKey()));
+
+        $this->actingAs($studentB);
+        $this->assertSame([$noteB->getKey()], GuidanceNote::query()->pluck('id')->all());
+
+        $this->actingAs($lecturerB);
+        $this->assertSame([$noteB->getKey()], GuidanceNote::query()->pluck('id')->all());
+    }
+
     /** @return array{User, User, Supervision} */
     private function supervisionContext(): array
     {

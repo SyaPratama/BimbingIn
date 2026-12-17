@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\VerificationStatus;
+use App\Scopes\GuidanceNoteScope;
 use Database\Factories\GuidanceNoteFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -39,6 +40,8 @@ class GuidanceNote extends Model
 
     protected static function booted(): void
     {
+        static::addGlobalScope(new GuidanceNoteScope);
+
         static::creating(function (self $note): void {
             if ($note->getKey() === null) {
                 $note->setAttribute($note->getKeyName(), (string) Str::uuid7());
