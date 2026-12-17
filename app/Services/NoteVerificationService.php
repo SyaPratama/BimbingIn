@@ -293,7 +293,7 @@ final class NoteVerificationService
      * @param  list<string>  $noteIds
      * @return array{requested: int, verified: int, revision_needed: int, skipped: int, skipped_note_ids: list<string>}
      */
-    public function verifyBatch(User $lecturer, array $noteIds, VerificationStatus|string $decision, string $idempotencyKey): array
+    public function verifyBatch(User $lecturer, array $noteIds, VerificationStatus|string $decision, string $idempotencyKey, ?string $lecturerFeedback = null): array
     {
         $target = $this->verificationStatus($decision);
 
@@ -318,7 +318,7 @@ final class NoteVerificationService
                     $lecturer,
                     $noteId,
                     $target,
-                    [],
+                    ['lecturer_feedback' => $lecturerFeedback],
                     $idempotencyKey.':'.$index.':'.$noteId,
                 );
             } catch (SchedulingDomainException) {

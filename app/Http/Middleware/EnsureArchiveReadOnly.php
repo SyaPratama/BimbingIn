@@ -27,7 +27,8 @@ class EnsureArchiveReadOnly
             return $next($request);
         }
 
-        if (! in_array($request->method(), ['POST', 'PATCH', 'PUT', 'DELETE'], true)) {
+        if (! in_array($request->method(), ['POST', 'PATCH', 'PUT', 'DELETE'], true)
+            || $request->is('api/v1/auth/logout')) {
             return $next($request);
         }
 

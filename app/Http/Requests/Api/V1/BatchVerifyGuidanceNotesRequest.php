@@ -28,6 +28,7 @@ class BatchVerifyGuidanceNotesRequest extends FormRequest
                 VerificationStatus::Verified->value,
                 VerificationStatus::RevisionNeeded->value,
             ])],
+            'lecturer_feedback' => ['required_if:decision,revision_needed', 'nullable', 'string', 'max:5000'],
         ];
     }
 

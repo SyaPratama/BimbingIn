@@ -77,12 +77,15 @@ final class NotesController extends Controller
             return ApiResponse::error('IDEMPOTENCY_KEY_REQUIRED', 'An Idempotency-Key header is required.', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
+        $feedback = $request->input('lecturer_feedback');
+
         try {
             $result = $notes->verifyBatch(
                 $lecturer,
                 array_values($request->validated('note_ids')),
                 VerificationStatus::from($request->string('decision')->toString()),
                 $idempotencyKey,
+                is_string($feedback) ? $feedback : null,
             );
         } catch (SchedulingDomainException $exception) {
             return $this->domainError($exception);

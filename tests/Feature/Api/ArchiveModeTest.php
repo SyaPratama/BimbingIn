@@ -34,6 +34,10 @@ class ArchiveModeTest extends TestCase
             ])
             ->assertForbidden()
             ->assertJsonPath('data.error_code', 'ARCHIVE_READ_ONLY');
+
+        $this->withToken($token)
+            ->postJson('/api/v1/auth/logout')
+            ->assertOk();
     }
 
     public function test_active_supervision_does_not_enter_archive_mode(): void

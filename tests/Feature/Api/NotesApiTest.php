@@ -129,6 +129,41 @@ class NotesApiTest extends TestCase
         $this->assertSame('verified', $ownNote->refresh()->verification_status->value);
     }
 
+    public function test_batch_verify_can_request_revisions_with_feedback(): void
+    {
+        [$student, $lecturer, $session] = $this->context();
+        $note = $this->submittedNote($session);
+
+        $this->withToken($this->token($lecturer))
+            ->withHeader('Idempotency-Key', 'batch-revision-key')
+            ->postJson('/api/v1/lecturer/logbook/batch-verify', [
+                'note_ids' => [$note->getKey()],
+                'decision' => 'revision_needed',
+                'lecturer_feedback' => 'Add the missing method.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.revision_needed', 1)
+            ->assertJsonPath('data.skipped', 0);
+
+        $this->assertSame('revision_needed', $note->refresh()->verification_status->value);
+        $this->assertSame('Add the missing method.', $note->lecturer_feedback);
+    }
+
+    public function test_batch_revision_requires_feedback(): void
+    {
+        [$student, $lecturer, $session] = $this->context();
+        $note = $this->submittedNote($session);
+
+        $this->withToken($this->token($lecturer))
+            ->withHeader('Idempotency-Key', 'batch-revision-missing')
+            ->postJson('/api/v1/lecturer/logbook/batch-verify', [
+                'note_ids' => [$note->getKey()],
+                'decision' => 'revision_needed',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('data.error_code', 'VALIDATION_FAILED');
+    }
+
     public function test_batch_verify_requires_idempotency_key(): void
     {
         [$student, $lecturer, $session] = $this->context();
