@@ -23,12 +23,40 @@ bruno/
 
 Requests run in alphabetical folder order and each folder runs its files in
 `seq` order. Tokens and resource ids captured by one request feed the next
-through environment variables, so always run the folders in one Bruno run:
+through environment variables, so always run the folders in one Bruno run.
+
+### Run from the terminal (recommended)
+
+`api-tests/run-bruno.sh` migrates a throwaway SQLite database
+(`database/api-tests.sqlite`, git-ignored), seeds the demo data, starts a server,
+runs the collection, and stops the server:
 
 ```bash
-npx bru run auth student lecturer documents cleanup \
+api-tests/run-bruno.sh                    # all folders, Local
+api-tests/run-bruno.sh -- auth student    # selected folders
+api-tests/run-bruno.sh --env Staging      # against a deployed baseUrl
+```
+
+It needs `php` and `npx` (Node) only; `npx` fetches `@usebruno/cli` on demand.
+Stop any other server on the same port first, otherwise the run silently talks
+to stale/dirty data (the runner uses port 8123 by default; override with
+`BRUNO_PORT`).
+
+### Run manually against a running server
+
+```bash
+# terminal 1, in the repository root
+php artisan migrate:fresh --seed --seeder=PortalDemoSeeder --force
+php artisan serve --port=8000
+
+# terminal 2, in api-tests/bruno
+npx --yes @usebruno/cli run auth student lecturer documents cleanup \
   --env Local --env-var baseUrl=http://127.0.0.1:8000
 ```
+
+The collection is linear: a second run against the same database hits `409`
+conflicts on already-submitted documents, approved sessions, etc. Always reset
+the database (or use the runner) before a full run.
 
 ## Demo data
 
