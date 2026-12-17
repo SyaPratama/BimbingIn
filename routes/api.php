@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DocumentsController;
 use App\Http\Controllers\Api\V1\LecturerSchedulingController;
 use App\Http\Controllers\Api\V1\NotesController;
 use App\Http\Controllers\Api\V1\StudentSchedulingController;
@@ -28,6 +29,8 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('student/sessions/{sessionId}/cancel', [StudentSchedulingController::class, 'sessionCancel']);
             Route::post('student/sessions/{sessionId}/notes', [NotesController::class, 'studentSave']);
             Route::get('student/logbook', [NotesController::class, 'studentLogbook']);
+            Route::get('student/documents', [DocumentsController::class, 'studentIndex']);
+            Route::post('student/documents', [DocumentsController::class, 'studentStore']);
         });
 
         Route::middleware(EnsurePortalRole::class.':dosen')->group(function (): void {
@@ -36,6 +39,12 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('lecturer/sessions/{sessionId}/decide', [LecturerSchedulingController::class, 'sessionDecide']);
             Route::patch('lecturer/notes/{noteId}/verify', [NotesController::class, 'lecturerVerify']);
             Route::get('lecturer/logbook', [NotesController::class, 'lecturerLogbook']);
+            Route::get('lecturer/documents', [DocumentsController::class, 'lecturerIndex']);
+            Route::post('lecturer/documents/{documentId}/review', [DocumentsController::class, 'lecturerReview']);
         });
+
+        Route::get('documents/{documentId}', [DocumentsController::class, 'show']);
+        Route::get('documents/versions/{versionId}/download', [DocumentsController::class, 'downloadVersion']);
+        Route::get('documents/versions/{versionId}/url', [DocumentsController::class, 'downloadUrl']);
     });
 });

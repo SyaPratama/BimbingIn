@@ -167,6 +167,28 @@ final class DocumentStorageService
         });
     }
 
+    public function findForActor(User $actor, string $documentId): GuidanceDocument
+    {
+        $document = GuidanceDocument::query()
+            ->withoutGlobalScopes()
+            ->whereKey($documentId)
+            ->first();
+
+        if (! $document instanceof GuidanceDocument) {
+            throw new DocumentDomainException(DocumentErrorCode::AccessDenied, 'The guidance document was not found.');
+        }
+
+        $supervision = Supervision::query()->withoutGlobalScopes()->whereKey($document->supervision_id)->first();
+
+        if (! $supervision instanceof Supervision
+            || ((int) $supervision->student_id !== (int) $actor->getKey()
+                && (int) $supervision->lecturer_id !== (int) $actor->getKey())) {
+            throw new DocumentDomainException(DocumentErrorCode::AccessDenied, 'The guidance document is not accessible.');
+        }
+
+        return $document;
+    }
+
     public function downloadTemporaryUrl(User $actor, string $versionId): string
     {
         $version = DocumentVersion::query()
