@@ -13,9 +13,11 @@ use App\Http\Resources\Api\V1\GuidanceLogbookResource;
 use App\Http\Resources\Api\V1\GuidanceNoteResource;
 use App\Models\GuidanceSession;
 use App\Models\User;
+use App\Services\LogbookExportService;
 use App\Services\NoteVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 final class NotesController extends Controller
@@ -80,6 +82,14 @@ final class NotesController extends Controller
         }
 
         return ApiResponse::success('Logbook retrieved.', GuidanceLogbookResource::collection($query->get()));
+    }
+
+    public function lecturerLogbookExport(Request $request, LogbookExportService $export): Response|BinaryFileResponse
+    {
+        $lecturer = $this->user($request);
+        $format = $request->query('format', 'pdf');
+
+        return $format === 'xlsx' ? $export->xlsx($lecturer) : $export->pdf($lecturer);
     }
 
     private function user(Request $request): User
