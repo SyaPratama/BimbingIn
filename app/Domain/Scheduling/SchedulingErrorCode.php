@@ -11,4 +11,7 @@ enum SchedulingErrorCode: string
     case SessionCancellationCutoff = 'SESSION_CANCELLATION_CUTOFF';
     case InvalidDuration = 'INVALID_DURATION';
     case AvailabilityMismatch = 'AVAILABILITY_MISMATCH';
+    case IdempotencyKeyRequired = 'IDEMPOTENCY_KEY_REQUIRED';
+    case IdempotencyKeyReused = 'IDEMPOTENCY_KEY_REUSED';
+    case ResourceNotFound = 'RESOURCE_NOT_FOUND';
 }
