@@ -36,6 +36,7 @@ yarn-error.log
 /.grok
 /.junie
 /.kiro
+/.omp
 /.pi
 /.mcp.json
 /AGENTS.md
