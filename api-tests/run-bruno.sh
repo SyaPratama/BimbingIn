@@ -58,24 +58,26 @@ rm -f "$db"
 touch "$db"
 php artisan migrate:fresh --seed --seeder=PortalDemoSeeder --force >/dev/null
 
+log_file="$(mktemp "${TMPDIR:-/tmp}/bruno-serve.XXXXXX.log")"
+
 # --no-reload keeps the exported DB_* overrides in the server child process.
 # setsid puts Artisan and its php -S child in one process group so both stop.
 if command -v setsid >/dev/null 2>&1; then
-    setsid php artisan serve --port="$port" --no-reload >/tmp/bruno-serve.log 2>&1 &
+    setsid php artisan serve --port="$port" --no-reload >"$log_file" 2>&1 &
     server=$!
     stop_server() {
         kill -- -"$server" 2>/dev/null || true
         wait "$server" 2>/dev/null || true
     }
 else
-    php artisan serve --port="$port" --no-reload >/tmp/bruno-serve.log 2>&1 &
+    php artisan serve --port="$port" --no-reload >"$log_file" 2>&1 &
     server=$!
     stop_server() {
         kill "$server" 2>/dev/null || true
         wait "$server" 2>/dev/null || true
     }
 fi
-trap stop_server EXIT
+trap 'stop_server; rm -f "$log_file"' EXIT
 
 for _ in $(seq 1 30); do
     if curl -s -o /dev/null "http://127.0.0.1:$port/api/v1/auth/mobile/login" -X POST; then
@@ -89,7 +91,7 @@ done
 tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/bruno-env.XXXXXX")"
 env_file="$tmp_dir/${env_name}.bru"
 cp "api-tests/bruno/environments/${env_name}.bru" "$env_file"
-trap 'stop_server; rm -rf "$tmp_dir"' EXIT
+trap 'stop_server; rm -rf "$tmp_dir"; rm -f "$log_file"' EXIT
 
 cd api-tests/bruno
 npx --yes @usebruno/cli run "${folders[@]}" --env-file "$env_file" --env-var "baseUrl=http://127.0.0.1:$port"
