@@ -8,7 +8,10 @@
         "dev": "vp dev",
         "check": "vp check",
         "check:fix": "vp check --fix",
-        "types:check": "tsc --noEmit"
+        "types:check": "tsc --noEmit",
+        "test": "vitest",
+        "test:ui": "vitest --ui",
+        "test:coverage": "vitest --coverage"
     },
     "dependencies": {
         "@inertiajs/react": "^3.0.0",
@@ -48,9 +51,15 @@
     },
     "devDependencies": {
         "@laravel/vite-plugin-wayfinder": "^0.1.3",
+        "@testing-library/jest-dom": "^8.0.0",
+        "@testing-library/react": "^16.3.3",
+        "@testing-library/user-event": "^14.6.15",
         "@types/node": "^22.13.5",
+        "@vitest/ui": "^5.1.2",
+        "msw": "^3.0.13",
         "oxc-transform-react": "^0.156.0",
-        "vite-plus": "1.8.0"
+        "vite-plus": "1.8.0",
+        "vitest": "^5.1.2"
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1",
