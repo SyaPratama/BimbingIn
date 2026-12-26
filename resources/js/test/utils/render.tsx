@@ -9,41 +9,35 @@ import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 
 // Create a fresh QueryClient for each test
 const createTestQueryClient = () =>
-  new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-      },
-      mutations: {
-        retry: false,
-      },
-    },
-  });
+    new QueryClient({
+        defaultOptions: {
+            queries: {
+                retry: false,
+            },
+            mutations: {
+                retry: false,
+            },
+        },
+    });
 
 interface ExtendedRenderOptions extends Omit<RenderOptions, 'wrapper'> {
-  initialState?: any;
-  store?: any;
+    initialState?: any;
+    store?: any;
 }
 
 export const renderWithProviders = (
-  ui: ReactElement,
-  {
-    initialState,
-    store,
-    ...renderOptions
-  }: ExtendedRenderOptions = {}
+    ui: ReactElement,
+    { initialState, store, ...renderOptions }: ExtendedRenderOptions = {},
 ) => {
-  const testQueryClient = createTestQueryClient();
+    const testQueryClient = createTestQueryClient();
 
-  const Wrapper: React.FC<{ children: React.ReactNode }> = ({
-    children,
-  }) => (
-    <QueryClientProvider client={testQueryClient}>
-      {children}
-    </QueryClientProvider>
-  );
+    const Wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+        <QueryClientProvider client={testQueryClient}>
+            {children}
+        </QueryClientProvider>
+    );
 
-  return render(ui, { wrapper: Wrapper, ...renderOptions });
+    return render(ui, { wrapper: Wrapper, ...renderOptions });
 };
 
 // Re-export everything from RTL
