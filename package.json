@@ -10,6 +10,7 @@
         "check:fix": "vp check --fix",
         "types:check": "tsc --noEmit",
         "test": "vitest",
+        "test:run": "vitest run",
         "test:ui": "vitest --ui",
         "test:coverage": "vitest --coverage"
     },
@@ -62,8 +63,10 @@
         "@testing-library/react": "^16.3.3",
         "@testing-library/user-event": "^14.6.15",
         "@types/node": "^22.13.5",
+        "@vitest/coverage-v8": "^5.1.2",
         "@vitest/ui": "^5.1.2",
         "fontaine": "^1.1.1",
+        "jsdom": "^31.3.0",
         "msw": "^3.0.13",
         "oxc-transform-react": "^0.156.0",
         "vite-plus": "1.8.0",

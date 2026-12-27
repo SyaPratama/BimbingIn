@@ -20,14 +20,11 @@ const createTestQueryClient = () =>
         },
     });
 
-interface ExtendedRenderOptions extends Omit<RenderOptions, 'wrapper'> {
-    initialState?: any;
-    store?: any;
-}
+interface ExtendedRenderOptions extends Omit<RenderOptions, 'wrapper'> {}
 
 export const renderWithProviders = (
     ui: ReactElement,
-    { initialState, store, ...renderOptions }: ExtendedRenderOptions = {},
+    renderOptions: ExtendedRenderOptions = {},
 ) => {
     const testQueryClient = createTestQueryClient();
 

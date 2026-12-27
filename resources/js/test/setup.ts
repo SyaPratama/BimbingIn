@@ -4,10 +4,13 @@
  */
 
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+import axios from 'axios';
 import { cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { setupServer } from 'msw/node';
 import { handlers } from './mocks/handlers';
+
+axios.defaults.adapter = 'fetch';
 
 // Cleanup after each test
 afterEach(() => {

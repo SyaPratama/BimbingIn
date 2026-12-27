@@ -1,9 +1,3 @@
-/**
- * Shared Enums & Constants
- * Mirror dari backend PHP enums
- */
-
-// Portal Roles
 export const PORTAL_ROLES = {
     MAHASISWA: 'mahasiswa',
     DOSEN: 'dosen',
@@ -12,81 +6,147 @@ export const PORTAL_ROLES = {
 
 export type PortalRole = (typeof PORTAL_ROLES)[keyof typeof PORTAL_ROLES];
 
-// Guidance Session Status
+export const AUTH_MODES = {
+    MOBILE_BEARER: 'mobile_bearer',
+    SPA_COOKIE: 'spa_cookie',
+} as const;
+
+export type AuthMode = (typeof AUTH_MODES)[keyof typeof AUTH_MODES];
+
 export const GUIDANCE_SESSION_STATUSES = {
     PENDING: 'pending',
     APPROVED: 'approved',
     REJECTED: 'rejected',
+    RESCHEDULED: 'rescheduled',
     COMPLETED: 'completed',
     CANCELLED: 'cancelled',
+    EXPIRED: 'expired',
+    NO_SHOW: 'no_show',
 } as const;
 
 export type GuidanceSessionStatus =
     (typeof GUIDANCE_SESSION_STATUSES)[keyof typeof GUIDANCE_SESSION_STATUSES];
 
-// Guidance Session Decision
 export const GUIDANCE_SESSION_DECISIONS = {
     APPROVED: 'approved',
     REJECTED: 'rejected',
     RESCHEDULED: 'rescheduled',
+    NO_SHOW: 'no_show',
 } as const;
 
 export type GuidanceSessionDecision =
     (typeof GUIDANCE_SESSION_DECISIONS)[keyof typeof GUIDANCE_SESSION_DECISIONS];
 
-// Guidance Mode
 export const GUIDANCE_MODES = {
-    IN_PERSON: 'in_person',
-    VIRTUAL: 'virtual',
-    HYBRID: 'hybrid',
+    ONLINE: 'online',
+    OFFLINE: 'offline',
 } as const;
 
 export type GuidanceMode = (typeof GUIDANCE_MODES)[keyof typeof GUIDANCE_MODES];
 
-// Document Stage
 export const DOCUMENT_STAGES = {
-    DRAFT: 'draft',
-    SUBMITTED: 'submitted',
-    IN_REVIEW: 'in_review',
-    APPROVED: 'approved',
-    REJECTED: 'rejected',
+    PROPOSAL: 'proposal',
+    BAB_1: 'bab_1',
+    BAB_2: 'bab_2',
+    BAB_3: 'bab_3',
+    BAB_4: 'bab_4',
+    BAB_5: 'bab_5',
+    FULL_DRAFT: 'full_draft',
+    REVISI_SIDANG: 'revisi_sidang',
 } as const;
 
 export type DocumentStage =
     (typeof DOCUMENT_STAGES)[keyof typeof DOCUMENT_STAGES];
 
-// Document Review Status
 export const DOCUMENT_REVIEW_STATUSES = {
-    PENDING: 'pending',
+    SUBMITTED: 'submitted',
+    UNDER_REVIEW: 'under_review',
+    REVISION_NEEDED: 'revision_needed',
     APPROVED: 'approved',
-    NEEDS_REVISION: 'needs_revision',
-    REJECTED: 'rejected',
 } as const;
 
 export type DocumentReviewStatus =
     (typeof DOCUMENT_REVIEW_STATUSES)[keyof typeof DOCUMENT_REVIEW_STATUSES];
 
-// Supervision Status
+export const DOCUMENT_REVIEW_DECISIONS = {
+    UNDER_REVIEW: 'under_review',
+    REVISION_NEEDED: 'revision_needed',
+    APPROVED: 'approved',
+} as const;
+
+export type DocumentReviewDecision =
+    (typeof DOCUMENT_REVIEW_DECISIONS)[keyof typeof DOCUMENT_REVIEW_DECISIONS];
+
 export const SUPERVISION_STATUSES = {
     ACTIVE: 'active',
-    INACTIVE: 'inactive',
     COMPLETED: 'completed',
+    TERMINATED: 'terminated',
 } as const;
 
 export type SupervisionStatus =
     (typeof SUPERVISION_STATUSES)[keyof typeof SUPERVISION_STATUSES];
 
-// Supervision Role
 export const SUPERVISION_ROLES = {
-    PRIMARY: 'primary',
-    SECONDARY: 'secondary',
-    CO_ADVISOR: 'co_advisor',
+    PEMBIMBING_1: 'pembimbing_1',
+    PEMBIMBING_2: 'pembimbing_2',
 } as const;
 
 export type SupervisionRole =
     (typeof SUPERVISION_ROLES)[keyof typeof SUPERVISION_ROLES];
 
-// Team Role
+export const NOTE_STATUSES = {
+    DRAFT: 'draft',
+    SUBMITTED: 'submitted',
+    VERIFIED: 'verified',
+    REVISION_NEEDED: 'revision_needed',
+} as const;
+
+export type NoteStatus = (typeof NOTE_STATUSES)[keyof typeof NOTE_STATUSES];
+
+export const NOTE_ACTIONS = {
+    DRAFT: 'draft',
+    SUBMIT: 'submit',
+} as const;
+
+export type NoteAction = (typeof NOTE_ACTIONS)[keyof typeof NOTE_ACTIONS];
+
+export const VERIFICATION_DECISIONS = {
+    VERIFIED: 'verified',
+    REVISION_NEEDED: 'revision_needed',
+} as const;
+
+export type VerificationDecision =
+    (typeof VERIFICATION_DECISIONS)[keyof typeof VERIFICATION_DECISIONS];
+
+export const VERIFICATION_STATUSES = NOTE_STATUSES;
+
+export type VerificationStatus = NoteStatus;
+
+export const BADGE_VARIANTS = {
+    NEUTRAL: 'neutral',
+    INFO: 'info',
+    WARNING: 'warning',
+    SUCCESS: 'success',
+    DANGER: 'danger',
+} as const;
+
+export type BadgeVariant = (typeof BADGE_VARIANTS)[keyof typeof BADGE_VARIANTS];
+
+export const EXPORT_FORMATS = {
+    PDF: 'pdf',
+    XLSX: 'xlsx',
+} as const;
+
+export type ExportFormat = (typeof EXPORT_FORMATS)[keyof typeof EXPORT_FORMATS];
+
+export const DOWNLOAD_VARIANTS = {
+    ORIGINAL: 'original',
+    ANNOTATED: 'annotated',
+} as const;
+
+export type DownloadVariant =
+    (typeof DOWNLOAD_VARIANTS)[keyof typeof DOWNLOAD_VARIANTS];
+
 export const TEAM_ROLES = {
     OWNER: 'owner',
     ADMIN: 'admin',
@@ -94,13 +154,3 @@ export const TEAM_ROLES = {
 } as const;
 
 export type TeamRole = (typeof TEAM_ROLES)[keyof typeof TEAM_ROLES];
-
-// Verification Status
-export const VERIFICATION_STATUSES = {
-    PENDING: 'pending',
-    VERIFIED: 'verified',
-    REJECTED: 'rejected',
-} as const;
-
-export type VerificationStatus =
-    (typeof VERIFICATION_STATUSES)[keyof typeof VERIFICATION_STATUSES];

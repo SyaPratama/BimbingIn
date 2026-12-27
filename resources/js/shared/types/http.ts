@@ -1,55 +1,66 @@
-/**
- * HTTP Request/Response Types
- * Core types untuk API communication
- */
+import type { BackendErrorCode, ErrorCode, ValidationErrors } from './errors';
 
-export type ApiResponse<T> = {
-    data: T;
-    message?: string;
+export type Pagination = {
+    current_page: number;
+    per_page: number;
+    total: number;
+    last_page: number;
 };
 
-export type PaginatedResponse<T> = {
-    data: T[];
-    pagination: {
-        total: number;
-        per_page: number;
-        current_page: number;
-        last_page: number;
-        from: number;
-        to: number;
-    };
-    meta?: Record<string, any>;
+export type PaginationMeta = Pagination;
+
+export type BadgeCounts = {
+    unread_notifications: number;
+    pending_schedules: number;
+    unverified_notes: number;
+    pending_documents: number;
 };
 
-export type ApiErrorResponse = {
+export type ApiMeta = {
+    timestamp: string;
+    badges?: BadgeCounts;
+    pagination?: Pagination;
+    idempotency_replayed?: boolean;
+};
+
+export type SuccessEnvelope<T> = {
+    success: true;
     message: string;
-    errors?: Record<string, string[]>;
-    code?: string;
-    statusCode?: number;
+    data: T;
+    meta: ApiMeta;
 };
 
-export type ApiRequest<T = any> = {
+export type ErrorData = {
+    error_code: BackendErrorCode | ErrorCode;
+    errors: ValidationErrors;
+};
+
+export type ErrorEnvelope = {
+    success: false;
+    message: string;
+    data: ErrorData;
+    meta: ApiMeta;
+};
+
+export type ApiResponse<T> = SuccessEnvelope<T>;
+
+export type ApiErrorResponse = ErrorEnvelope;
+
+export type ErrorResponse = ErrorEnvelope;
+
+export type PaginatedResponse<T> = Omit<SuccessEnvelope<T[]>, 'meta'> & {
+    meta: ApiMeta & { pagination: Pagination };
+};
+
+export type ApiRequest<T = unknown> = {
     method: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT';
     url: string;
     data?: T;
-    params?: Record<string, any>;
+    params?: Record<string, unknown>;
     headers?: Record<string, string>;
 };
 
-export type PaginationMeta = {
-    total: number;
-    per_page: number;
-    current_page: number;
-    last_page: number;
-    from: number;
-    to: number;
-};
-
-export type ListRequestParams = {
+export type PaginationParams = {
     page?: number;
     per_page?: number;
-    sort?: string;
-    order?: 'asc' | 'desc';
-    search?: string;
-    filters?: Record<string, any>;
 };

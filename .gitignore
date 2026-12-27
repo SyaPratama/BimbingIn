@@ -13,6 +13,8 @@
 /vendor
 .DS_Store
 .env
+.env.local
+.env.*.local
 .env.backup
 .env.production
 .phpactor.json

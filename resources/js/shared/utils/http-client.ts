@@ -4,13 +4,24 @@
  */
 
 import axios, {
-    AxiosInstance,
-    AxiosError,
-    AxiosResponse,
-    InternalAxiosRequestConfig,
+    AxiosHeaders,
+    type AxiosError,
+    type AxiosInstance,
+    type AxiosRequestConfig,
+    type AxiosResponse,
+    type InternalAxiosRequestConfig,
 } from 'axios';
 import { AppError, ERROR_CODES } from '@/shared/types/errors';
-import { REQUEST_CONFIG } from '@/shared/constants/api';
+import { IDEMPOTENCY_CONFIG, REQUEST_CONFIG } from '@/shared/constants/api';
+import { handleApiError } from '@/shared/utils/error-handler';
+import { matchesApiPath } from '@/shared/utils/api-url';
+
+type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+
+export type HttpClientRequestConfig<TData = unknown> =
+    AxiosRequestConfig<TData> & {
+        idempotencyKey?: string;
+    };
 
 export class HttpClient {
     private client: AxiosInstance;
@@ -20,7 +31,6 @@ export class HttpClient {
             baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
             timeout: REQUEST_CONFIG.TIMEOUT,
             headers: {
-                'Content-Type': 'application/json',
                 Accept: 'application/json',
             },
         });
@@ -66,65 +76,78 @@ export class HttpClient {
         return token;
     }
 
-    private handleError(error: AxiosError<any>): AppError {
+    private handleError(error: AxiosError<unknown>): AppError {
+        if (error.code === 'ERR_CANCELED') {
+            return new AppError(ERROR_CODES.UNKNOWN_ERROR, 0, {
+                message: 'Request cancelled',
+                cancelled: true,
+            });
+        }
+
+        if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+            return new AppError(ERROR_CODES.TIMEOUT_ERROR, 0, {
+                message: 'Request timeout',
+            });
+        }
+
         if (!error.response) {
-            // Network or timeout error
             return new AppError(ERROR_CODES.NETWORK_ERROR, 0, {
                 message: 'Network error or request timeout',
             });
         }
 
-        const status = error.response.status;
-        const data = error.response.data;
-
-        switch (status) {
-            case 400:
-                return new AppError(ERROR_CODES.BAD_REQUEST, 400, {
-                    message: data?.message || 'Bad request',
-                });
-
-            case 401:
-                // Clear auth and redirect to login
-                this.clearAuthAndRedirect();
-                return new AppError(ERROR_CODES.UNAUTHORIZED, 401, {
-                    message: 'Session expired, please login again',
-                });
-
-            case 403:
-                return new AppError(ERROR_CODES.FORBIDDEN, 403, {
-                    message: data?.message || 'Access forbidden',
-                });
-
-            case 404:
-                return new AppError(ERROR_CODES.NOT_FOUND, 404, {
-                    message: data?.message || 'Resource not found',
-                });
-
-            case 409:
-                return new AppError(ERROR_CODES.CONFLICT, 409, {
-                    message: data?.message || 'Resource already exists',
-                });
-
-            case 422:
-                // Validation error
-                return new AppError(ERROR_CODES.VALIDATION_ERROR, 422, {
-                    message: data?.message || 'Validation error',
-                    errors: data?.errors,
-                });
-
-            case 500:
-            case 502:
-            case 503:
-            case 504:
-                return new AppError(ERROR_CODES.INTERNAL_SERVER_ERROR, status, {
-                    message: data?.message || 'Server error',
-                });
-
-            default:
-                return new AppError(ERROR_CODES.UNKNOWN_ERROR, status, {
-                    message: data?.message || 'Unknown error occurred',
-                });
+        if (error.response.status === 401) {
+            this.clearAuthAndRedirect();
+            return new AppError(ERROR_CODES.UNAUTHENTICATED, 401, {
+                message: 'Session expired, please login again',
+            });
         }
+
+        return handleApiError(error);
+    }
+
+    private prepareConfig<TData>(
+        url: string,
+        method: HttpMethod,
+        config: HttpClientRequestConfig<TData>,
+    ): AxiosRequestConfig<TData> {
+        const { idempotencyKey, ...requestConfig } = config;
+        const headers = new AxiosHeaders();
+
+        if (requestConfig.headers) {
+            Object.entries(requestConfig.headers).forEach(([name, value]) => {
+                if (value !== undefined) {
+                    headers.set(name, value);
+                }
+            });
+        }
+
+        const providedKey = idempotencyKey?.trim();
+
+        if (providedKey) {
+            headers.set(IDEMPOTENCY_CONFIG.HEADER, providedKey);
+        }
+
+        const headerKey = headers.get(IDEMPOTENCY_CONFIG.HEADER);
+        const hasIdempotencyKey =
+            typeof headerKey === 'string' && headerKey.trim().length > 0;
+        const keyIsRequired = IDEMPOTENCY_CONFIG.REQUIRED_ENDPOINTS.some(
+            (endpoint) =>
+                endpoint.method === method &&
+                matchesApiPath(endpoint.path, url),
+        );
+
+        if (keyIsRequired && !hasIdempotencyKey) {
+            throw new AppError(ERROR_CODES.IDEMPOTENCY_KEY_REQUIRED, 0, {
+                message: 'An Idempotency-Key is required for this request',
+            });
+        }
+
+        if (hasIdempotencyKey) {
+            requestConfig.headers = headers;
+        }
+
+        return requestConfig;
     }
 
     private clearAuthAndRedirect(): void {
@@ -133,28 +156,96 @@ export class HttpClient {
         window.location.href = '/login';
     }
 
-    private async request<T>(response: Promise<unknown>): Promise<T> {
-        return (await response) as T;
+    private isRetryableError(error: unknown): boolean {
+        if (!(error instanceof AppError) || error.details?.cancelled === true) {
+            return false;
+        }
+
+        return (
+            error.code === ERROR_CODES.NETWORK_ERROR ||
+            error.code === ERROR_CODES.TIMEOUT_ERROR ||
+            (error.code === ERROR_CODES.SERVER_ERROR && error.statusCode >= 500)
+        );
     }
 
-    async get<T>(url: string, config?: any): Promise<T> {
-        return this.request<T>(this.client.get(url, config));
+    private async request<T>(
+        send: () => Promise<unknown>,
+        retrySafe = false,
+    ): Promise<T> {
+        let retries = 0;
+
+        while (true) {
+            try {
+                return (await send()) as T;
+            } catch (error) {
+                if (
+                    !retrySafe ||
+                    retries >= REQUEST_CONFIG.RETRY_ATTEMPTS ||
+                    !this.isRetryableError(error)
+                ) {
+                    throw error;
+                }
+
+                retries += 1;
+                await new Promise((resolve) =>
+                    setTimeout(resolve, REQUEST_CONFIG.RETRY_DELAY),
+                );
+            }
+        }
     }
 
-    async post<T>(url: string, data?: any, config?: any): Promise<T> {
-        return this.request<T>(this.client.post(url, data, config));
+    async get<T>(
+        url: string,
+        config: HttpClientRequestConfig = {},
+    ): Promise<T> {
+        const requestConfig = this.prepareConfig(url, 'GET', config);
+
+        return this.request<T>(() => this.client.get(url, requestConfig), true);
     }
 
-    async patch<T>(url: string, data?: any, config?: any): Promise<T> {
-        return this.request<T>(this.client.patch(url, data, config));
+    async post<TResponse, TData = unknown>(
+        url: string,
+        data?: TData,
+        config: HttpClientRequestConfig<TData> = {},
+    ): Promise<TResponse> {
+        const requestConfig = this.prepareConfig(url, 'POST', config);
+
+        return this.request<TResponse>(() =>
+            this.client.post(url, data, requestConfig),
+        );
     }
 
-    async put<T>(url: string, data?: any, config?: any): Promise<T> {
-        return this.request<T>(this.client.put(url, data, config));
+    async patch<TResponse, TData = unknown>(
+        url: string,
+        data?: TData,
+        config: HttpClientRequestConfig<TData> = {},
+    ): Promise<TResponse> {
+        const requestConfig = this.prepareConfig(url, 'PATCH', config);
+
+        return this.request<TResponse>(() =>
+            this.client.patch(url, data, requestConfig),
+        );
     }
 
-    async delete<T>(url: string, config?: any): Promise<T> {
-        return this.request<T>(this.client.delete(url, config));
+    async put<TResponse, TData = unknown>(
+        url: string,
+        data?: TData,
+        config: HttpClientRequestConfig<TData> = {},
+    ): Promise<TResponse> {
+        const requestConfig = this.prepareConfig(url, 'PUT', config);
+
+        return this.request<TResponse>(() =>
+            this.client.put(url, data, requestConfig),
+        );
+    }
+
+    async delete<T>(
+        url: string,
+        config: HttpClientRequestConfig = {},
+    ): Promise<T> {
+        const requestConfig = this.prepareConfig(url, 'DELETE', config);
+
+        return this.request<T>(() => this.client.delete(url, requestConfig));
     }
 
     setAuthToken(token: string): void {
