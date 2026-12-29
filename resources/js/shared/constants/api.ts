@@ -1,4 +1,5 @@
 export const API_ENDPOINTS = {
+    CSRF_COOKIE: '/sanctum/csrf-cookie',
     AUTH: {
         SPA_LOGIN: '/api/v1/auth/spa/login',
         MOBILE_LOGIN: '/api/v1/auth/mobile/login',
