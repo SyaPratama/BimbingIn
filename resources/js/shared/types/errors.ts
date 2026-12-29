@@ -1,0 +1,84 @@
+export const BACKEND_ERROR_CODES = {
+    UNAUTHENTICATED: 'UNAUTHENTICATED',
+    VALIDATION_FAILED: 'VALIDATION_FAILED',
+    PORTAL_ROLE_FORBIDDEN: 'PORTAL_ROLE_FORBIDDEN',
+    ACCOUNT_INACTIVE: 'ACCOUNT_INACTIVE',
+    ARCHIVE_READ_ONLY: 'ARCHIVE_READ_ONLY',
+    RESOURCE_NOT_FOUND: 'RESOURCE_NOT_FOUND',
+    SUPERVISION_NOT_FOUND: 'SUPERVISION_NOT_FOUND',
+    SUPERVISION_INACTIVE: 'SUPERVISION_INACTIVE',
+    SLOT_CONFLICT: 'SLOT_CONFLICT',
+    SLOT_QUOTA_EXCEEDED: 'SLOT_QUOTA_EXCEEDED',
+    SESSION_CANCELLATION_CUTOFF: 'SESSION_CANCELLATION_CUTOFF',
+    INVALID_STATE_TRANSITION: 'INVALID_STATE_TRANSITION',
+    INVALID_DURATION: 'INVALID_DURATION',
+    AVAILABILITY_MISMATCH: 'AVAILABILITY_MISMATCH',
+    IDEMPOTENCY_KEY_REQUIRED: 'IDEMPOTENCY_KEY_REQUIRED',
+    IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
+    NOTE_SESSION_NOT_APPROVED: 'NOTE_SESSION_NOT_APPROVED',
+    NOTE_SESSION_NOT_STARTED: 'NOTE_SESSION_NOT_STARTED',
+    NOTE_ACCESS_DENIED: 'NOTE_ACCESS_DENIED',
+    NOTE_CONTENT_REQUIRED: 'NOTE_CONTENT_REQUIRED',
+    NOTE_FEEDBACK_REQUIRED: 'NOTE_FEEDBACK_REQUIRED',
+    NOTE_VERIFIED_LOCKED: 'NOTE_VERIFIED_LOCKED',
+    DOCUMENT_ACCESS_DENIED: 'DOCUMENT_ACCESS_DENIED',
+    DOCUMENT_APPROVED_LOCKED: 'DOCUMENT_APPROVED_LOCKED',
+    DOCUMENT_REVISION_REQUIRED: 'DOCUMENT_REVISION_REQUIRED',
+    DOCUMENT_FILE_INVALID: 'DOCUMENT_FILE_INVALID',
+    DOCUMENT_FILE_TOO_LARGE: 'DOCUMENT_FILE_TOO_LARGE',
+    DOCUMENT_PRIVATE_STORAGE_REQUIRED: 'DOCUMENT_PRIVATE_STORAGE_REQUIRED',
+    DOCUMENT_VERSION_INVALID: 'DOCUMENT_VERSION_INVALID',
+    DOCUMENT_ANNOTATION_UNAVAILABLE: 'DOCUMENT_ANNOTATION_UNAVAILABLE',
+    RATE_LIMITED: 'RATE_LIMITED',
+} as const;
+
+export type BackendErrorCode =
+    (typeof BACKEND_ERROR_CODES)[keyof typeof BACKEND_ERROR_CODES];
+
+export const CLIENT_ERROR_CODES = {
+    NETWORK_ERROR: 'NETWORK_ERROR',
+    TIMEOUT_ERROR: 'TIMEOUT_ERROR',
+    SERVER_ERROR: 'SERVER_ERROR',
+    UNKNOWN_ERROR: 'UNKNOWN_ERROR',
+} as const;
+
+export type ClientErrorCode =
+    (typeof CLIENT_ERROR_CODES)[keyof typeof CLIENT_ERROR_CODES];
+
+export const ERROR_CODES = {
+    ...BACKEND_ERROR_CODES,
+    ...CLIENT_ERROR_CODES,
+} as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
+
+export type ValidationErrors = Record<string, string[]>;
+
+export type AppErrorDetails = {
+    message?: string;
+    errors?: ValidationErrors;
+    [key: string]: unknown;
+};
+
+export type ValidationError = {
+    field: string;
+    message: string;
+};
+
+export class AppError extends Error {
+    constructor(
+        public code: ErrorCode,
+        public statusCode: number,
+        public details?: AppErrorDetails,
+    ) {
+        super(details?.message ?? code);
+        this.name = 'AppError';
+    }
+}
+
+export function isBackendErrorCode(value: unknown): value is BackendErrorCode {
+    return (
+        typeof value === 'string' &&
+        Object.prototype.hasOwnProperty.call(BACKEND_ERROR_CODES, value)
+    );
+}

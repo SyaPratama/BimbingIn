@@ -12,7 +12,10 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
+                bunny('Montserrat', {
+                    weights: [600, 700],
+                }),
+                bunny('Plus Jakarta Sans', {
                     weights: [400, 500, 600],
                 }),
             ],
