@@ -259,6 +259,43 @@ describe('buildLecturerDashboardView', () => {
         ]);
     });
 
+    it.each([
+        ['pending', 'Menunggu'],
+        ['rejected', 'Ditolak'],
+        ['completed', 'Selesai'],
+        ['cancelled', 'Dibatalkan'],
+        ['expired', 'Kedaluwarsa'],
+        ['no_show', 'Tidak hadir'],
+    ] as const)(
+        'uses a warning chip for %s agenda entries',
+        (status, chipLabel) => {
+            const view = buildView(
+                buildDashboard({
+                    today_agenda: [
+                        {
+                            id: 'session-status',
+                            student_name: 'Ahmad Fauzi',
+                            topic: 'Topik',
+                            scheduled_at: '2026-12-14T09:00:00+07:00',
+                            status,
+                        },
+                    ],
+                }),
+            );
+
+            expect(view.agenda).toEqual([
+                {
+                    id: 'session-status',
+                    timeLabel: '09.00',
+                    studentName: 'Ahmad Fauzi',
+                    topic: 'Topik',
+                    chipLabel,
+                    chipTone: 'warning',
+                },
+            ]);
+        },
+    );
+
     it('sorts the verification queue oldest first and builds the banner from its head', () => {
         const view = buildView();
 
@@ -285,6 +322,69 @@ describe('buildLecturerDashboardView', () => {
                 },
             ],
         });
+    });
+
+    it('limits the verification queue to the three oldest submitted notes', () => {
+        const view = buildView(buildDashboard({ submitted_notes: 4 }), [
+            noteEntry(
+                'session-d',
+                'sup-4',
+                'submitted',
+                '2026-12-14T01:00:00+07:00',
+                null,
+                '2026-12-13T09:00:00+07:00',
+            ),
+            noteEntry(
+                'session-a',
+                'sup-1',
+                'submitted',
+                '2026-12-10T09:00:00+07:00',
+                null,
+                '2026-12-09T09:00:00+07:00',
+            ),
+            noteEntry(
+                'session-c',
+                'sup-3',
+                'submitted',
+                '2026-12-12T09:00:00+07:00',
+                null,
+                '2026-12-11T09:00:00+07:00',
+            ),
+            noteEntry(
+                'session-b',
+                'sup-2',
+                'submitted',
+                '2026-12-11T09:00:00+07:00',
+                null,
+                '2026-12-10T09:00:00+07:00',
+            ),
+        ]);
+
+        expect(view.queue.items.map(({ sessionId }) => sessionId)).toEqual([
+            'session-a',
+            'session-b',
+            'session-c',
+        ]);
+    });
+
+    it('labels a note submitted today as waiting less than one day', () => {
+        const view = buildView(buildDashboard({ submitted_notes: 1 }), [
+            noteEntry(
+                'session-today',
+                'sup-1',
+                'submitted',
+                '2026-12-14T01:00:00+07:00',
+                null,
+                '2026-12-14T09:00:00+07:00',
+            ),
+        ]);
+
+        expect(view.queue.items).toEqual([
+            expect.objectContaining({ waitLabel: 'kurang dari 1 hari' }),
+        ]);
+        expect(view.banner?.detail).toBe(
+            'Terlama menunggu kurang dari 1 hari — Ahmad Fauzi, sesi 14 Desember 2026',
+        );
     });
 
     it('limits recently verified notes to the two newest entries', () => {
@@ -327,6 +427,47 @@ describe('buildLecturerDashboardView', () => {
             ],
         });
     });
+
+    it('limits the attention list to two passive students', () => {
+        const extraPassive = buildStudents()[0]!;
+        const view = buildView(buildDashboard(), buildLogbook(), [
+            ...buildStudents(),
+            {
+                ...extraPassive,
+                supervision_id: 'sup-6',
+                student: {
+                    ...extraPassive.student,
+                    id: 'student-6',
+                    name: 'Citra Lestari',
+                    identity_number: '5210419014',
+                },
+            },
+        ]);
+
+        expect(
+            view.attention.items.map(({ supervisionId }) => supervisionId),
+        ).toEqual(['sup-1', 'sup-5']);
+    });
+
+    it.each([
+        ['2026-12-14T01:00:00+07:00', 'hari ini'],
+        ['2026-12-13T23:00:00+07:00', 'kemarin'],
+        ['2026-12-12T09:00:00+07:00', '2 hari lalu'],
+    ] as const)(
+        'labels last guidance from %s as %s',
+        (lastGuidanceAt, expected) => {
+            const [student] = buildStudents();
+            const view = buildView(buildDashboard(), buildLogbook(), [
+                { ...student!, last_guidance_at: lastGuidanceAt },
+            ]);
+
+            expect(view.attention.items).toEqual([
+                expect.objectContaining({
+                    detailLabel: `3 bimbingan terverifikasi · sesi terakhir ${expected}`,
+                }),
+            ]);
+        },
+    );
 
     it('reports pending schedule count from the dashboard payload', () => {
         const view = buildView();

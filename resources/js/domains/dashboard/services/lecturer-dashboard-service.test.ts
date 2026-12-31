@@ -96,4 +96,72 @@ describe('fetchLecturerDashboard', () => {
         expect(data.logbook).toBeNull();
         expect(data.students).toEqual(students.students);
     });
+
+    it('keeps the dashboard and logbook when the students request fails', async () => {
+        server.use(
+            http.get(`${API_BASE}/api/v1/lecturer/dashboard`, () =>
+                respond(mockLecturerDashboard),
+            ),
+            http.get(`${API_BASE}/api/v1/lecturer/logbook`, () =>
+                respond(logbook),
+            ),
+            http.get(`${API_BASE}/api/v1/lecturer/students`, () =>
+                HttpResponse.json(
+                    { success: false, message: 'Not found' },
+                    { status: 404 },
+                ),
+            ),
+        );
+
+        const data = await fetchLecturerDashboard();
+
+        expect(data.dashboard).toEqual(mockLecturerDashboard);
+        expect(data.logbook).toEqual(logbook);
+        expect(data.students).toBeNull();
+    });
+
+    it('keeps the dashboard when both optional requests fail', async () => {
+        server.use(
+            http.get(`${API_BASE}/api/v1/lecturer/dashboard`, () =>
+                respond(mockLecturerDashboard),
+            ),
+            http.get(`${API_BASE}/api/v1/lecturer/logbook`, () =>
+                HttpResponse.json(
+                    { success: false, message: 'Not found' },
+                    { status: 404 },
+                ),
+            ),
+            http.get(`${API_BASE}/api/v1/lecturer/students`, () =>
+                HttpResponse.json(
+                    { success: false, message: 'Not found' },
+                    { status: 404 },
+                ),
+            ),
+        );
+
+        const data = await fetchLecturerDashboard();
+
+        expect(data.dashboard).toEqual(mockLecturerDashboard);
+        expect(data.logbook).toBeNull();
+        expect(data.students).toBeNull();
+    });
+
+    it('rejects when the dashboard request fails', async () => {
+        server.use(
+            http.get(`${API_BASE}/api/v1/lecturer/dashboard`, () =>
+                HttpResponse.json(
+                    { success: false, message: 'Bad request' },
+                    { status: 400 },
+                ),
+            ),
+            http.get(`${API_BASE}/api/v1/lecturer/logbook`, () =>
+                respond(logbook),
+            ),
+            http.get(`${API_BASE}/api/v1/lecturer/students`, () =>
+                respond(students),
+            ),
+        );
+
+        await expect(fetchLecturerDashboard()).rejects.toThrow();
+    });
 });

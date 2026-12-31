@@ -348,6 +348,35 @@ describe('LecturerDashboard', () => {
         expect(routerPost).toHaveBeenCalledWith('/logout');
     });
 
+    it('shows a loading state while the dashboard request is pending', async () => {
+        let releaseDashboard!: () => void;
+        const dashboardGate = new Promise<void>((resolve) => {
+            releaseDashboard = resolve;
+        });
+
+        server.use(
+            http.get(`${API_BASE}/api/v1/lecturer/dashboard`, async () => {
+                await dashboardGate;
+
+                return respond(baseDashboard());
+            }),
+        );
+        renderDashboard();
+
+        const loading = screen.getByRole('main', {
+            name: 'Memuat beranda',
+        });
+        expect(loading).toHaveAttribute('aria-busy', 'true');
+
+        releaseDashboard();
+
+        expect(
+            await screen.findByText(
+                '12 mahasiswa bimbingan · 2 catatan menunggu verifikasi',
+            ),
+        ).toBeInTheDocument();
+    });
+
     it('keeps the dashboard usable when logbook and students fail', async () => {
         serveLecturer(baseDashboard(), null, null);
         renderDashboard();
@@ -373,6 +402,58 @@ describe('LecturerDashboard', () => {
                 'Buka Logbook untuk meninjau catatan yang dikirim mahasiswa.',
             ),
         ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                '12 mahasiswa bimbingan · 2 catatan menunggu verifikasi',
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it('keeps the students section when only logbook fails', async () => {
+        serveLecturer(baseDashboard(), null, baseStudents().students);
+        renderDashboard();
+
+        const queue = await screen.findByRole('region', {
+            name: 'Antrean verifikasi',
+        });
+        expect(
+            within(queue).getByText('Antrean verifikasi belum dapat dimuat.'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('region', { name: 'Perlu perhatian' }),
+        ).toHaveTextContent('Ahmad Fauzi');
+        expect(
+            screen.getByRole('region', { name: 'Baru diverifikasi' }),
+        ).toHaveTextContent('Riwayat verifikasi belum dapat dimuat.');
+        expect(
+            screen.getByRole('region', {
+                name: 'Catatan menunggu verifikasi',
+            }),
+        ).toHaveTextContent(
+            'Buka Logbook untuk meninjau catatan yang dikirim mahasiswa.',
+        );
+    });
+
+    it('keeps the dashboard usable when only students fail', async () => {
+        serveLecturer(baseDashboard(), baseLogbook(), null);
+        renderDashboard();
+
+        expect(
+            await screen.findByText('Data mahasiswa belum dapat dimuat.'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('region', { name: 'Antrean verifikasi' }),
+        ).toHaveTextContent('Antrean verifikasi belum dapat dimuat.');
+        expect(
+            screen.getByRole('region', { name: 'Baru diverifikasi' }),
+        ).toHaveTextContent('Riwayat verifikasi belum dapat dimuat.');
+        expect(
+            screen.getByRole('region', {
+                name: 'Catatan menunggu verifikasi',
+            }),
+        ).toHaveTextContent(
+            'Buka Logbook untuk meninjau catatan yang dikirim mahasiswa.',
+        );
         expect(
             screen.getByText(
                 '12 mahasiswa bimbingan · 2 catatan menunggu verifikasi',
