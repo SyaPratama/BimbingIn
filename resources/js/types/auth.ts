@@ -1,7 +1,10 @@
+import type { PortalRole } from '@/shared/constants/enums';
+
 export type User = {
     id: number;
     name: string;
     email: string;
+    portal_role?: PortalRole | null;
     avatar?: string;
     email_verified_at: string | null;
     /* @chisel-2fa */

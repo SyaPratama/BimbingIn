@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="bellButton">
+<rect x="0.5" y="0.5" width="43" height="43" rx="21.5" fill="white"/>
+<rect x="0.5" y="0.5" width="43" height="43" rx="21.5" stroke="#DCE3EC"/>
+<g id="icon">
+<path id="Vector" d="M27 19.5C27 18.1739 26.4732 16.9021 25.5355 15.9645C24.5979 15.0268 23.3261 14.5 22 14.5C20.6739 14.5 19.4021 15.0268 18.4645 15.9645C17.5268 16.9021 17 18.1739 17 19.5C17 24.5 14.9167 25.3333 14.9167 25.3333H29.0833C29.0833 25.3333 27 24.5 27 19.5Z" stroke-width="1.45833" stroke-linecap="round" stroke-linejoin="round" stroke="#15325C"/>
+<path id="Vector_2" d="M20.5833 29.0833C20.7328 29.3245 20.9414 29.5235 21.1893 29.6616C21.4372 29.7996 21.7163 29.872 22 29.872C22.2837 29.872 22.5628 29.7996 22.8107 29.6616C23.0586 29.5235 23.2672 29.3245 23.4167 29.0833" stroke-width="1.45833" stroke-linecap="round" stroke-linejoin="round" stroke="#15325C"/>
+</g>
+<circle id="unreadDot" cx="30" cy="13" r="4" fill="#CFB44D"/>
+</g>
+</svg>

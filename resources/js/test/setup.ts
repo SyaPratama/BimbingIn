@@ -6,7 +6,7 @@
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import axios from 'axios';
 import { cleanup } from '@testing-library/react';
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 import { setupServer } from 'msw/node';
 import { handlers } from './mocks/handlers';
 
