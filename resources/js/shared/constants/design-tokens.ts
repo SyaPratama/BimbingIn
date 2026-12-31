@@ -14,6 +14,7 @@ export const DESIGN_COLORS = {
         white: '#FFFFFF',
         canvas: '#F5F7FA',
         border: '#DCE3EC',
+        borderStrong: '#C3CEDD',
         text: '#101B2D',
         textSecondary: '#46566B',
         textMuted: '#5A6A80',

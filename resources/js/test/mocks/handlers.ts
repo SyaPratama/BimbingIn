@@ -104,6 +104,11 @@ function buildDownloadLink(versionId: string): DownloadLink {
 }
 
 export const handlers = [
+    http.get(
+        `${API_BASE}/sanctum/csrf-cookie`,
+        () => new HttpResponse(null, { status: 204 }),
+    ),
+
     http.post(`${API_BASE}${API_ENDPOINTS.AUTH.SPA_LOGIN}`, () => {
         const data: LoginData = {
             user: mockStudentProfile,
