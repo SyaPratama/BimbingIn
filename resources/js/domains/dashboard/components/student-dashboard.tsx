@@ -22,7 +22,8 @@ import {
 } from '../utils/student-dashboard-view';
 
 type Props = {
-    userName: string;
+	userName: string;
+	teamSlug: string;
 };
 
 type NearestSessionView = NonNullable<StudentDashboardView['nearestSession']>;
@@ -34,10 +35,10 @@ type NavItem = {
 	href?: string;
 };
 
-const NAV_ITEMS: NavItem[] = [
+const createNavItems = (teamSlug: string): NavItem[] => [
 	{ label: 'Beranda', icon: navHomeIcon, active: true },
-	{ label: 'Jadwal', icon: navCalendarIcon, active: false, href: scheduleRoute().url },
-	{ label: 'Logbook', icon: navBookIcon, active: false, href: logbookRoute().url },
+	{ label: 'Jadwal', icon: navCalendarIcon, active: false, href: scheduleRoute({ current_team: teamSlug }).url },
+	{ label: 'Logbook', icon: navBookIcon, active: false, href: logbookRoute({ current_team: teamSlug }).url },
 	{ label: 'Dokumen', icon: navDocumentIcon, active: false },
 	{ label: 'Profil', icon: navProfileIcon, active: false },
 ];
@@ -269,9 +270,11 @@ const QuickAccessCard = ({
 
 const QuickAccess = ({
 	quickAccess,
+	teamSlug,
 	className = '',
 }: {
 	quickAccess: StudentDashboardView['quickAccess'];
+	teamSlug: string;
 	className?: string;
 }) => (
 	<section
@@ -287,13 +290,13 @@ const QuickAccess = ({
 			icon={menuCalendarIcon}
 			title="Jadwal"
 			meta={quickAccess.schedules}
-			href={scheduleRoute().url}
+			href={scheduleRoute({ current_team: teamSlug }).url}
 		/>
 		<QuickAccessCard
 			icon={menuBookIcon}
 			title="Logbook"
 			meta={quickAccess.logbook}
-			href={logbookRoute().url}
+			href={logbookRoute({ current_team: teamSlug }).url}
 		/>
 		<QuickAccessCard
 			icon={menuDocumentIcon}
@@ -304,12 +307,12 @@ const QuickAccess = ({
 	</section>
 );
 
-const StudentBottomNav = () => (
+const StudentBottomNav = ({ teamSlug }: { teamSlug: string }) => (
 	<nav
 		aria-label="Navigasi utama"
 		className="sticky bottom-0 z-10 order-3 grid h-[72px] grid-cols-5 border-t border-[#DCE3EC] bg-white px-2 py-2 lg:static lg:order-2 lg:mt-4 lg:mb-2 lg:flex lg:h-14 lg:items-center lg:gap-1 lg:rounded-2xl lg:border lg:px-2 lg:py-1.5"
 	>
-		{NAV_ITEMS.map((item) =>
+		{createNavItems(teamSlug).map((item) =>
 			item.active ? (
 				<span
 					key={item.label}
@@ -416,59 +419,60 @@ const NoSupervisorState = () => (
     </main>
 );
 
-export const StudentDashboard = ({ userName }: Props) => {
-    const { data, isPending, isError, refetch } = useStudentDashboard();
-    const header = buildStudentHeader(userName);
+export const StudentDashboard = ({ userName, teamSlug }: Props) => {
+	const { data, isPending, isError, refetch } = useStudentDashboard();
+	const header = buildStudentHeader(userName);
 
-    if (isPending) {
-        return (
-            <PageFrame>
-                <StudentHeader {...header} />
-                <LoadingState />
-                <StudentBottomNav />
-            </PageFrame>
-        );
-    }
+	if (isPending) {
+		return (
+			<PageFrame>
+				<StudentHeader {...header} />
+				<LoadingState />
+				<StudentBottomNav teamSlug={teamSlug} />
+			</PageFrame>
+		);
+	}
 
-    if (isError || !data) {
-        return (
-            <PageFrame>
-                <StudentHeader {...header} />
-                <ErrorState onRetry={() => void refetch()} />
-                <StudentBottomNav />
-            </PageFrame>
-        );
-    }
+	if (isError || !data) {
+		return (
+			<PageFrame>
+				<StudentHeader {...header} />
+				<ErrorState onRetry={() => void refetch()} />
+				<StudentBottomNav teamSlug={teamSlug} />
+			</PageFrame>
+		);
+	}
 
-    const view = buildStudentDashboardView(data.dashboard, {
-        userName,
-        nearestSessionDetail: data.nearestSessionDetail,
-    });
+	const view = buildStudentDashboardView(data.dashboard, {
+		userName,
+		nearestSessionDetail: data.nearestSessionDetail,
+	});
 
-    return (
-        <PageFrame>
-            <StudentHeader
-                greeting={view.greeting}
-                dateLabel={view.dateLabel}
-                initials={view.initials}
-                unreadNotifications={view.unreadNotifications}
-            />
-            {view.noSupervisor ? (
-                <NoSupervisorState />
-            ) : (
-                <main className="order-2 flex flex-1 flex-col gap-3.5 px-4 pt-2 pb-4 lg:order-3 lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-4 lg:px-0">
-                    <NextSessionBanner
-                        session={view.nearestSession}
-                        className="lg:col-span-7"
-                    />
-                    <ProgressCard
-                        progress={view.progress}
-                        className="lg:col-span-5"
-                    />
-                    <QuickAccess
-                        quickAccess={view.quickAccess}
-                        className="lg:col-span-12"
-                    />
+	return (
+		<PageFrame>
+			<StudentHeader
+				greeting={view.greeting}
+				dateLabel={view.dateLabel}
+				initials={view.initials}
+				unreadNotifications={view.unreadNotifications}
+			/>
+			{view.noSupervisor ? (
+				<NoSupervisorState />
+			) : (
+				<main className="order-2 flex flex-1 flex-col gap-3.5 px-4 pt-2 pb-4 lg:order-3 lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-4 lg:px-0">
+					<NextSessionBanner
+						session={view.nearestSession}
+						className="lg:col-span-7"
+					/>
+					<ProgressCard
+						progress={view.progress}
+						className="lg:col-span-5"
+					/>
+					<QuickAccess
+						quickAccess={view.quickAccess}
+						teamSlug={teamSlug}
+						className="lg:col-span-12"
+					/>
                     {/* shortcut: no upcoming-tasks API exists yet; replace this empty state when the backend adds it */}
                     <div className="flex items-center justify-between gap-3 lg:col-span-12">
                         <h2 className="type-heading-h3 text-navy-900">
@@ -493,7 +497,7 @@ export const StudentDashboard = ({ userName }: Props) => {
                     </div>
                 </main>
             )}
-            <StudentBottomNav />
+            <StudentBottomNav teamSlug={teamSlug} />
         </PageFrame>
     );
 };
