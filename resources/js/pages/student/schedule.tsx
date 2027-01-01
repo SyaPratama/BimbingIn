@@ -1,4 +1,4 @@
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useMemo, useState, useEffect } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { schedule as scheduleRoute } from '@/routes/student';
 import { Spinner } from '@/components/ui/spinner';
@@ -52,11 +52,12 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
 	const userName = props.auth?.user?.name ?? 'Mahasiswa';
 	const teamSlug = props.current_team?.slug ?? '';
 
-	// Ensure teamSlug is available, redirect to dashboard if not
-	if (!teamSlug) {
-		router.visit('/dashboard');
-		return null;
-	}
+	// Redirect to dashboard if teamSlug is not available
+	useEffect(() => {
+		if (!teamSlug) {
+			router.visit('/dashboard');
+		}
+	}, [teamSlug]);
 
 	const [formState, setFormState] = useState({
 		supervisionId: '',
