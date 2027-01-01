@@ -11,7 +11,7 @@ import navCalendarIcon from '@/assets/dashboard/nav-calendar.svg';
 import navDocumentIcon from '@/assets/dashboard/nav-document.svg';
 import navHomeIcon from '@/assets/dashboard/nav-home.svg';
 import navProfileIcon from '@/assets/dashboard/nav-profile.svg';
-import { route } from '@/routes';
+import { schedule as scheduleRoute, logbook as logbookRoute } from '@/routes/student';
 
 type NavItem = {
     label: string;
@@ -69,44 +69,44 @@ const StudentHeader = ({
 );
 
 const StudentBottomNav = ({
-    teamSlug,
-    activeTab,
+	teamSlug,
+	activeTab,
 }: {
-    teamSlug: string;
-    activeTab: 'home' | 'schedule' | 'logbook';
+	teamSlug: string;
+	activeTab: 'home' | 'schedule' | 'logbook';
 }) => {
-    const navItems: NavItem[] = [
-        {
-            label: 'Beranda',
-            icon: navHomeIcon,
-            href: route('dashboard', { current_team: teamSlug }),
-            active: activeTab === 'home',
-        },
-        {
-            label: 'Jadwal',
-            icon: navCalendarIcon,
-            href: route('student.schedule', { current_team: teamSlug }),
-            active: activeTab === 'schedule',
-        },
-        {
-            label: 'Logbook',
-            icon: navBookIcon,
-            href: route('student.logbook', { current_team: teamSlug }),
-            active: activeTab === 'logbook',
-        },
-        {
-            label: 'Dokumen',
-            icon: navDocumentIcon,
-            disabled: true,
-            active: false,
-        },
-        {
-            label: 'Profil',
-            icon: navProfileIcon,
-            disabled: true,
-            active: false,
-        },
-    ];
+	const navItems: NavItem[] = [
+		{
+			label: 'Beranda',
+			icon: navHomeIcon,
+			href: '/dashboard',
+			active: activeTab === 'home',
+		},
+		{
+			label: 'Jadwal',
+			icon: navCalendarIcon,
+			href: scheduleRoute({ current_team: teamSlug }).url,
+			active: activeTab === 'schedule',
+		},
+		{
+			label: 'Logbook',
+			icon: navBookIcon,
+			href: logbookRoute({ current_team: teamSlug }).url,
+			active: activeTab === 'logbook',
+		},
+		{
+			label: 'Dokumen',
+			icon: navDocumentIcon,
+			disabled: true,
+			active: false,
+		},
+		{
+			label: 'Profil',
+			icon: navProfileIcon,
+			disabled: true,
+			active: false,
+		},
+	];
 
     return (
         <nav

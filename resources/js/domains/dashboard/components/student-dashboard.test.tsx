@@ -126,8 +126,6 @@ describe('StudentDashboard', () => {
             'Lihat detail',
             'Lihat logbook',
             'Lihat semua',
-            /^Jadwal/,
-            /^Logbook/,
             /^Dokumen/,
         ]) {
             expect(within(main).getByRole('button', { name })).toBeDisabled();
@@ -136,6 +134,14 @@ describe('StudentDashboard', () => {
             within(main).queryByRole('button', { name: /Dosen pembimbing/ }),
         ).toBeNull();
 
+        // Jadwal dan Logbook sekarang adalah links, bukan buttons
+        expect(
+            within(main).getByRole('link', { name: /^Jadwal/ }),
+        ).toHaveAttribute('href', expect.stringContaining('/student/schedule'));
+        expect(
+            within(main).getByRole('link', { name: /^Logbook/ }),
+        ).toHaveAttribute('href', expect.stringContaining('/student/logbook'));
+
         const nav = screen.getByRole('navigation', {
             name: 'Navigasi utama',
         });
@@ -143,7 +149,15 @@ describe('StudentDashboard', () => {
             'aria-current',
             'page',
         );
-        for (const name of ['Jadwal', 'Logbook', 'Dokumen', 'Profil']) {
+        // Jadwal dan Logbook di nav sekarang adalah links, tidak disabled buttons
+        expect(
+            within(nav).getByRole('link', { name: 'Jadwal' }),
+        ).toHaveAttribute('href', expect.stringContaining('/student/schedule'));
+        expect(
+            within(nav).getByRole('link', { name: 'Logbook' }),
+        ).toHaveAttribute('href', expect.stringContaining('/student/logbook'));
+        // Dokumen dan Profil masih disabled buttons
+        for (const name of ['Dokumen', 'Profil']) {
             expect(within(nav).getByRole('button', { name })).toBeDisabled();
         }
     });

@@ -1,4 +1,6 @@
-﻿import { Skeleton } from '@/components/ui/skeleton';
+﻿import { Link } from '@inertiajs/react';
+import { schedule as scheduleRoute, logbook as logbookRoute } from '@/routes/student';
+import { Skeleton } from '@/components/ui/skeleton';
 import bellButtonIcon from '@/assets/dashboard/bell-button.svg';
 import chevronRightIcon from '@/assets/dashboard/chevron-right.svg';
 import chipCalendarIcon from '@/assets/dashboard/chip-calendar.svg';
@@ -25,13 +27,20 @@ type Props = {
 
 type NearestSessionView = NonNullable<StudentDashboardView['nearestSession']>;
 
-const NAV_ITEMS = [
-    { label: 'Beranda', icon: navHomeIcon, active: true },
-    { label: 'Jadwal', icon: navCalendarIcon, active: false },
-    { label: 'Logbook', icon: navBookIcon, active: false },
-    { label: 'Dokumen', icon: navDocumentIcon, active: false },
-    { label: 'Profil', icon: navProfileIcon, active: false },
-] as const;
+type NavItem = {
+	label: string;
+	icon: string;
+	active: boolean;
+	href?: string;
+};
+
+const NAV_ITEMS: NavItem[] = [
+	{ label: 'Beranda', icon: navHomeIcon, active: true },
+	{ label: 'Jadwal', icon: navCalendarIcon, active: false, href: scheduleRoute().url },
+	{ label: 'Logbook', icon: navBookIcon, active: false, href: logbookRoute().url },
+	{ label: 'Dokumen', icon: navDocumentIcon, active: false },
+	{ label: 'Profil', icon: navProfileIcon, active: false },
+];
 
 const PageFrame = ({ children }: { children: React.ReactNode }) => (
     <div className="min-h-svh w-full bg-[#F5F7FA] font-sans text-[#101B2D]">
@@ -195,136 +204,163 @@ const ProgressCard = ({
 );
 
 const QuickAccessCard = ({
-    icon,
-    title,
-    meta,
-    disabled = false,
+	icon,
+	title,
+	meta,
+	href,
+	disabled = false,
 }: {
-    icon: string;
-    title: string;
-    meta: string;
-    disabled?: boolean;
+	icon: string;
+	title: string;
+	meta: string;
+	href?: string;
+	disabled?: boolean;
 }) => {
-    const content = (
-        <>
-            <span className="flex size-[30px] items-center justify-center rounded-[10px] bg-navy-050">
-                <img
-                    src={icon}
-                    alt=""
-                    className="size-[17px]"
-                    draggable={false}
-                />
-            </span>
-            <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-sm leading-5 font-semibold text-[#101B2D]">
-                    {title}
-                </span>
-                <span className="truncate text-xs leading-4 font-medium text-[#5A6A80]">
-                    {meta}
-                </span>
-            </span>
-        </>
-    );
-    const className =
-        'flex min-h-[108px] flex-col gap-2 rounded-2xl border border-[#DCE3EC] bg-white p-3.5 text-left lg:min-h-[120px] lg:p-4';
+	const content = (
+		<>
+			<span className="flex size-[30px] items-center justify-center rounded-[10px] bg-navy-050">
+				<img
+					src={icon}
+					alt=""
+					className="size-[17px]"
+					draggable={false}
+				/>
+			</span>
+			<span className="flex min-w-0 flex-col gap-0.5">
+				<span className="text-sm leading-5 font-semibold text-[#101B2D]">
+					{title}
+				</span>
+				<span className="truncate text-xs leading-4 font-medium text-[#5A6A80]">
+					{meta}
+				</span>
+			</span>
+		</>
+	);
+	const className =
+		'flex min-h-[108px] flex-col gap-2 rounded-2xl border border-[#DCE3EC] bg-white p-3.5 text-left lg:min-h-[120px] lg:p-4';
 
-    if (disabled) {
-        return (
-            <button
-                type="button"
-                disabled
-                aria-label={`${title}: ${meta}`}
-                title="Halaman ini belum tersedia"
-                className={`${className} cursor-not-allowed`}
-            >
-                {content}
-            </button>
-        );
-    }
+	if (disabled) {
+		return (
+			<button
+				type="button"
+				disabled
+				aria-label={`${title}: ${meta}`}
+				title="Halaman ini belum tersedia"
+				className={`${className} cursor-not-allowed`}
+			>
+				{content}
+			</button>
+		);
+	}
 
-    return <div className={className}>{content}</div>;
+	if (href) {
+		return (
+			<Link
+				href={href}
+				className={`${className} hover:border-navy-200 hover:bg-navy-050 transition-colors`}
+			>
+				{content}
+			</Link>
+		);
+	}
+
+	return <div className={className}>{content}</div>;
 };
 
 const QuickAccess = ({
-    quickAccess,
-    className = '',
+	quickAccess,
+	className = '',
 }: {
-    quickAccess: StudentDashboardView['quickAccess'];
-    className?: string;
+	quickAccess: StudentDashboardView['quickAccess'];
+	className?: string;
 }) => (
-    <section
-        aria-label="Akses cepat"
-        className={`grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-3 ${className}`}
-    >
-        <QuickAccessCard
-            icon={menuUsersIcon}
-            title="Dosen pembimbing"
-            meta={quickAccess.lecturers}
-        />
-        <QuickAccessCard
-            icon={menuCalendarIcon}
-            title="Jadwal"
-            meta={quickAccess.schedules}
-            disabled
-        />
-        <QuickAccessCard
-            icon={menuBookIcon}
-            title="Logbook"
-            meta={quickAccess.logbook}
-            disabled
-        />
-        <QuickAccessCard
-            icon={menuDocumentIcon}
-            title="Dokumen"
-            meta={quickAccess.documents}
-            disabled
-        />
-    </section>
+	<section
+		aria-label="Akses cepat"
+		className={`grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-3 ${className}`}
+	>
+		<QuickAccessCard
+			icon={menuUsersIcon}
+			title="Dosen pembimbing"
+			meta={quickAccess.lecturers}
+		/>
+		<QuickAccessCard
+			icon={menuCalendarIcon}
+			title="Jadwal"
+			meta={quickAccess.schedules}
+			href={scheduleRoute().url}
+		/>
+		<QuickAccessCard
+			icon={menuBookIcon}
+			title="Logbook"
+			meta={quickAccess.logbook}
+			href={logbookRoute().url}
+		/>
+		<QuickAccessCard
+			icon={menuDocumentIcon}
+			title="Dokumen"
+			meta={quickAccess.documents}
+			disabled
+		/>
+	</section>
 );
 
 const StudentBottomNav = () => (
-    <nav
-        aria-label="Navigasi utama"
-        className="sticky bottom-0 z-10 order-3 grid h-[72px] grid-cols-5 border-t border-[#DCE3EC] bg-white px-2 py-2 lg:static lg:order-2 lg:mt-4 lg:mb-2 lg:flex lg:h-14 lg:items-center lg:gap-1 lg:rounded-2xl lg:border lg:px-2 lg:py-1.5"
-    >
-        {NAV_ITEMS.map((item) =>
-            item.active ? (
-                <span
-                    key={item.label}
-                    aria-current="page"
-                    className="relative flex h-full flex-col items-center justify-center gap-1 px-3 text-xs leading-4 font-semibold text-navy-800 lg:flex-row lg:gap-2 lg:px-4"
-                >
-                    <span
-                        aria-hidden="true"
-                        className="absolute -top-2 left-1/2 h-[3px] w-9 -translate-x-1/2 rounded-full bg-gold-500 lg:top-auto lg:bottom-0 lg:h-[2px]"
-                    />
-                    <img
-                        src={item.icon}
-                        alt=""
-                        className="size-[22px]"
-                        draggable={false}
-                    />
-                    {item.label}
-                </span>
-            ) : (
-                <button
-                    key={item.label}
-                    type="button"
-                    disabled
-                    title="Halaman ini belum tersedia"
-                    className="relative flex h-full cursor-not-allowed flex-col items-center justify-center gap-1 px-3 text-xs leading-4 font-medium text-[#5A6A80] lg:flex-row lg:gap-2 lg:px-4"
-                >
-                    <img
-                        src={item.icon}
-                        alt=""
-                        className="size-[22px]"
-                        draggable={false}
-                    />
-                    {item.label}
-                </button>
-            ),
-        )}
-    </nav>
+	<nav
+		aria-label="Navigasi utama"
+		className="sticky bottom-0 z-10 order-3 grid h-[72px] grid-cols-5 border-t border-[#DCE3EC] bg-white px-2 py-2 lg:static lg:order-2 lg:mt-4 lg:mb-2 lg:flex lg:h-14 lg:items-center lg:gap-1 lg:rounded-2xl lg:border lg:px-2 lg:py-1.5"
+	>
+		{NAV_ITEMS.map((item) =>
+			item.active ? (
+				<span
+					key={item.label}
+					aria-current="page"
+					className="relative flex h-full flex-col items-center justify-center gap-1 px-3 text-xs leading-4 font-semibold text-navy-800 lg:flex-row lg:gap-2 lg:px-4"
+				>
+					<span
+						aria-hidden="true"
+						className="absolute -top-2 left-1/2 h-[3px] w-9 -translate-x-1/2 rounded-full bg-gold-500 lg:top-auto lg:bottom-0 lg:h-[2px]"
+					/>
+					<img
+						src={item.icon}
+						alt=""
+						className="size-[22px]"
+						draggable={false}
+					/>
+					{item.label}
+				</span>
+			) : item.href ? (
+				<Link
+					key={item.label}
+					href={item.href}
+					className="relative flex h-full flex-col items-center justify-center gap-1 px-3 text-xs leading-4 font-medium text-[#5A6A80] hover:text-navy-800 lg:flex-row lg:gap-2 lg:px-4"
+				>
+					<img
+						src={item.icon}
+						alt=""
+						className="size-[22px]"
+						draggable={false}
+					/>
+					{item.label}
+				</Link>
+			) : (
+				<button
+					key={item.label}
+					type="button"
+					disabled
+					title="Halaman ini belum tersedia"
+					className="relative flex h-full cursor-not-allowed flex-col items-center justify-center gap-1 px-3 text-xs leading-4 font-medium text-[#5A6A80] lg:flex-row lg:gap-2 lg:px-4"
+				>
+					<img
+						src={item.icon}
+						alt=""
+						className="size-[22px]"
+						draggable={false}
+					/>
+					{item.label}
+				</button>
+			),
+		)}
+	</nav>
 );
 
 const LoadingState = () => (

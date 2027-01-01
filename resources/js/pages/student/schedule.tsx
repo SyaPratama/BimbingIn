@@ -1,6 +1,6 @@
 import { FormEvent, useMemo, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
-import { route } from '@/routes';
+import { schedule as scheduleRoute } from '@/routes/student';
 import { Spinner } from '@/components/ui/spinner';
 import { StudentShell } from '@/domains/student/components/student-shell';
 import {
@@ -150,7 +150,7 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
 			setTimeout(() => {
 				// Fetch the newly created session to get its ID
 				router.visit(
-					route('student.schedule', { current_team: teamSlug })
+					scheduleRoute({ current_team: teamSlug }).url
 				);
 			}, 1000);
 		} catch (error) {
@@ -570,9 +570,7 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
 									variant="secondary"
 									onClick={() =>
 										router.visit(
-											route('dashboard', {
-												current_team: teamSlug,
-											})
+											`/${teamSlug}/dashboard`
 										)
 									}
 									disabled={isSubmitting}
