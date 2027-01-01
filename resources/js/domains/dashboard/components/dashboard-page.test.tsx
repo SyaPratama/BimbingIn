@@ -16,14 +16,9 @@ const pageState = vi.hoisted(() => ({
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
-<<<<<<< HEAD
     Link: 'a',
     usePage: () => pageState,
     router: { visit: vi.fn(), post: vi.fn() },
-=======
-    usePage: () => pageState,
-    router: { visit: vi.fn() },
->>>>>>> origin/main
 }));
 
 describe('Dashboard page', () => {

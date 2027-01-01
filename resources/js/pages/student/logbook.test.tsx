@@ -7,7 +7,7 @@ import * as studentPortalService from '@/domains/student/services/student-portal
 // Mock route helper
 vi.mock('@/routes', () => ({
 	route: (name: string, params?: Record<string, any>) => '/student/logbook',
-	dashboardRoute: (params?: Record<string, any>) => ({ url: '/dashboard' }),
+	dashboard: (params?: Record<string, any>) => ({ url: '/dashboard' }),
 }));
 
 // Mock Inertia

@@ -15,6 +15,7 @@ vi.mock('@/routes', () => ({
 		};
 		return routes[name] || '/';
 	},
+	dashboard: (params?: Record<string, any>) => ({ url: '/dashboard' }),
 }));
 
 // Mock Inertia

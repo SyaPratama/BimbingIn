@@ -33,7 +33,7 @@ class StudentPortalController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
-        abort_unless($user->portal_role?->isStudent(), 403);
+        abort_unless($user->portal_role && $user->portal_role->isStudent(), 403);
 
         return Inertia::render($component, [
             ...$props,
