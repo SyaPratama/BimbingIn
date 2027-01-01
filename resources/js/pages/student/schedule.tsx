@@ -291,41 +291,47 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
 							</div>
 						)}
 
-						{/* Supervision Selection (hidden, but kept for form logic) */}
-						<div className="hidden">
-							<select
-								id="supervision"
-								value={formState.supervisionId}
-								onChange={(e) =>
-									setFormState((prev) => ({
-										...prev,
-										supervisionId: e.target.value,
-										date: '',
-										startTime: '',
-									}))
-								}
-								disabled={isFormDisabled || supervisions.length === 0}
-							>
-								<option value="">
-									{isLoadingSupervisors
-										? 'Memuat...'
-										: 'Pilih pembimbing Anda'}
-								</option>
-								{supervisions.map((supervision: any) => (
-									<option
-										key={supervision.id}
-										value={supervision.id}
-									>
-										{supervision.lecturer.name}
-									</option>
-								))}
-							</select>
-							{formErrors.supervisionId && (
-								<p className="mt-1 text-xs text-red-600">
-									{formErrors.supervisionId}
-								</p>
-							)}
+					{/* Supervision Selection Dropdown */}
+					<>
+						<div>
+							<p className="text-xs font-semibold text-slate-600 tracking-wide uppercase">
+								Pilih Dosen Pembimbing
+							</p>
 						</div>
+						<select
+							id="supervision"
+							value={formState.supervisionId}
+							onChange={(e) =>
+								setFormState((prev) => ({
+									...prev,
+									supervisionId: e.target.value,
+									date: '',
+									startTime: '',
+								}))
+							}
+							disabled={isFormDisabled || supervisions.length === 0}
+							className="w-full rounded-2xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-navy-500 focus:outline-none focus:ring-2 focus:ring-navy-500/10 disabled:opacity-50"
+						>
+							<option value="">
+								{isLoadingSupervisors
+									? 'Memuat...'
+									: 'Pilih dosen pembimbing'}
+							</option>
+							{supervisions.map((supervision: any) => (
+								<option
+									key={supervision.id}
+									value={supervision.id}
+								>
+									{supervision.lecturer.name}
+								</option>
+							))}
+						</select>
+						{formErrors.supervisionId && (
+							<p className="mt-1 text-xs text-red-600">
+								{formErrors.supervisionId}
+							</p>
+						)}
+					</>
 
 						{/* Date Picker Grid */}
 						{formState.supervisionId && (
