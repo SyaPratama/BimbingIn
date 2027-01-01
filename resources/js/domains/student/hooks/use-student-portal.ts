@@ -41,10 +41,7 @@ export const useStudentSession = (sessionId: string) =>
         enabled: !!sessionId,
     });
 
-export const useStudentAvailabilities = (
-    supervisionId: string,
-    date: string,
-) =>
+export const useStudentAvailabilities = (supervisionId: string, date: string) =>
     useQuery({
         queryKey: QUERY_KEYS.AVAILABILITIES(supervisionId, date),
         queryFn: () =>

@@ -29,7 +29,10 @@ export default function Dashboard({ pendingInvitations = [] }: Props) {
                 onOpenChange={setShowInvitations}
             />
             {isStudent ? (
-                <StudentDashboard userName={auth.user.name} teamSlug={currentTeam?.slug ?? ''} />
+                <StudentDashboard
+                    userName={auth.user.name}
+                    teamSlug={currentTeam?.slug ?? ''}
+                />
             ) : isLecturer ? (
                 <LecturerDashboard
                     userName={auth.user.name}

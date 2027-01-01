@@ -1,7 +1,5 @@
 import { API_ENDPOINTS } from '@/shared/constants/api';
-import type {
-    LogbookResponse,
-} from '@/shared/types/api';
+import type { LogbookResponse } from '@/shared/types/api';
 import { AppError, ERROR_CODES } from '@/shared/types/errors';
 import { httpClient } from '@/shared/utils/http-client';
 import { createIdempotencyKey } from '@/shared/utils/idempotency';
@@ -61,11 +59,7 @@ export const createStudentSession = async (
     const response = await httpClient.post<
         { data: StudentSession },
         CreateSessionPayload
-    >(
-        API_ENDPOINTS.STUDENT.SESSIONS,
-        payload,
-        { idempotencyKey },
-    );
+    >(API_ENDPOINTS.STUDENT.SESSIONS, payload, { idempotencyKey });
     return response.data;
 };
 
@@ -105,9 +99,7 @@ export const saveStudentNote = async ({
     return response.data;
 };
 
-export const fetchStudentLogbook = async (): Promise<
-    StudentLogbookEntry[]
-> => {
+export const fetchStudentLogbook = async (): Promise<StudentLogbookEntry[]> => {
     const response = await httpClient.get<LogbookResponse>(
         API_ENDPOINTS.STUDENT.LOGBOOK,
     );

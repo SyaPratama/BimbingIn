@@ -56,7 +56,7 @@ describe('StudentSessionView', () => {
         });
 
         it('should allow cancel for approved session >= now + 2h', () => {
-            const session = mockSession({ 
+            const session = mockSession({
                 status: 'approved',
                 scheduled_at: '2027-01-07T15:00:00+07:00', // 15:00 Jakarta
             });

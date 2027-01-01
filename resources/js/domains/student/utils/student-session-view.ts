@@ -35,7 +35,9 @@ export const canCancelSession = (
  * Get cancellation deadline for an approved session.
  * Returns the minimum time before which the session must be cancelled.
  */
-export const getCancellationDeadline = (session: StudentSession): Date | null => {
+export const getCancellationDeadline = (
+    session: StudentSession,
+): Date | null => {
     if (session.status !== 'approved') {
         return null;
     }
@@ -205,33 +207,35 @@ export const getNoteStatusLabel = (status: NoteStatus): string => {
  * Returns null if session not cancellable or already past deadline.
  */
 export const getMinutesUntilCancellationDeadline = (
-	session: StudentSession,
-	now = new Date(),
+    session: StudentSession,
+    now = new Date(),
 ): number | null => {
-	if (session.status !== 'approved') {
-		return null;
-	}
+    if (session.status !== 'approved') {
+        return null;
+    }
 
-	const scheduledAt = new Date(session.scheduled_at);
-	const deadline = new Date(
-		scheduledAt.getTime() - CANCELLATION_CUTOFF_HOURS * 60 * 60 * 1000,
-	);
+    const scheduledAt = new Date(session.scheduled_at);
+    const deadline = new Date(
+        scheduledAt.getTime() - CANCELLATION_CUTOFF_HOURS * 60 * 60 * 1000,
+    );
 
-	const minutesLeft = Math.floor((deadline.getTime() - now.getTime()) / 1000 / 60);
-	return minutesLeft > 0 ? minutesLeft : 0;
+    const minutesLeft = Math.floor(
+        (deadline.getTime() - now.getTime()) / 1000 / 60,
+    );
+    return minutesLeft > 0 ? minutesLeft : 0;
 };
 
 /**
  * Format logbook created_at date to readable label: "DD Bulan YYYY"
  */
 export const formatLogbookDate = (createdAt: string): string => {
-	const date = new Date(createdAt);
-	const jakartaTz = 'Asia/Jakarta';
+    const date = new Date(createdAt);
+    const jakartaTz = 'Asia/Jakarta';
 
-	return new Intl.DateTimeFormat('id-ID', {
-		timeZone: jakartaTz,
-		day: 'numeric',
-		month: 'long',
-		year: 'numeric',
-	}).format(date);
+    return new Intl.DateTimeFormat('id-ID', {
+        timeZone: jakartaTz,
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    }).format(date);
 };
