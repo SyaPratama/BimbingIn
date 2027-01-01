@@ -1,4 +1,4 @@
-﻿import { Link } from '@inertiajs/react';
+﻿import { Link, router } from '@inertiajs/react';
 import { schedule as scheduleRoute, logbook as logbookRoute } from '@/routes/student';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StudentShell } from '@/domains/student/components/student-shell';
@@ -290,6 +290,12 @@ const NoSupervisorState = () => (
 );
 
 export const StudentDashboard = ({ userName, teamSlug }: Props) => {
+	// Ensure teamSlug is available, redirect to dashboard if not
+	if (!teamSlug) {
+		router.visit('/dashboard');
+		return null;
+	}
+
 	const { data, isPending, isError, refetch } = useStudentDashboard();
 	const header = buildStudentHeader(userName);
 

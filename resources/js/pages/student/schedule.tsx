@@ -52,6 +52,12 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
 	const userName = props.auth?.user?.name ?? 'Mahasiswa';
 	const teamSlug = props.current_team?.slug ?? '';
 
+	// Ensure teamSlug is available, redirect to dashboard if not
+	if (!teamSlug) {
+		router.visit('/dashboard');
+		return null;
+	}
+
 	const [formState, setFormState] = useState({
 		supervisionId: '',
 		date: '',
