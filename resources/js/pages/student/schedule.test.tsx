@@ -7,7 +7,7 @@ import * as studentPortalService from '@/domains/student/services/student-portal
 
 // Mock route helper
 vi.mock('@/routes', () => ({
-    route: (name: string, params?: Record<string, any>) => {
+    route: (name: string) => {
         const routes: Record<string, string> = {
             dashboard: '/dashboard',
             'student.schedule': '/student/schedule',
@@ -15,15 +15,16 @@ vi.mock('@/routes', () => ({
         };
         return routes[name] || '/';
     },
-    dashboard: (params?: Record<string, any>) => ({ url: '/dashboard' }),
+    dashboard: () => ({ url: '/dashboard' }),
 }));
 
 // Mock Inertia
 vi.mock('@inertiajs/react', async (importOriginal) => {
-    const actual = await importOriginal();
+    const actual =
+        (await importOriginal()) as typeof import('@inertiajs/react');
     return {
         ...actual,
-        Head: ({ title }: any) => null,
+        Head: () => null,
         usePage: () => ({
             props: {
                 auth: {
@@ -174,6 +175,9 @@ describe('StudentSchedule Page', () => {
             expect(
                 screen.getByLabelText(/topik yang ingin dibahas/i),
             ).toBeInTheDocument();
+            expect(
+                screen.getByLabelText(/lokasi atau tautan bimbingan/i),
+            ).toBeInTheDocument();
         });
     });
 
@@ -218,5 +222,8 @@ describe('StudentSchedule Page', () => {
         expect(
             studentPortalService.createStudentSession,
         ).not.toHaveBeenCalled();
+        expect(
+            screen.getByText('Lokasi atau tautan bimbingan wajib diisi'),
+        ).toBeInTheDocument();
     });
 });

@@ -1,11 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Skeleton } from '@/components/ui/skeleton';
 import bellButtonIcon from '@/assets/dashboard/bell-button.svg';
-import chevronRightIcon from '@/assets/dashboard/chevron-right.svg';
-import menuBookIcon from '@/assets/dashboard/menu-book.svg';
-import menuCalendarIcon from '@/assets/dashboard/menu-calendar.svg';
-import menuDocumentIcon from '@/assets/dashboard/menu-document.svg';
-import menuUsersIcon from '@/assets/dashboard/menu-users.svg';
 import navBookIcon from '@/assets/dashboard/nav-book.svg';
 import navCalendarIcon from '@/assets/dashboard/nav-calendar.svg';
 import navDocumentIcon from '@/assets/dashboard/nav-document.svg';

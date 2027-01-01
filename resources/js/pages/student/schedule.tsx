@@ -8,12 +8,9 @@ import {
     useStudentAvailabilities,
     useStudentSupervisions,
 } from '@/domains/student/hooks/use-student-portal';
-import { isWithinAvailabilityWindow } from '@/domains/student/utils/student-session-view';
 import { toJakartaISOString } from '@/domains/student/utils/student-session-view';
-import type { GuidanceMode } from '@/shared/constants/enums';
-import { Card } from '@/components/ui/card';
+import type { GuidanceMode, SupervisionRole } from '@/shared/constants/enums';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { ChevronLeft, Info } from 'lucide-react';
@@ -30,27 +27,12 @@ const generateUUID = (): string => {
     );
 };
 
-type StudentScheduleProps = {
-    errors?: Record<string, string>;
+const supervisionRoleLabels: Record<SupervisionRole, string> = {
+    pembimbing_1: 'Pembimbing 1',
+    pembimbing_2: 'Pembimbing 2',
 };
 
-const DURATION_OPTIONS = [
-    { value: '15', label: '15 menit' },
-    { value: '30', label: '30 menit' },
-    { value: '45', label: '45 menit' },
-    { value: '60', label: '1 jam' },
-    { value: '90', label: '1.5 jam' },
-    { value: '120', label: '2 jam' },
-    { value: '150', label: '2.5 jam' },
-    { value: '180', label: '3 jam' },
-];
-
-const MODE_OPTIONS = [
-    { value: 'offline', label: 'Tatap muka' },
-    { value: 'online', label: 'Daring' },
-];
-
-export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
+export default function StudentSchedule() {
     const { props } = usePage<any>();
     const userName = props.auth?.user?.name ?? 'Mahasiswa';
     const teamSlug = props.teamSlug ?? '';
@@ -72,6 +54,9 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
     // Fetch supervisions
     const { data: supervisions = [], isLoading: isLoadingSupervisors } =
         useStudentSupervisions();
+    const selectedSupervision = supervisions.find(
+        (supervision) => supervision.id === formState.supervisionId,
+    );
 
     // Fetch availabilities based on selected supervision and date
     const { data: availabilities = [], isLoading: isLoadingAvailabilities } =
@@ -112,6 +97,9 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
         if (!formState.mode) {
             errors.mode = 'Mode bimbingan wajib dipilih';
         }
+        if (!formState.locationOrUrl.trim()) {
+            errors.locationOrUrl = 'Lokasi atau tautan bimbingan wajib diisi';
+        }
 
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
@@ -143,7 +131,7 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
                 scheduled_at: scheduledAt,
                 duration_minutes: parseInt(formState.duration),
                 mode: formState.mode,
-                location_or_url: formState.locationOrUrl || null,
+                location_or_url: formState.locationOrUrl.trim(),
                 idempotency_key: generateUUID(),
             };
 
@@ -275,17 +263,12 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
                 >
                     <div className="space-y-4 px-4 py-6 sm:px-6">
                         {/* Lecturer Card */}
-                        {formState.supervisionId && supervisions.length > 0 && (
+                        {selectedSupervision && (
                             <div className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-3.5">
                                 <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-navy-100">
                                     <span className="text-xs font-semibold text-navy-800">
-                                        {supervisions
-                                            .find(
-                                                (s) =>
-                                                    s.id ===
-                                                    formState.supervisionId,
-                                            )
-                                            ?.lecturer?.name?.split(' ')
+                                        {selectedSupervision.lecturer.name
+                                            .split(' ')
                                             .slice(0, 2)
                                             .map((n) => n[0])
                                             .join('')
@@ -294,23 +277,15 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-semibold text-slate-900">
-                                        {
-                                            supervisions.find(
-                                                (s) =>
-                                                    s.id ===
-                                                    formState.supervisionId,
-                                            )?.lecturer?.name
-                                        }
+                                        {selectedSupervision.lecturer.name}
                                     </p>
                                     <p className="truncate text-xs text-slate-500">
                                         {
-                                            supervisions.find(
-                                                (s) =>
-                                                    s.id ===
-                                                    formState.supervisionId,
-                                            )?.department_name
+                                            supervisionRoleLabels[
+                                                selectedSupervision.role_type
+                                            ]
                                         }{' '}
-                                        · 2 slot tersisa
+                                        · {selectedSupervision.academic_period}
                                     </p>
                                 </div>
                             </div>
@@ -432,28 +407,6 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
                                         {timeSlots.map((slot, idx) => {
                                             const isSelected =
                                                 formState.startTime === slot;
-                                            const slotAvailability =
-                                                availabilities.find((av) => {
-                                                    const [year, month, day] =
-                                                        formState.date
-                                                            .split('-')
-                                                            .map(Number);
-                                                    const selectedDate =
-                                                        new Date(
-                                                            year,
-                                                            month - 1,
-                                                            day,
-                                                        );
-                                                    const isoDay =
-                                                        ((selectedDate.getDay() +
-                                                            6) %
-                                                            7) +
-                                                        1;
-                                                    return (
-                                                        av.day_of_week ===
-                                                        isoDay
-                                                    );
-                                                });
 
                                             // Check if slot is available (has slots remaining)
                                             const isBooked = idx >= 2; // mock: after 2 slots, mark as booked
@@ -530,6 +483,37 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
                                 )}
                             </>
                         )}
+
+                        {/* Meeting location */}
+                        <div>
+                            <label
+                                htmlFor="locationOrUrl"
+                                className="text-xs font-semibold tracking-wide text-slate-600 uppercase"
+                            >
+                                Lokasi atau tautan bimbingan
+                            </label>
+                            <input
+                                id="locationOrUrl"
+                                type="text"
+                                value={formState.locationOrUrl}
+                                onChange={(e) =>
+                                    setFormState((prev) => ({
+                                        ...prev,
+                                        locationOrUrl: e.target.value,
+                                    }))
+                                }
+                                placeholder="Contoh: Ruang FST 2.03 atau tautan rapat"
+                                maxLength={500}
+                                disabled={isFormDisabled}
+                                aria-invalid={Boolean(formErrors.locationOrUrl)}
+                                className="focus:border-navy-500 focus:ring-navy-500/10 mt-2 w-full rounded-2xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:ring-2 focus:outline-none disabled:opacity-50"
+                            />
+                            {formErrors.locationOrUrl && (
+                                <p className="mt-1 text-xs text-red-600">
+                                    {formErrors.locationOrUrl}
+                                </p>
+                            )}
+                        </div>
 
                         {/* Topic */}
                         <>

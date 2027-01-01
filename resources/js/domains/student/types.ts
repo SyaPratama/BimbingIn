@@ -59,7 +59,7 @@ export type StudentSession = {
     scheduled_at: string;
     duration_minutes: number;
     mode: GuidanceMode;
-    location_or_url: string;
+    location_or_url: string | null;
     status: GuidanceSessionStatus;
     status_reason?: string | null;
     decided_at?: string | null;

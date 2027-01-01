@@ -45,7 +45,7 @@ const mockSession: StudentSession = {
     scheduled_at: '2027-01-07T10:00:00+07:00',
     duration_minutes: 60,
     mode: 'online',
-    location_or_url: 'https://meet.google.com/abc',
+    location_or_url: null,
     status: 'pending',
     status_badge: { label: 'Menunggu', variant: 'pending' },
 };

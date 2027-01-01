@@ -1,6 +1,5 @@
 import { API_ENDPOINTS } from '@/shared/constants/api';
 import type { LogbookResponse } from '@/shared/types/api';
-import { AppError, ERROR_CODES } from '@/shared/types/errors';
 import { httpClient } from '@/shared/utils/http-client';
 import { createIdempotencyKey } from '@/shared/utils/idempotency';
 import type {

@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { GuidanceMode } from '@/shared/constants/enums';
 import {
     cancelStudentSession,
     createStudentSession,

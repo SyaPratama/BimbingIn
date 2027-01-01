@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
     canCancelSession,
     canEditNote,
@@ -60,8 +60,6 @@ describe('StudentSessionView', () => {
                 status: 'approved',
                 scheduled_at: '2027-01-07T15:00:00+07:00', // 15:00 Jakarta
             });
-            const now = new Date('2027-01-07T08:00:00Z'); // 15:00 UTC = 22:00 Jakarta -1 = need to check
-
             // Let's use explicit times: scheduled 15:00 Jakarta, cutoff 2h before = 13:00
             // now must be <= 13:00 to allow cancel
             const nowValid = new Date('2027-01-07T06:00:00Z'); // 13:00 Jakarta

@@ -14,7 +14,6 @@ import menuUsersIcon from '@/assets/dashboard/menu-users.svg';
 import { useStudentDashboard } from '../hooks/use-student-dashboard';
 import {
     buildStudentDashboardView,
-    buildStudentHeader,
     type StudentDashboardView,
 } from '../utils/student-dashboard-view';
 
@@ -294,7 +293,6 @@ const NoSupervisorState = () => (
 
 export const StudentDashboard = ({ userName, teamSlug }: Props) => {
     const { data, isPending, isError, refetch } = useStudentDashboard();
-    const header = buildStudentHeader(userName);
 
     const content = (() => {
         if (isPending) {

@@ -6,16 +6,17 @@ import * as studentPortalService from '@/domains/student/services/student-portal
 
 // Mock route helper
 vi.mock('@/routes', () => ({
-    route: (name: string, params?: Record<string, any>) => '/student/logbook',
-    dashboard: (params?: Record<string, any>) => ({ url: '/dashboard' }),
+    route: () => '/student/logbook',
+    dashboard: () => ({ url: '/dashboard' }),
 }));
 
 // Mock Inertia
 vi.mock('@inertiajs/react', async (importOriginal) => {
-    const actual = await importOriginal();
+    const actual =
+        (await importOriginal()) as typeof import('@inertiajs/react');
     return {
         ...actual,
-        Head: ({ title }: any) => null,
+        Head: () => null,
         usePage: () => ({
             props: {
                 auth: { user: { name: 'Mahasiswa Test' } },
