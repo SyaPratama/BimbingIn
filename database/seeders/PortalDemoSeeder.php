@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Enums\GuidanceMode;
 use App\Enums\PortalRole;
+use App\Models\GuidanceNote;
+use App\Models\GuidanceSession;
 use App\Models\LecturerAvailability;
 use App\Models\Supervision;
 use App\Models\User;
@@ -33,6 +35,26 @@ class PortalDemoSeeder extends Seeder
         Supervision::factory()->secondSupervisor()->create([
             'student_id' => $student->getKey(),
             'lecturer_id' => $otherLecturer->getKey(),
+        ]);
+
+        $session = GuidanceSession::factory()->approved()->create([
+            'supervision_id' => $supervision->getKey(),
+            'created_by' => $student->getKey(),
+            'topic' => 'Konsultasi bab 1',
+            'agenda_notes' => 'Pembahasan latar belakang dan rumusan masalah.',
+            'scheduled_at' => now()->subDay(),
+            'mode' => GuidanceMode::Offline,
+            'location_or_url' => 'Ruang 101',
+            'decided_by' => $lecturer->getKey(),
+            'decided_at' => now()->subDays(2),
+        ]);
+
+        GuidanceNote::factory()->submitted()->create([
+            'session_id' => $session->getKey(),
+            'supervision_id' => $supervision->getKey(),
+            'discussion_summary' => 'Membahas latar belakang, rumusan masalah, dan tujuan penelitian.',
+            'next_action_plan' => 'Merevisi rumusan masalah dan menyusun kerangka bab dua.',
+            'submitted_at' => now()->subHours(2),
         ]);
 
         foreach (range(1, 5) as $weekday) {
