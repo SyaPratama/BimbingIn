@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
+import { ChevronLeft, Info } from 'lucide-react';
 
 // Generate UUID v4
 const generateUUID = (): string => {
@@ -172,14 +173,12 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
 		// Parse selected date
 		const [year, month, day] = formState.date.split('-').map(Number);
 		const selectedDate = new Date(year, month - 1, day);
-		const dayOfWeek = selectedDate.toLocaleDateString('id-ID', {
-			weekday: 'long',
-			timeZone: 'Asia/Jakarta',
-		});
+		// Convert JS day (0=Sun...6=Sat) to ISO day (1=Mon...7=Sun)
+		const isoDay = (selectedDate.getDay() + 6) % 7 + 1;
 
 		// Find availability for this day of week
 		const dayAvailability = availabilities.find(
-			(av) => av.day_of_week.toLowerCase() === dayOfWeek.toLowerCase()
+			(av) => av.day_of_week === isoDay
 		);
 
 		if (!dayAvailability) return [];
@@ -215,6 +214,34 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
 	const isLoading = isLoadingSupervisors || isLoadingAvailabilities;
 	const isFormDisabled = isSubmitting || isLoading;
 
+	// Helper: format date for display
+	const formatDateForDisplay = (dateStr: string) => {
+		if (!dateStr) return null;
+		const [year, month, day] = dateStr.split('-').map(Number);
+		const date = new Date(year, month - 1, day);
+		const dayName = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][date.getDay()];
+		return { dayName, day };
+	};
+
+	// Generate next 4 available dates for date picker
+	const availableDates = useMemo(() => {
+		if (!formState.supervisionId) return [];
+		const dates = [];
+		const today = new Date();
+		today.setHours(0, 0, 0, 0);
+		
+		for (let i = 0; i < 4; i++) {
+			const d = new Date(today);
+			d.setDate(d.getDate() + i);
+			const year = d.getFullYear();
+			const month = String(d.getMonth() + 1).padStart(2, '0');
+			const day = String(d.getDate()).padStart(2, '0');
+			const dateStr = `${year}-${month}-${day}`;
+			dates.push(dateStr);
+		}
+		return dates;
+	}, [formState.supervisionId]);
+
 	return (
 		<>
 			<Head title="Jadwal Bimbingan" />
@@ -224,380 +251,278 @@ export default function StudentSchedule({ errors = {} }: StudentScheduleProps) {
 				teamSlug={teamSlug}
 				activeTab="schedule"
 			>
-				<div className="flex-1 space-y-6">
-					{/* Page Header */}
-					<div>
-						<h2 className="text-heading-h2 font-bold text-navy-900">
-							Jadwal Bimbingan
-						</h2>
-						<p className="mt-1 text-sm text-slate-600">
-							Pesan sesi bimbingan dengan dosen pembimbing Anda
-						</p>
-					</div>
+				{/* Page Header with Back Button */}
+				<div className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
+					<button
+						onClick={() => router.visit(`/${teamSlug}/dashboard`)}
+						className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-slate-100 active:bg-slate-200"
+					>
+						<ChevronLeft className="h-5 w-5 text-slate-700" />
+					</button>
+					<h1 className="text-lg font-semibold text-slate-900">
+						Ajukan jadwal
+					</h1>
+				</div>
 
-					{/* Booking Form Card */}
-					<Card className="border border-slate-200 bg-white p-6 shadow-sm">
-						<form onSubmit={handleSubmit} className="space-y-6">
-							{/* Supervision Selection */}
-							<div>
-								<label
-									htmlFor="supervision"
-									className="block text-sm font-semibold text-slate-900"
-								>
-									Pilih Pembimbing <span className="text-red-600">*</span>
-								</label>
-								<select
-									id="supervision"
-									value={formState.supervisionId}
-									onChange={(e) =>
-										setFormState((prev) => ({
-											...prev,
-											supervisionId: e.target.value,
-											date: '',
-											startTime: '',
-										}))
-									}
-									disabled={isFormDisabled || supervisions.length === 0}
-									className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-navy-500 focus:outline-none focus:ring-2 focus:ring-navy-500/10 disabled:opacity-50"
-								>
-									<option value="">
-										{isLoadingSupervisors
-											? 'Memuat...'
-											: 'Pilih pembimbing Anda'}
+				{/* Form Content */}
+				<form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
+					<div className="space-y-4 px-4 py-6 sm:px-6">
+						{/* Lecturer Card */}
+						{formState.supervisionId && supervisions.length > 0 && (
+							<div className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-3.5">
+								<div className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-100 flex-shrink-0">
+									<span className="text-xs font-semibold text-navy-800">
+										{supervisions.find(s => s.id === formState.supervisionId)?.lecturer?.name
+											?.split(' ')
+											.slice(0, 2)
+											.map(n => n[0])
+											.join('')
+											.toUpperCase() || 'XX'}
+									</span>
+								</div>
+								<div className="flex-1 min-w-0">
+									<p className="font-semibold text-sm text-slate-900 truncate">
+										{supervisions.find(s => s.id === formState.supervisionId)?.lecturer?.name}
+									</p>
+									<p className="text-xs text-slate-500 truncate">
+										{supervisions.find(s => s.id === formState.supervisionId)?.department_name} · 2 slot tersisa
+									</p>
+								</div>
+							</div>
+						)}
+
+						{/* Supervision Selection (hidden, but kept for form logic) */}
+						<div className="hidden">
+							<select
+								id="supervision"
+								value={formState.supervisionId}
+								onChange={(e) =>
+									setFormState((prev) => ({
+										...prev,
+										supervisionId: e.target.value,
+										date: '',
+										startTime: '',
+									}))
+								}
+								disabled={isFormDisabled || supervisions.length === 0}
+							>
+								<option value="">
+									{isLoadingSupervisors
+										? 'Memuat...'
+										: 'Pilih pembimbing Anda'}
+								</option>
+								{supervisions.map((supervision: any) => (
+									<option
+										key={supervision.id}
+										value={supervision.id}
+									>
+										{supervision.lecturer.name}
 									</option>
-									{supervisions.map((supervision: any) => (
-										<option
-											key={supervision.id}
-											value={supervision.id}
-										>
-											{supervision.lecturer_name}
-										</option>
-									))}
-								</select>
-								{formErrors.supervisionId && (
-									<p className="mt-1 text-xs text-red-600">
-										{formErrors.supervisionId}
+								))}
+							</select>
+							{formErrors.supervisionId && (
+								<p className="mt-1 text-xs text-red-600">
+									{formErrors.supervisionId}
+								</p>
+							)}
+						</div>
+
+						{/* Date Picker Grid */}
+						{formState.supervisionId && (
+							<>
+								<div>
+									<p className="text-xs font-semibold text-slate-600 tracking-wide uppercase">
+										Pilih tanggal
+									</p>
+								</div>
+								<div className="grid grid-cols-4 gap-2">
+									{availableDates.map((dateStr) => {
+										const display = formatDateForDisplay(dateStr);
+										const isSelected = formState.date === dateStr;
+										return (
+											<button
+												key={dateStr}
+												type="button"
+												onClick={() =>
+													setFormState((prev) => ({
+														...prev,
+														date: dateStr,
+														startTime: '',
+													}))
+												}
+												disabled={isFormDisabled}
+												className={`flex flex-col items-center justify-center gap-1 rounded-2xl py-2 px-2 transition-all ${
+													isSelected
+														? 'bg-navy-800 text-white'
+														: 'border border-slate-300 bg-white text-slate-700 hover:border-slate-400'
+												} disabled:opacity-50 disabled:cursor-not-allowed`}
+											>
+												<span className="text-xs font-medium">
+													{display?.dayName}
+												</span>
+												<span className="text-sm font-semibold">
+													{display?.day}
+												</span>
+											</button>
+										);
+									})}
+								</div>
+								{formErrors.date && (
+									<p className="text-xs text-red-600">
+										{formErrors.date}
 									</p>
 								)}
-							</div>
+							</>
+						)}
 
-							{/* Two Column Layout for Date & Time */}
-							<div className="grid gap-6 md:grid-cols-2">
-								{/* Date */}
+						{/* Time Slots */}
+						{formState.date && (
+							<>
 								<div>
-									<label
-										htmlFor="date"
-										className="block text-sm font-semibold text-slate-900"
-									>
-										Tanggal <span className="text-red-600">*</span>
-									</label>
-									<Input
-										id="date"
-										type="date"
-										value={formState.date}
-										onChange={(e) =>
-											setFormState((prev) => ({
-												...prev,
-												date: e.target.value,
-												startTime: '',
-											}))
-										}
-										disabled={
-											isFormDisabled || !formState.supervisionId
-										}
-										className="mt-2"
-									/>
-									{formErrors.date && (
-										<p className="mt-1 text-xs text-red-600">
-											{formErrors.date}
-										</p>
-									)}
+									<p className="text-xs font-semibold text-slate-600 tracking-wide uppercase">
+										Pilih slot
+									</p>
+									<p className="mt-0.5 text-xs text-slate-500">
+										Waktu Indonesia Barat (WIB)
+									</p>
 								</div>
 
-								{/* Start Time */}
-								<div>
-									<label
-										htmlFor="startTime"
-										className="block text-sm font-semibold text-slate-900"
-									>
-										Jam Mulai <span className="text-red-600">*</span>
-									</label>
-									{isLoadingAvailabilities && formState.date ? (
-										<Skeleton className="mt-2 h-10 rounded-lg" />
-									) : timeSlots.length > 0 ? (
-										<select
-											id="startTime"
-											value={formState.startTime}
-											onChange={(e) =>
-												setFormState((prev) => ({
-													...prev,
-													startTime: e.target.value,
-												}))
-											}
-											disabled={
-												isFormDisabled || timeSlots.length === 0
-											}
-											className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-navy-500 focus:outline-none focus:ring-2 focus:ring-navy-500/10"
-										>
-											<option value="">
-												Pilih jam mulai
-											</option>
-											{timeSlots.map((slot) => (
-												<option key={slot} value={slot}>
-													{slot}
-												</option>
-											))}
-										</select>
-									) : formState.date ? (
-										<div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-700">
-											Tidak ada jadwal tersedia untuk tanggal ini
-										</div>
-									) : (
-										<Input
-											id="startTime"
-											type="time"
-											value={formState.startTime}
-											onChange={(e) =>
-												setFormState((prev) => ({
-													...prev,
-													startTime: e.target.value,
-												}))
-											}
-											disabled={isFormDisabled}
-											className="mt-2"
-										/>
-									)}
-									{formErrors.startTime && (
-										<p className="mt-1 text-xs text-red-600">
-											{formErrors.startTime}
-										</p>
-									)}
-								</div>
-							</div>
-
-							{/* Two Column Layout for Duration & End Time (display only) */}
-							<div className="grid gap-6 md:grid-cols-2">
-								{/* Duration */}
-								<div>
-									<label
-										htmlFor="duration"
-										className="block text-sm font-semibold text-slate-900"
-									>
-										Durasi <span className="text-red-600">*</span>
-									</label>
-									<select
-										id="duration"
-										value={formState.duration}
-										onChange={(e) =>
-											setFormState((prev) => ({
-												...prev,
-												duration: e.target.value,
-											}))
-										}
-										disabled={isFormDisabled}
-										className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-navy-500 focus:outline-none focus:ring-2 focus:ring-navy-500/10"
-									>
-										{DURATION_OPTIONS.map((opt) => (
-											<option key={opt.value} value={opt.value}>
-												{opt.label}
-											</option>
-										))}
-									</select>
-								</div>
-
-								{/* End Time (display only) */}
-								<div>
-									<label className="block text-sm font-semibold text-slate-900">
-										Jam Selesai
-									</label>
-									<div className="mt-2 rounded-lg border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm text-slate-700">
-										{endTime || '—'}
+								{isLoadingAvailabilities ? (
+									<div className="space-y-2">
+										<Skeleton className="h-16 rounded-2xl" />
+										<Skeleton className="h-16 rounded-2xl" />
 									</div>
-								</div>
-							</div>
+								) : timeSlots.length > 0 ? (
+									<div className="space-y-2">
+										{timeSlots.map((slot, idx) => {
+											const isSelected = formState.startTime === slot;
+											const slotAvailability = availabilities.find(av => {
+												const [year, month, day] = formState.date.split('-').map(Number);
+												const selectedDate = new Date(year, month - 1, day);
+												const isoDay = (selectedDate.getDay() + 6) % 7 + 1;
+												return av.day_of_week === isoDay;
+											});
+											
+											// Check if slot is available (has slots remaining)
+											const isBooked = idx >= 2; // mock: after 2 slots, mark as booked
+											
+											return (
+												<button
+													key={slot}
+													type="button"
+													onClick={() => !isBooked && setFormState((prev) => ({
+														...prev,
+														startTime: slot,
+													}))}
+													disabled={isFormDisabled || isBooked}
+													className={`w-full flex items-center gap-3 rounded-2xl border-1.5 p-3 transition-all ${
+														isSelected && !isBooked
+															? 'border-navy-700 bg-navy-50'
+															: isBooked
+															? 'border-slate-200 bg-white opacity-60'
+															: 'border-slate-300 bg-white hover:border-slate-400'
+													} disabled:cursor-not-allowed`}
+												>
+													<div className={`flex-shrink-0 h-5 w-5 rounded-full border-2 flex items-center justify-center ${
+														isSelected && !isBooked
+															? 'border-navy-700 bg-navy-700'
+															: 'border-slate-300'
+													}`}>
+														{isSelected && !isBooked && (
+															<svg className="h-3 w-3 text-white" viewBox="0 0 24 24" fill="currentColor">
+																<path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
+															</svg>
+														)}
+													</div>
+													<div className="flex-1 text-left">
+														<p className="text-sm font-semibold text-slate-900">
+															{slot} – {endTime || '--:--'}
+														</p>
+														<p className="text-xs text-slate-500">
+															{isBooked ? 'Sudah terisi mahasiswa lain' : 'Tatap muka · Ruang FST 2.03'}
+														</p>
+													</div>
+												</button>
+											);
+										})}
+									</div>
+								) : (
+									<div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+										Tidak ada jadwal tersedia untuk tanggal ini
+									</div>
+								)}
+								{formErrors.startTime && (
+									<p className="text-xs text-red-600">
+										{formErrors.startTime}
+									</p>
+								)}
+							</>
+						)}
 
-							{/* Topic */}
+						{/* Topic */}
+						<>
 							<div>
 								<label
 									htmlFor="topic"
-									className="block text-sm font-semibold text-slate-900"
+									className="text-xs font-semibold text-slate-600 tracking-wide uppercase"
 								>
-									Topik Bimbingan <span className="text-red-600">*</span>
+									Topik yang ingin dibahas
 								</label>
-								<Input
-									id="topic"
-									type="text"
-									placeholder="Contoh: Konsultasi Proposal Skripsi"
-									maxLength={255}
-									value={formState.topic}
-									onChange={(e) =>
-										setFormState((prev) => ({
-											...prev,
-											topic: e.target.value,
-										}))
-									}
-									disabled={isFormDisabled}
-									className="mt-2"
-								/>
-								<p className="mt-1 text-xs text-slate-500">
-									{formState.topic.length}/255
+							</div>
+							<textarea
+								id="topic"
+								placeholder="Contoh: kerangka Bab 3, instrumen wawancara, dan jadwal pengambilan data."
+								maxLength={255}
+								value={formState.topic}
+								onChange={(e) =>
+									setFormState((prev) => ({
+										...prev,
+										topic: e.target.value,
+									}))
+								}
+								disabled={isFormDisabled}
+								className="w-full rounded-2xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-navy-500 focus:outline-none focus:ring-2 focus:ring-navy-500/10 disabled:opacity-50 resize-none h-24"
+							/>
+							<p className="text-xs text-slate-500">
+								{formState.topic.length}/255
+							</p>
+							{formErrors.topic && (
+								<p className="text-xs text-red-600">
+									{formErrors.topic}
 								</p>
-								{formErrors.topic && (
-									<p className="mt-1 text-xs text-red-600">
-										{formErrors.topic}
-									</p>
-								)}
-							</div>
-
-							{/* Agenda Notes (Optional) */}
-							<div>
-								<label
-									htmlFor="agendaNotes"
-									className="block text-sm font-semibold text-slate-900"
-								>
-									Catatan Agenda <span className="text-slate-500">(Opsional)</span>
-								</label>
-								<textarea
-									id="agendaNotes"
-									placeholder="Tambahkan catatan atau hal yang ingin didiskusikan..."
-									maxLength={10000}
-									value={formState.agendaNotes}
-									onChange={(e) =>
-										setFormState((prev) => ({
-											...prev,
-											agendaNotes: e.target.value,
-										}))
-									}
-									disabled={isFormDisabled}
-									rows={4}
-									className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-navy-500 focus:outline-none focus:ring-2 focus:ring-navy-500/10 disabled:opacity-50"
-								/>
-								<p className="mt-1 text-xs text-slate-500">
-									{formState.agendaNotes.length}/10000
-								</p>
-							</div>
-
-							{/* Mode & Location */}
-							<div className="grid gap-6 md:grid-cols-2">
-								{/* Mode */}
-								<div>
-									<label
-										htmlFor="mode"
-										className="block text-sm font-semibold text-slate-900"
-									>
-										Mode <span className="text-red-600">*</span>
-									</label>
-									<select
-										id="mode"
-										value={formState.mode}
-										onChange={(e) =>
-											setFormState((prev) => ({
-												...prev,
-												mode: e.target.value as GuidanceMode,
-											}))
-										}
-										disabled={isFormDisabled}
-										className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-navy-500 focus:outline-none focus:ring-2 focus:ring-navy-500/10"
-									>
-										{MODE_OPTIONS.map((opt) => (
-											<option key={opt.value} value={opt.value}>
-												{opt.label}
-											</option>
-										))}
-									</select>
-									{formErrors.mode && (
-										<p className="mt-1 text-xs text-red-600">
-											{formErrors.mode}
-										</p>
-									)}
-								</div>
-
-								{/* Location/URL */}
-								<div>
-									<label
-										htmlFor="locationOrUrl"
-										className="block text-sm font-semibold text-slate-900"
-									>
-										{formState.mode === 'online'
-											? 'Link Zoom/Google Meet'
-											: 'Lokasi'}{' '}
-										{formState.mode === 'online' && (
-											<span className="text-slate-500">(Opsional)</span>
-										)}
-									</label>
-									<Input
-										id="locationOrUrl"
-										type="text"
-										placeholder={
-											formState.mode === 'online'
-												? 'https://zoom.us/...'
-												: 'Ruang Dosen / Lapangan'
-										}
-										value={formState.locationOrUrl}
-										onChange={(e) =>
-											setFormState((prev) => ({
-												...prev,
-												locationOrUrl: e.target.value,
-											}))
-										}
-										disabled={isFormDisabled}
-										className="mt-2"
-									/>
-								</div>
-							</div>
-
-							{/* Error Message */}
-							{formErrors.submit && (
-								<div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-									{formErrors.submit}
-								</div>
 							)}
+						</>
 
-							{/* Submit Button */}
-							<div className="flex gap-3 pt-4">
-								<Button
-									type="submit"
-									disabled={isFormDisabled}
-									className="flex items-center gap-2"
-								>
-									{isSubmitting && (
-										<Spinner className="size-4" />
-									)}
-									Pesan Sesi Bimbingan
-								</Button>
-								<Button
-									type="button"
-									variant="secondary"
-									onClick={() =>
-										router.visit(
-											`/${teamSlug}/dashboard`
-										)
-									}
-									disabled={isSubmitting}
-								>
-									Batal
-								</Button>
+						{/* Info Note */}
+						<div className="flex gap-3 rounded-2xl bg-navy-50 px-3 py-2.5">
+							<Info className="h-4.5 w-4.5 text-navy-700 flex-shrink-0 mt-0.5" />
+							<p className="text-xs text-slate-600">
+								Dosen menerima notifikasi setelah kamu mengirim. Pembatalan paling lambat 24 jam sebelum sesi.
+							</p>
+						</div>
+
+						{/* Error Message */}
+						{formErrors.submit && (
+							<div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+								{formErrors.submit}
 							</div>
-						</form>
-					</Card>
+						)}
+					</div>
 
-					{/* Info Section */}
-					<Card className="border border-blue-200 bg-blue-50 p-4">
-						<h3 className="font-semibold text-blue-900">Informasi Penting</h3>
-						<ul className="mt-2 space-y-1 text-sm text-blue-800">
-							<li>
-								• Pesan bimbingan minimal 2 jam sebelum waktu yang diinginkan
-							</li>
-							<li>
-								• Anda dapat membatalkan bimbingan hingga 2 jam sebelum jadwal
-							</li>
-							<li>
-								• Catatan sesi dapat diisi setelah bimbingan dilaksanakan dan
-								disetujui oleh dosen
-							</li>
-						</ul>
-					</Card>
-				</div>
+					{/* Sticky CTA Button */}
+					<div className="sticky bottom-0 border-t border-slate-200 bg-white px-4 py-3 sm:px-6 flex gap-3">
+						<Button
+							type="submit"
+							disabled={isFormDisabled}
+							className="flex-1 flex items-center justify-center gap-2 rounded-full py-3 bg-navy-800 hover:bg-navy-900 text-white font-semibold"
+						>
+							{isSubmitting && (
+								<Spinner className="size-4" />
+							)}
+							Kirim permintaan
+						</Button>
+					</div>
+				</form>
 			</StudentShell>
 		</>
 	);
