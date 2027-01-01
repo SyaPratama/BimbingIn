@@ -308,6 +308,7 @@ describe('buildLecturerDashboardView', () => {
             items: [
                 {
                     sessionId: 'session-a',
+                    noteId: 'note-session-a',
                     studentName: 'Ahmad Fauzi',
                     initials: 'AF',
                     metaLabel: 'Sesi 11 Des · catatan dikirim 12 Des',
@@ -315,6 +316,7 @@ describe('buildLecturerDashboardView', () => {
                 },
                 {
                     sessionId: 'session-b',
+                    noteId: 'note-session-b',
                     studentName: 'Siti Rahmawati',
                     initials: 'SR',
                     metaLabel: 'Sesi 12 Des · catatan dikirim 13 Des',

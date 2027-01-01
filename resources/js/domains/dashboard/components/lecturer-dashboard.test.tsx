@@ -15,6 +15,7 @@ const routerPost = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({
     router: { post: routerPost },
+    Link: 'a',
 }));
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -206,6 +207,7 @@ const renderDashboard = () =>
         <LecturerDashboardPage
             userName="Dr. Budi Santoso"
             department="Informatika"
+            teamSlug="tim-riset"
         />,
     );
 
@@ -251,8 +253,8 @@ describe('LecturerDashboard', () => {
             ),
         ).toBeInTheDocument();
         expect(
-            within(banner).getByRole('button', { name: 'Tinjau antrean' }),
-        ).toBeDisabled();
+            within(banner).getByRole('link', { name: 'Tinjau antrean' }),
+        ).toHaveAttribute('href', '/tim-riset/lecturer/verification');
 
         const agenda = screen.getByRole('region', {
             name: 'Jadwal hari ini',
@@ -299,8 +301,8 @@ describe('LecturerDashboard', () => {
         ).toHaveLength(1);
         expect(within(queue).getAllByText('menunggu')).toHaveLength(2);
         expect(
-            within(queue).getByRole('button', { name: 'Lihat semua' }),
-        ).toBeDisabled();
+            within(queue).getByRole('link', { name: 'Lihat semua' }),
+        ).toHaveAttribute('href', '/tim-riset/lecturer/verification');
 
         const attention = screen.getByRole('region', {
             name: 'Perlu perhatian',
@@ -328,19 +330,16 @@ describe('LecturerDashboard', () => {
         const nav = screen.getByRole('navigation', {
             name: 'Navigasi utama',
         });
-        expect(within(nav).getByText('Beranda')).toHaveAttribute(
-            'aria-current',
-            'page',
-        );
-        expect(within(nav).getByText('Verifikasi')).toBeInTheDocument();
-        expect(within(nav).getByText('2')).toBeInTheDocument();
-        for (const name of [
-            'Mahasiswa',
-            'Jadwal',
-            'Verifikasi 2',
-            'Logbook',
-            'Dokumen',
-        ]) {
+        expect(
+            within(nav).getByRole('link', { name: 'Beranda' }),
+        ).toHaveAttribute('aria-current', 'page');
+        expect(
+            within(nav).getByRole('link', { name: 'Mahasiswa' }),
+        ).toHaveAttribute('href', '/tim-riset/lecturer/students');
+        expect(
+            within(nav).getByRole('link', { name: 'Verifikasi 2' }),
+        ).toHaveAttribute('href', '/tim-riset/lecturer/verification');
+        for (const name of ['Jadwal', 'Logbook', 'Dokumen']) {
             expect(within(nav).getByRole('button', { name })).toBeDisabled();
         }
 
