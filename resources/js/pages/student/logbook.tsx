@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+﻿import { Head, usePage } from '@inertiajs/react';
 import { Spinner } from '@/components/ui/spinner';
 import { StudentShell } from '@/domains/student/components/student-shell';
 import { useStudentLogbook } from '@/domains/student/hooks/use-student-portal';
@@ -65,7 +65,7 @@ export default function StudentLogbook() {
 						<div className="space-y-4">
 							{logbookEntries.map((entry: any) => (
 								<Card
-									key={entry.id}
+									key={entry.session_id}
 									className="border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-shadow"
 								>
 									<div className="space-y-3">
@@ -76,19 +76,19 @@ export default function StudentLogbook() {
 													Tanggal Sesi
 												</p>
 												<p className="mt-1 text-sm font-medium text-slate-900">
-													{formatLogbookDate(entry.created_at)}
+													{formatLogbookDate(entry.scheduled_at)}
 												</p>
 											</div>
 											<Badge
 												variant={
-													entry.status === 'verified'
+													entry.note?.verification_status === 'verified'
 														? 'default'
-														: entry.status === 'submitted'
+														: entry.note?.verification_status === 'submitted'
 															? 'secondary'
 															: 'outline'
 												}
 											>
-												{getNoteStatusLabel(entry.status)}
+												{getNoteStatusLabel(entry.note?.verification_status ?? 'draft')}
 											</Badge>
 										</div>
 
@@ -98,7 +98,7 @@ export default function StudentLogbook() {
 												Ringkasan Diskusi
 											</p>
 											<p className="mt-1 text-slate-900 leading-relaxed">
-												{entry.discussion_summary || '—'}
+												{entry.note?.discussion_summary || '—'}
 											</p>
 										</div>
 
@@ -108,12 +108,12 @@ export default function StudentLogbook() {
 												Rencana Aksi Selanjutnya
 											</p>
 											<p className="mt-1 text-slate-900 leading-relaxed">
-												{entry.next_action_plan || '—'}
+												{entry.note?.next_action_plan || '—'}
 											</p>
 										</div>
 
 										{/* Status Info */}
-										{entry.status === 'verified' && (
+										{entry.note?.verification_status === 'verified' && (
 											<div className="border-t border-slate-200 pt-3">
 												<p className="text-xs text-green-700 font-medium">
 													✓ Catatan ini telah diverifikasi oleh dosen
@@ -121,7 +121,7 @@ export default function StudentLogbook() {
 											</div>
 										)}
 
-										{entry.status === 'revision_needed' && (
+										{entry.note?.verification_status === 'revision_needed' && (
 											<div className="border-t border-slate-200 pt-3">
 												<p className="text-xs text-amber-700 font-medium">
 													⚠ Dosen meminta revisi catatan ini

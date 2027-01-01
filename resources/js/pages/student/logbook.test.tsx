@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import StudentLogbook from './logbook';
@@ -7,6 +7,7 @@ import * as studentPortalService from '@/domains/student/services/student-portal
 // Mock route helper
 vi.mock('@/routes', () => ({
 	route: (name: string, params?: Record<string, any>) => '/student/logbook',
+	dashboardRoute: (params?: Record<string, any>) => ({ url: '/dashboard' }),
 }));
 
 // Mock Inertia
@@ -76,20 +77,36 @@ describe('StudentLogbook Page', () => {
 	it('fetches and displays logbook entries', async () => {
 		const mockLogbook = [
 			{
-				id: 'logbook-1',
 				session_id: 'session-1',
-				discussion_summary: 'Diskusi proposal skripsi',
-				next_action_plan: 'Revisi bab 1',
-				status: 'verified',
-				created_at: '2027-01-01T10:00:00+07:00',
+				supervision_id: 'supervision-1',
+				topic: 'Diskusi proposal skripsi',
+				scheduled_at: '2027-01-01T10:00:00+07:00',
+				session_status: 'completed',
+				note: {
+					id: 'note-1',
+					verification_status: 'verified',
+					discussion_summary: 'Diskusi proposal skripsi',
+					next_action_plan: 'Revisi bab 1',
+					lecturer_feedback: null,
+					submitted_at: '2027-01-01T11:00:00+07:00',
+					verified_at: '2027-01-01T15:00:00+07:00',
+				},
 			},
 			{
-				id: 'logbook-2',
 				session_id: 'session-2',
-				discussion_summary: 'Konsultasi metodologi',
-				next_action_plan: 'Lihat referensi jurnal',
-				status: 'submitted',
-				created_at: '2026-12-25T14:30:00+07:00',
+				supervision_id: 'supervision-1',
+				topic: 'Konsultasi metodologi',
+				scheduled_at: '2026-12-25T14:30:00+07:00',
+				session_status: 'completed',
+				note: {
+					id: 'note-2',
+					verification_status: 'submitted',
+					discussion_summary: 'Konsultasi metodologi',
+					next_action_plan: 'Lihat referensi jurnal',
+					lecturer_feedback: null,
+					submitted_at: '2026-12-25T15:30:00+07:00',
+					verified_at: null,
+				},
 			},
 		];
 
@@ -108,12 +125,20 @@ describe('StudentLogbook Page', () => {
 	it('displays logbook entry status badges', async () => {
 		const mockLogbook = [
 			{
-				id: 'logbook-1',
 				session_id: 'session-1',
-				discussion_summary: 'Diskusi proposal',
-				next_action_plan: 'Revisi',
-				status: 'verified',
-				created_at: '2027-01-01T10:00:00+07:00',
+				supervision_id: 'supervision-1',
+				topic: 'Diskusi proposal',
+				scheduled_at: '2027-01-01T10:00:00+07:00',
+				session_status: 'completed',
+				note: {
+					id: 'note-1',
+					verification_status: 'verified',
+					discussion_summary: 'Diskusi proposal',
+					next_action_plan: 'Revisi',
+					lecturer_feedback: null,
+					submitted_at: '2027-01-01T11:00:00+07:00',
+					verified_at: '2027-01-01T15:00:00+07:00',
+				},
 			},
 		];
 
@@ -131,12 +156,20 @@ describe('StudentLogbook Page', () => {
 	it('displays logbook entry dates formatted correctly', async () => {
 		const mockLogbook = [
 			{
-				id: 'logbook-1',
 				session_id: 'session-1',
-				discussion_summary: 'Diskusi',
-				next_action_plan: 'Aksi',
-				status: 'submitted',
-				created_at: '2027-01-15T14:30:00+07:00',
+				supervision_id: 'supervision-1',
+				topic: 'Diskusi',
+				scheduled_at: '2027-01-15T14:30:00+07:00',
+				session_status: 'completed',
+				note: {
+					id: 'note-1',
+					verification_status: 'submitted',
+					discussion_summary: 'Diskusi',
+					next_action_plan: 'Aksi',
+					lecturer_feedback: null,
+					submitted_at: '2027-01-15T15:30:00+07:00',
+					verified_at: null,
+				},
 			},
 		];
 
