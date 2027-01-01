@@ -15,6 +15,9 @@ import type {
     StudentSupervision,
 } from '../types';
 
+// Re-export types for convenience
+export type { CreateSessionPayload, SaveNotePayload };
+
 export const fetchStudentSupervisions = async (): Promise<
     StudentSupervision[]
 > => {
