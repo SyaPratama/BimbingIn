@@ -13,11 +13,7 @@ type Props = {
 };
 
 export default function Dashboard({ pendingInvitations = [] }: Props) {
-<<<<<<< HEAD
     const { auth, currentTeam } = usePage().props;
-=======
-    const { auth } = usePage().props;
->>>>>>> origin/main
     const isStudent = auth.user.portal_role === PORTAL_ROLES.MAHASISWA;
     const isLecturer = auth.user.portal_role === PORTAL_ROLES.DOSEN;
     const [showInvitations, setShowInvitations] = useState(
@@ -33,11 +29,7 @@ export default function Dashboard({ pendingInvitations = [] }: Props) {
                 onOpenChange={setShowInvitations}
             />
             {isStudent ? (
-<<<<<<< HEAD
                 <StudentDashboard userName={auth.user.name} teamSlug={currentTeam?.slug ?? ''} />
-=======
-                <StudentDashboard userName={auth.user.name} />
->>>>>>> origin/main
             ) : isLecturer ? (
                 <LecturerDashboard
                     userName={auth.user.name}
@@ -46,10 +38,7 @@ export default function Dashboard({ pendingInvitations = [] }: Props) {
                             ? auth.user.department
                             : null
                     }
-<<<<<<< HEAD
                     teamSlug={currentTeam?.slug ?? ''}
-=======
->>>>>>> origin/main
                 />
             ) : (
                 <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
