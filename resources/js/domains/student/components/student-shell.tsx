@@ -12,6 +12,7 @@ import navDocumentIcon from '@/assets/dashboard/nav-document.svg';
 import navHomeIcon from '@/assets/dashboard/nav-home.svg';
 import navProfileIcon from '@/assets/dashboard/nav-profile.svg';
 import { schedule as scheduleRoute, logbook as logbookRoute } from '@/routes/student';
+import { dashboard as dashboardRoute } from '@/routes';
 
 type NavItem = {
     label: string;
@@ -79,7 +80,7 @@ const StudentBottomNav = ({
 		{
 			label: 'Beranda',
 			icon: navHomeIcon,
-			href: '/dashboard',
+			href: dashboardRoute({ current_team: teamSlug }).url,
 			active: activeTab === 'home',
 		},
 		{
