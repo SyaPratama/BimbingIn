@@ -85,14 +85,19 @@ describe('StudentDashboard', () => {
     });
 
     it('renders the student home sections from the dashboard API', async () => {
-        renderWithProviders(<StudentDashboardPage userName="Rina Pratama" />);
+        renderWithProviders(
+            <StudentDashboardPage
+                userName="Rina Pratama"
+                teamSlug="acme-corp"
+            />,
+        );
 
         expect(screen.getByText('Halo, Rina')).toBeInTheDocument();
         expect(screen.getByText('RP')).toBeInTheDocument();
 
         expect(await screen.findByText('Revisi BAB I')).toBeInTheDocument();
         expect(
-            screen.getByRole('img', { name: '2 notifikasi belum dibaca' }),
+            screen.getByRole('img', { name: 'Notifikasi' }),
         ).toBeInTheDocument();
         expect(screen.getByText(/10\.00 WIB/)).toBeInTheDocument();
         expect(screen.getByText('Dijadwalkan')).toBeInTheDocument();
@@ -118,7 +123,12 @@ describe('StudentDashboard', () => {
     });
 
     it('keeps unavailable destinations disabled and marks Beranda current', async () => {
-        renderWithProviders(<StudentDashboardPage userName="Rina Pratama" />);
+        renderWithProviders(
+            <StudentDashboardPage
+                userName="Rina Pratama"
+                teamSlug="acme-corp"
+            />,
+        );
         await screen.findByText('Revisi BAB I');
 
         const main = screen.getByRole('main');
@@ -126,8 +136,6 @@ describe('StudentDashboard', () => {
             'Lihat detail',
             'Lihat logbook',
             'Lihat semua',
-            /^Jadwal/,
-            /^Logbook/,
             /^Dokumen/,
         ]) {
             expect(within(main).getByRole('button', { name })).toBeDisabled();
@@ -136,6 +144,14 @@ describe('StudentDashboard', () => {
             within(main).queryByRole('button', { name: /Dosen pembimbing/ }),
         ).toBeNull();
 
+        // Jadwal dan Logbook sekarang adalah links, bukan buttons
+        expect(
+            within(main).getByRole('link', { name: /^Jadwal/ }),
+        ).toHaveAttribute('href', expect.stringContaining('/student/schedule'));
+        expect(
+            within(main).getByRole('link', { name: /^Logbook/ }),
+        ).toHaveAttribute('href', expect.stringContaining('/student/logbook'));
+
         const nav = screen.getByRole('navigation', {
             name: 'Navigasi utama',
         });
@@ -143,7 +159,15 @@ describe('StudentDashboard', () => {
             'aria-current',
             'page',
         );
-        for (const name of ['Jadwal', 'Logbook', 'Dokumen', 'Profil']) {
+        // Jadwal dan Logbook di nav sekarang adalah links, tidak disabled buttons
+        expect(
+            within(nav).getByRole('link', { name: 'Jadwal' }),
+        ).toHaveAttribute('href', expect.stringContaining('/student/schedule'));
+        expect(
+            within(nav).getByRole('link', { name: 'Logbook' }),
+        ).toHaveAttribute('href', expect.stringContaining('/student/logbook'));
+        // Dokumen dan Profil masih disabled buttons
+        for (const name of ['Dokumen', 'Profil']) {
             expect(within(nav).getByRole('button', { name })).toBeDisabled();
         }
     });
@@ -156,7 +180,12 @@ describe('StudentDashboard', () => {
             nearest_session: null,
         });
 
-        renderWithProviders(<StudentDashboardPage userName="Rina Pratama" />);
+        renderWithProviders(
+            <StudentDashboardPage
+                userName="Rina Pratama"
+                teamSlug="acme-corp"
+            />,
+        );
 
         expect(
             await screen.findByText('Belum ada dosen pembimbing'),
@@ -176,7 +205,12 @@ describe('StudentDashboard', () => {
             ),
         );
 
-        renderWithProviders(<StudentDashboardPage userName="Rina Pratama" />);
+        renderWithProviders(
+            <StudentDashboardPage
+                userName="Rina Pratama"
+                teamSlug="acme-corp"
+            />,
+        );
 
         expect(await screen.findByText('Revisi BAB I')).toBeInTheDocument();
         expect(screen.getByText('Dr. Budi Santoso')).toBeInTheDocument();
@@ -200,7 +234,12 @@ describe('StudentDashboard', () => {
             ),
         );
 
-        renderWithProviders(<StudentDashboardPage userName="Rina Pratama" />);
+        renderWithProviders(
+            <StudentDashboardPage
+                userName="Rina Pratama"
+                teamSlug="acme-corp"
+            />,
+        );
 
         expect(
             await screen.findByRole('heading', {

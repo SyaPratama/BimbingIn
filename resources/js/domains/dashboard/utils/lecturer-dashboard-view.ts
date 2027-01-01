@@ -16,6 +16,7 @@ export type LecturerAgendaItem = {
 
 export type LecturerQueueItem = {
     sessionId: string;
+    noteId: string;
     studentName: string;
     initials: string;
     metaLabel: string;
@@ -256,6 +257,7 @@ export const buildLecturerDashboardView = ({
 
               return {
                   sessionId: entry.session_id,
+                  noteId: entry.note!.id,
                   studentName,
                   initials: getLecturerInitials(studentName),
                   metaLabel: `Sesi ${formatShortDate(new Date(entry.scheduled_at))} · catatan dikirim ${formatShortDate(submittedAt)}`,
