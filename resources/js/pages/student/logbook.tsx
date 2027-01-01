@@ -1,5 +1,4 @@
-import { Head, usePage, router } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { Head, usePage } from '@inertiajs/react';
 import { Spinner } from '@/components/ui/spinner';
 import { StudentShell } from '@/domains/student/components/student-shell';
 import { useStudentLogbook } from '@/domains/student/hooks/use-student-portal';
@@ -13,14 +12,7 @@ import { Badge } from '@/components/ui/badge';
 export default function StudentLogbook() {
 	const { props } = usePage<any>();
 	const userName = props.auth?.user?.name ?? 'Mahasiswa';
-	const teamSlug = props.current_team?.slug ?? '';
-
-	// Redirect to dashboard if teamSlug is not available
-	useEffect(() => {
-		if (!teamSlug) {
-			router.visit('/dashboard');
-		}
-	}, [teamSlug]);
+	const teamSlug = props.teamSlug ?? '';
 
 	const { data: logbookEntries = [], isLoading } = useStudentLogbook();
 
