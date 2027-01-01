@@ -15,7 +15,10 @@ const routerPost = vi.hoisted(() => vi.fn());
 
 vi.mock('@inertiajs/react', () => ({
     router: { post: routerPost },
+<<<<<<< HEAD
     Link: 'a',
+=======
+>>>>>>> origin/main
 }));
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -207,7 +210,10 @@ const renderDashboard = () =>
         <LecturerDashboardPage
             userName="Dr. Budi Santoso"
             department="Informatika"
+<<<<<<< HEAD
             teamSlug="tim-riset"
+=======
+>>>>>>> origin/main
         />,
     );
 
@@ -253,8 +259,13 @@ describe('LecturerDashboard', () => {
             ),
         ).toBeInTheDocument();
         expect(
+<<<<<<< HEAD
             within(banner).getByRole('link', { name: 'Tinjau antrean' }),
         ).toHaveAttribute('href', '/tim-riset/lecturer/verification');
+=======
+            within(banner).getByRole('button', { name: 'Tinjau antrean' }),
+        ).toBeDisabled();
+>>>>>>> origin/main
 
         const agenda = screen.getByRole('region', {
             name: 'Jadwal hari ini',
@@ -301,8 +312,13 @@ describe('LecturerDashboard', () => {
         ).toHaveLength(1);
         expect(within(queue).getAllByText('menunggu')).toHaveLength(2);
         expect(
+<<<<<<< HEAD
             within(queue).getByRole('link', { name: 'Lihat semua' }),
         ).toHaveAttribute('href', '/tim-riset/lecturer/verification');
+=======
+            within(queue).getByRole('button', { name: 'Lihat semua' }),
+        ).toBeDisabled();
+>>>>>>> origin/main
 
         const attention = screen.getByRole('region', {
             name: 'Perlu perhatian',
@@ -330,6 +346,7 @@ describe('LecturerDashboard', () => {
         const nav = screen.getByRole('navigation', {
             name: 'Navigasi utama',
         });
+<<<<<<< HEAD
         expect(
             within(nav).getByRole('link', { name: 'Beranda' }),
         ).toHaveAttribute('aria-current', 'page');
@@ -340,6 +357,21 @@ describe('LecturerDashboard', () => {
             within(nav).getByRole('link', { name: 'Verifikasi 2' }),
         ).toHaveAttribute('href', '/tim-riset/lecturer/verification');
         for (const name of ['Jadwal', 'Logbook', 'Dokumen']) {
+=======
+        expect(within(nav).getByText('Beranda')).toHaveAttribute(
+            'aria-current',
+            'page',
+        );
+        expect(within(nav).getByText('Verifikasi')).toBeInTheDocument();
+        expect(within(nav).getByText('2')).toBeInTheDocument();
+        for (const name of [
+            'Mahasiswa',
+            'Jadwal',
+            'Verifikasi 2',
+            'Logbook',
+            'Dokumen',
+        ]) {
+>>>>>>> origin/main
             expect(within(nav).getByRole('button', { name })).toBeDisabled();
         }
 

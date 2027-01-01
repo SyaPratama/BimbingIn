@@ -19,6 +19,7 @@ const queryClient = new QueryClient({
 });
 
 void createInertiaApp({
+<<<<<<< HEAD
 	title: (title) => (title ? `${title} - ${appName}` : appName),
 	layout: (name, page) => {
 		switch (true) {
@@ -47,6 +48,32 @@ void createInertiaApp({
 				return AppLayout;
 		}
 	},
+=======
+    title: (title) => (title ? `${title} - ${appName}` : appName),
+    layout: (name, page) => {
+        switch (true) {
+            case name === 'auth/login':
+                return null;
+            case name === 'dashboard': {
+                const auth = page.props.auth as
+                    | { user?: { portal_role?: string | null } }
+                    | undefined;
+
+                return auth?.user?.portal_role === PORTAL_ROLES.MAHASISWA ||
+                    auth?.user?.portal_role === PORTAL_ROLES.DOSEN
+                    ? null
+                    : AppLayout;
+            }
+            case name.startsWith('auth/'):
+                return AuthLayout;
+            case name.startsWith('settings/'):
+            case name.startsWith('teams/'):
+                return [AppLayout, SettingsLayout];
+            default:
+                return AppLayout;
+        }
+    },
+>>>>>>> origin/main
     strictMode: true,
     withApp(app) {
         return (
