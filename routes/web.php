@@ -14,6 +14,18 @@ Route::prefix('{current_team}')
     ->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::get('lecturer/students', [LecturerPortalController::class, 'students'])->name('lecturer.students');
+        Route::get('lecturer/schedule', [LecturerPortalController::class, 'schedule'])->name('lecturer.schedule');
+        Route::get('lecturer/applications', [LecturerPortalController::class, 'applications'])
+            ->name('lecturer.applications');
+        Route::get('lecturer/logbook', [LecturerPortalController::class, 'logbook'])
+            ->name('lecturer.logbook');
+        Route::get('lecturer/documents', [LecturerPortalController::class, 'documents'])
+            ->name('lecturer.documents');
+        Route::get('lecturer/profile', [LecturerPortalController::class, 'profile'])
+            ->name('lecturer.profile');
+        Route::get('lecturer/session-notes/{sessionId}', [LecturerPortalController::class, 'sessionNote'])
+            ->whereUuid('sessionId')
+            ->name('lecturer.session-note');
         Route::get('lecturer/verification', [LecturerPortalController::class, 'verificationIndex'])
             ->name('lecturer.verification.index');
         Route::get('lecturer/verification/{noteId}', [LecturerPortalController::class, 'verification'])

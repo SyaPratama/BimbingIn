@@ -20,6 +20,44 @@ class LecturerPortalController extends Controller
         ]);
     }
 
+    public function schedule(Request $request): Response
+    {
+        return $this->render($request, 'lecturer/schedule');
+    }
+
+    public function applications(Request $request): Response
+    {
+        return $this->render($request, 'lecturer/applications');
+    }
+
+    public function logbook(Request $request): Response
+    {
+        return $this->render($request, 'lecturer/logbook');
+    }
+
+    public function documents(Request $request): Response
+    {
+        return $this->render($request, 'lecturer/documents');
+    }
+
+    public function profile(Request $request): Response
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        return $this->render($request, 'lecturer/profile', [
+            'email' => $user->email,
+            'identityNumber' => $user->identity_number,
+        ]);
+    }
+
+    public function sessionNote(Request $request): Response
+    {
+        return $this->render($request, 'lecturer/session-note', [
+            'sessionId' => (string) $request->route('sessionId'),
+        ]);
+    }
+
     public function verificationIndex(Request $request): Response
     {
         return $this->render($request, 'lecturer/verification-index');

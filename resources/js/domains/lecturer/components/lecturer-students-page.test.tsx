@@ -230,6 +230,47 @@ describe('LecturerStudentsPage', () => {
         expect(routerPost).toHaveBeenCalledWith('/logout');
     });
 
+    it('shows a simulated reminder result for a completed session without a note', async () => {
+        serveStudents(studentsData(), [
+            ...logbookData(),
+            {
+                session_id: 'session-no-note',
+                supervision_id: 'sup-3',
+                topic: 'Revisi metodologi',
+                scheduled_at: '2026-12-05T10:00:00+07:00',
+                session_status: 'completed',
+                note: null,
+            },
+        ]);
+        renderPage();
+
+        await userEvent.click(
+            await screen.findByRole('button', {
+                name: 'Kirim pengingat kepada Rina Prasetya',
+            }),
+        );
+
+        expect(
+            await screen.findByRole('heading', {
+                name: 'Pengingat terkirim',
+            }),
+        ).toBeInTheDocument();
+        expect(screen.getByText('Rina Prasetya')).toBeInTheDocument();
+        expect(screen.getByText('Menunggu catatan')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'Mode prototipe: notifikasi dan email belum dikirim.',
+            ),
+        ).toBeInTheDocument();
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Kembali ke mahasiswa' }),
+        );
+        expect(
+            screen.getByRole('heading', { name: 'Mahasiswa bimbingan' }),
+        ).toBeInTheDocument();
+    });
+
     it('filters students by search and attention tab', async () => {
         renderPage();
         await screen.findByRole('heading', { name: 'Mahasiswa bimbingan' });

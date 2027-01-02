@@ -10,7 +10,6 @@ import type {
     BatchVerifyRequest,
     BatchVerifyResult,
     DocumentSummary,
-    DownloadLink,
     LoginData,
     LogbookEntry,
     LogoutData,
@@ -92,15 +91,6 @@ function temporaryDownload(versionId: string): TemporaryDownloadData {
 function formString(formData: FormData, key: string): string | null {
     const value = formData.get(key);
     return typeof value === 'string' ? value : null;
-}
-
-function buildDownloadLink(versionId: string): DownloadLink {
-    return {
-        version_id: versionId,
-        variant: 'original',
-        url: `/api/v1/documents/versions/${versionId}/download`,
-        expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-    };
 }
 
 export const handlers = [
@@ -320,20 +310,13 @@ export const handlers = [
                 versions: [
                     {
                         id: mockDocuments[0].versions?.[0]?.id ?? '',
-                        document_id: mockDocuments[0].id,
                         version_number: 1,
                         original_filename: fileName,
-                        mime_type: 'application/pdf',
                         file_size_bytes: Math.max(1, fileSize),
-                        sha256_hash: 'c'.repeat(64),
                         uploader_note: uploaderNote,
                         reviewer_note: null,
-                        uploaded_at: new Date().toISOString(),
-                        downloads: [
-                            buildDownloadLink(
-                                mockDocuments[0].versions?.[0]?.id ?? '',
-                            ),
-                        ],
+                        annotated: false,
+                        created_at: new Date().toISOString(),
                     },
                 ],
             };
@@ -576,9 +559,16 @@ export const handlers = [
     http.get(
         `${API_BASE}${API_ENDPOINTS.DOCUMENTS.VERSION_DOWNLOAD}`,
         ({ params }) => {
-            return HttpResponse.json(
-                success(temporaryDownload(String(params.versionId))),
-            );
+            const version = mockDocuments
+                .flatMap((document) => document.versions ?? [])
+                .find((item) => item.id === String(params.versionId));
+
+            return new HttpResponse(new Blob(['mock PDF content']), {
+                headers: {
+                    'Content-Type': 'application/pdf',
+                    'Content-Disposition': `attachment; filename="${version?.original_filename ?? 'document.pdf'}"`,
+                },
+            });
         },
     ),
 ];

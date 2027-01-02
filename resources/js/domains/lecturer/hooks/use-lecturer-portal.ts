@@ -7,6 +7,15 @@ import {
     verifyGuidanceNote,
     type LecturerVerificationData,
 } from '../services/lecturer-portal-service';
+import {
+    decideLecturerSession,
+    fetchLecturerSchedule,
+} from '../services/lecturer-schedule-service';
+import {
+    fetchLecturerDocumentsPage,
+    reviewLecturerDocument,
+    type LecturerDocumentPageData,
+} from '../services/lecturer-document-service';
 
 export const useLecturerStudentsPage = () =>
     useQuery({
@@ -19,6 +28,54 @@ export const useLecturerVerification = (noteId: string) =>
         queryKey: ['lecturer-verification', noteId],
         queryFn: () => fetchLecturerVerification(noteId),
     });
+
+export const useLecturerSchedule = () =>
+    useQuery({
+        queryKey: ['lecturer-schedule'],
+        queryFn: fetchLecturerSchedule,
+    });
+
+export const useLecturerDocumentsPage = () =>
+    useQuery({
+        queryKey: ['lecturer-documents-page'],
+        queryFn: fetchLecturerDocumentsPage,
+    });
+
+export const useReviewLecturerDocument = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: reviewLecturerDocument,
+        onSuccess: (updatedDocument) => {
+            queryClient.setQueryData<LecturerDocumentPageData>(
+                ['lecturer-documents-page'],
+                (current) =>
+                    current
+                        ? {
+                              ...current,
+                              documents: current.documents.map((document) =>
+                                  document.id === updatedDocument.id
+                                      ? updatedDocument
+                                      : document,
+                              ),
+                          }
+                        : current,
+            );
+        },
+    });
+};
+
+export const useDecideLecturerSession = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: decideLecturerSession,
+        onSuccess: () =>
+            queryClient.invalidateQueries({
+                queryKey: ['lecturer-schedule'],
+            }),
+    });
+};
 
 export const useVerifyGuidanceNote = (noteId: string) => {
     const queryClient = useQueryClient();
