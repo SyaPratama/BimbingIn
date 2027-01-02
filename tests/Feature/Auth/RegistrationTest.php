@@ -55,6 +55,29 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticated();
 
         $user = User::where('email', 'test@example.com')->first();
+        $this->assertNotNull($user);
+        $this->assertSame('mahasiswa', $user->portal_role?->value);
+        $this->assertTrue($user->is_active);
+        $response->assertRedirect(route('dashboard'));
+    }
+
+    public function test_student_registration_persists_nim_and_department()
+    {
+        $response = $this->post(route('register.store'), [
+            'name' => 'Rina Prasetya',
+            'email' => 'rina.prasetya@student.uty.ac.id',
+            'identity_number' => '5210419001',
+            'department' => 'S1 Informatika',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ]);
+
+        $this->assertAuthenticated();
+
+        $user = User::where('email', 'rina.prasetya@student.uty.ac.id')->firstOrFail();
+        $this->assertSame('mahasiswa', $user->portal_role?->value);
+        $this->assertSame('5210419001', $user->identity_number);
+        $this->assertSame('S1 Informatika', $user->department);
         $response->assertRedirect(route('dashboard'));
     }
 }

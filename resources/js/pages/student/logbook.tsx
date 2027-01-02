@@ -15,6 +15,7 @@ import {
     exportMethod as logbookExportRoute,
     show as logbookDetailRoute,
 } from '@/routes/student/logbook';
+import { session as sessionRoute } from '@/routes/student';
 import { note as sessionNoteRoute } from '@/routes/student/session';
 
 type LogbookFilter = 'all' | 'verified' | 'revision';
@@ -280,15 +281,24 @@ export default function StudentLogbook() {
                                     lecturerBySupervision.get(
                                         entry.supervision_id,
                                     ) ?? 'Dosen Pembimbing';
+                                const canWriteNoteNow =
+                                    entry.session_status === 'approved' &&
+                                    new Date(entry.scheduled_at).getTime() <=
+                                        Date.now();
                                 const targetHref = entry.note
                                     ? logbookDetailRoute({
                                           current_team: teamSlug,
                                           sessionId: entry.session_id,
                                       }).url
-                                    : sessionNoteRoute({
-                                          current_team: teamSlug,
-                                          sessionId: entry.session_id,
-                                      }).url;
+                                    : canWriteNoteNow
+                                      ? sessionNoteRoute({
+                                            current_team: teamSlug,
+                                            sessionId: entry.session_id,
+                                        }).url
+                                      : sessionRoute({
+                                            current_team: teamSlug,
+                                            sessionId: entry.session_id,
+                                        }).url;
 
                                 return (
                                     <li

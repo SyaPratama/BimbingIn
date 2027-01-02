@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Check, Clock, Loader2, MapPin } from 'lucide-react';
+import { Calendar, Check, Clock, Loader2, MapPin } from 'lucide-react';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,7 +21,7 @@ import {
     getInitials,
     getSupervisionRoleLabel,
 } from '@/domains/student/utils/student-document-view';
-import { toJakartaISOString } from '@/domains/student/utils/student-session-view';
+import { isWithinAvailabilityWindow } from '@/domains/student/utils/student-session-view';
 import { dashboard as dashboardRoute } from '@/routes';
 import { schedule as scheduleRoute } from '@/routes/student';
 import type { GuidanceMode } from '@/shared/constants/enums';
@@ -35,6 +35,7 @@ type Props = {
 };
 
 const JAKARTA_TZ = 'Asia/Jakarta';
+const DURATION_OPTIONS = [30, 45, 60, 90] as const;
 
 const buildUpcomingDates = (count = 6) => {
     const items: Array<{ iso: string; dayShort: string; dateNum: string }> = [];
@@ -66,14 +67,46 @@ const buildUpcomingDates = (count = 6) => {
     return items;
 };
 
+const parseClockMinutes = (timeStr: string) => {
+    const [hours, minutes] = timeStr.split(':').map(Number);
+    return hours * 60 + minutes;
+};
+
+const formatClock = (totalMinutes: number) => {
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+};
+
 const formatSlotRange = (startTime: string, endTime: string) =>
     `${startTime.slice(0, 5).replace(':', '.')} – ${endTime.slice(0, 5).replace(':', '.')}`;
 
-const calcDurationMinutes = (startTime: string, endTime: string) => {
-    const [sh, sm] = startTime.split(':').map(Number);
-    const [eh, em] = endTime.split(':').map(Number);
-    const diff = eh * 60 + em - (sh * 60 + sm);
-    return diff > 0 ? Math.min(180, Math.max(15, diff)) : 30;
+const calcDefaultDuration = (startTime: string, endTime: string) => {
+    const diff = parseClockMinutes(endTime) - parseClockMinutes(startTime);
+    if (diff <= 0) {
+        return 30;
+    }
+    return Math.min(30, diff) < 15 ? 15 : Math.min(30, diff);
+};
+
+const buildStartTimeChoices = (
+    slot: StudentAvailability,
+    durationMinutes: number,
+): string[] => {
+    const start = parseClockMinutes(slot.start_time);
+    const end = parseClockMinutes(slot.end_time);
+    const step = 30;
+    const choices: string[] = [];
+
+    for (let t = start; t + durationMinutes <= end; t += step) {
+        choices.push(formatClock(t));
+    }
+
+    if (choices.length === 0 && start + durationMinutes <= end) {
+        choices.push(slot.start_time.slice(0, 5));
+    }
+
+    return choices;
 };
 
 const formatConfirmationSchedule = (scheduledAt: string, duration: number) => {
@@ -111,7 +144,7 @@ export default function StudentScheduleCreate({
     );
     const [selectedDate, setSelectedDate] = useState(quickDates[0]?.iso ?? '');
     const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
-    const [manualStartTime, setManualStartTime] = useState('10:00');
+    const [startTime, setStartTime] = useState('10:00');
     const [durationMinutes, setDurationMinutes] = useState(30);
     const [mode, setMode] = useState<GuidanceMode>('offline');
     const [locationOrUrl, setLocationOrUrl] = useState('');
@@ -127,7 +160,10 @@ export default function StudentScheduleCreate({
 
     useEffect(() => {
         if (!selectedSupervisionId && supervisions.length > 0) {
-            setSelectedSupervisionId(supervisions[0].id);
+            const active =
+                supervisions.find((item) => item.status === 'active') ??
+                supervisions[0];
+            setSelectedSupervisionId(active.id);
         }
     }, [selectedSupervisionId, supervisions]);
 
@@ -143,39 +179,72 @@ export default function StudentScheduleCreate({
         (slot) => slot.remaining_quota > 0,
     );
 
+    const selectedSlot =
+        availabilities.find((slot) => slot.id === selectedSlotId) ?? null;
+
     useEffect(() => {
         const firstAvailable = availabilities.find(
             (slot) => slot.remaining_quota > 0,
         );
         if (firstAvailable) {
             setSelectedSlotId(firstAvailable.id);
-            setManualStartTime(firstAvailable.start_time.slice(0, 5));
+            setStartTime(firstAvailable.start_time.slice(0, 5));
             setDurationMinutes(
-                calcDurationMinutes(
+                calcDefaultDuration(
                     firstAvailable.start_time,
                     firstAvailable.end_time,
                 ),
             );
             setMode(firstAvailable.default_mode);
-            if (firstAvailable.default_location) {
-                setLocationOrUrl(firstAvailable.default_location);
-            }
+            setLocationOrUrl(firstAvailable.default_location ?? '');
         } else {
             setSelectedSlotId(null);
         }
     }, [availabilities]);
+
+    const selectedSlotLength = selectedSlot
+        ? parseClockMinutes(selectedSlot.end_time) -
+          parseClockMinutes(selectedSlot.start_time)
+        : 0;
+
+    const validDurations = useMemo(() => {
+        if (!selectedSlot) {
+            return [];
+        }
+        const options = DURATION_OPTIONS.filter(
+            (dur) => dur <= selectedSlotLength,
+        );
+        if (options.length === 0 && selectedSlotLength >= 15) {
+            return [selectedSlotLength];
+        }
+        return options;
+    }, [selectedSlot, selectedSlotLength]);
+
+    const startTimeChoices = useMemo(() => {
+        if (!selectedSlot) {
+            return [];
+        }
+        return buildStartTimeChoices(selectedSlot, durationMinutes);
+    }, [selectedSlot, durationMinutes]);
+
+    useEffect(() => {
+        if (
+            startTimeChoices.length > 0 &&
+            !startTimeChoices.includes(startTime)
+        ) {
+            setStartTime(startTimeChoices[0]);
+        }
+    }, [startTimeChoices, startTime]);
 
     const handleSelectSlot = (slot: StudentAvailability) => {
         if (slot.remaining_quota <= 0) {
             return;
         }
         setSelectedSlotId(slot.id);
-        setManualStartTime(slot.start_time.slice(0, 5));
-        setDurationMinutes(calcDurationMinutes(slot.start_time, slot.end_time));
+        setStartTime(slot.start_time.slice(0, 5));
+        setDurationMinutes(calcDefaultDuration(slot.start_time, slot.end_time));
         setMode(slot.default_mode);
-        if (slot.default_location) {
-            setLocationOrUrl(slot.default_location);
-        }
+        setLocationOrUrl(slot.default_location ?? '');
     };
 
     const scheduleHref = scheduleRoute({ current_team: teamSlug }).url;
@@ -189,8 +258,26 @@ export default function StudentScheduleCreate({
             setFormError('Pilih dosen pembimbing terlebih dahulu.');
             return;
         }
-        if (!selectedDate || !manualStartTime) {
+        if (!selectedSlot) {
+            setFormError(
+                'Pilih tanggal yang memiliki slot ketersediaan dosen.',
+            );
+            return;
+        }
+        if (!selectedDate || !startTime) {
             setFormError('Pilih tanggal dan jam bimbingan terlebih dahulu.');
+            return;
+        }
+        if (
+            !isWithinAvailabilityWindow(
+                selectedSlot,
+                startTime,
+                durationMinutes,
+            )
+        ) {
+            setFormError(
+                'Jam dan durasi sesi harus berada di dalam rentang ketersediaan dosen.',
+            );
             return;
         }
         if (!topic.trim()) {
@@ -202,12 +289,8 @@ export default function StudentScheduleCreate({
             locationOrUrl.trim() ||
             (mode === 'online' ? 'Tautan daring menyusul' : 'Ruang dosen');
 
-        const [year, month, day] = selectedDate.split('-').map(Number);
-        const dateObj = new Date(year, month - 1, day);
-        const scheduledAt = toJakartaISOString(
-            dateObj,
-            `${manualStartTime}:00`,
-        );
+        // Build explicit Asia/Jakarta (+07:00) timestamp without local TZ Date drift
+        const scheduledAt = `${selectedDate}T${startTime}:00+07:00`;
 
         createSessionMutation.mutate(
             {
@@ -273,7 +356,7 @@ export default function StudentScheduleCreate({
                                     createdSession.mode === 'online'
                                         ? 'Daring'
                                         : 'Tatap muka',
-                                value: `${createdSession.location_or_url ?? 'Menyesuaikan'} · Topik: ${createdSession.topic}`,
+                                value: `${locationOrUrl.trim() || (createdSession.mode === 'online' ? 'Daring' : 'Tatap muka')} · Topik: ${createdSession.topic}`,
                             },
                         ]}
                         primaryAction={{
@@ -468,80 +551,157 @@ export default function StudentScheduleCreate({
                                                     <span className="truncate text-xs leading-4 font-medium text-[#5A6A80]">
                                                         {isFull
                                                             ? 'Sudah terisi mahasiswa lain'
-                                                            : `${slot.default_mode === 'online' ? 'Daring' : 'Tatap muka'}${slot.default_location ? ` · ${slot.default_location}` : ''}`}
+                                                            : `${slot.default_mode === 'online' ? 'Daring' : 'Tatap muka'}${slot.default_location ? ` · ${slot.default_location}` : ''} · Sisa ${slot.remaining_quota} kuota`}
                                                     </span>
                                                 </div>
                                             </button>
                                         );
                                     })}
+
+                                    {selectedSlot ? (
+                                        <div className="flex flex-col gap-3 rounded-2xl border border-[#DCE3EC] bg-white p-3.5">
+                                            <div className="grid grid-cols-2 gap-2.5">
+                                                <div className="flex flex-col gap-1">
+                                                    <label
+                                                        htmlFor="slot-start-time"
+                                                        className="text-xs font-semibold text-[#46566B]"
+                                                    >
+                                                        Jam mulai (WIB)
+                                                    </label>
+                                                    <select
+                                                        id="slot-start-time"
+                                                        value={startTime}
+                                                        onChange={(event) =>
+                                                            setStartTime(
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        className="h-10 rounded-xl border border-[#DCE3EC] bg-white px-3 text-sm text-[#101B2D]"
+                                                    >
+                                                        {startTimeChoices.map(
+                                                            (time) => (
+                                                                <option
+                                                                    key={time}
+                                                                    value={time}
+                                                                >
+                                                                    {time.replace(
+                                                                        ':',
+                                                                        '.',
+                                                                    )}{' '}
+                                                                    WIB
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                </div>
+                                                <div className="flex flex-col gap-1">
+                                                    <label
+                                                        htmlFor="slot-duration"
+                                                        className="text-xs font-semibold text-[#46566B]"
+                                                    >
+                                                        Durasi sesi
+                                                    </label>
+                                                    <select
+                                                        id="slot-duration"
+                                                        value={durationMinutes}
+                                                        onChange={(event) =>
+                                                            setDurationMinutes(
+                                                                Number(
+                                                                    event.target
+                                                                        .value,
+                                                                ),
+                                                            )
+                                                        }
+                                                        className="h-10 rounded-xl border border-[#DCE3EC] bg-white px-3 text-sm text-[#101B2D]"
+                                                    >
+                                                        {validDurations.map(
+                                                            (dur) => (
+                                                                <option
+                                                                    key={dur}
+                                                                    value={dur}
+                                                                >
+                                                                    {dur} menit
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <div className="grid grid-cols-2 gap-2.5">
+                                                <div className="flex flex-col gap-1">
+                                                    <label
+                                                        htmlFor="slot-mode"
+                                                        className="text-xs font-semibold text-[#46566B]"
+                                                    >
+                                                        Mode bimbingan
+                                                    </label>
+                                                    <select
+                                                        id="slot-mode"
+                                                        value={mode}
+                                                        onChange={(event) =>
+                                                            setMode(
+                                                                event.target
+                                                                    .value as GuidanceMode,
+                                                            )
+                                                        }
+                                                        className="h-10 rounded-xl border border-[#DCE3EC] bg-white px-3 text-sm text-[#101B2D]"
+                                                    >
+                                                        <option value="offline">
+                                                            Tatap muka
+                                                        </option>
+                                                        <option value="online">
+                                                            Daring
+                                                        </option>
+                                                    </select>
+                                                </div>
+                                                <div className="flex flex-col gap-1">
+                                                    <label
+                                                        htmlFor="slot-location"
+                                                        className="text-xs font-semibold text-[#46566B]"
+                                                    >
+                                                        {mode === 'online'
+                                                            ? 'Tautan daring'
+                                                            : 'Lokasi ruang'}
+                                                    </label>
+                                                    <input
+                                                        id="slot-location"
+                                                        type="text"
+                                                        value={locationOrUrl}
+                                                        onChange={(event) =>
+                                                            setLocationOrUrl(
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        placeholder={
+                                                            mode === 'online'
+                                                                ? 'Google Meet / Zoom'
+                                                                : 'Ruang FST 2.03'
+                                                        }
+                                                        className="h-10 rounded-xl border border-[#DCE3EC] bg-white px-3 text-sm text-[#101B2D] placeholder:text-[#5A6A80]"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ) : null}
                                 </div>
                             ) : (
-                                <div className="flex flex-col gap-3 rounded-2xl border border-[#DCE3EC] bg-white p-3.5">
-                                    <p className="text-xs leading-4 font-medium text-[#5A6A80]">
-                                        Belum ada slot terjadwal pada tanggal
-                                        ini. Kamu tetap bisa mengusulkan waktu:
-                                    </p>
-                                    <div className="grid grid-cols-2 gap-2.5">
-                                        <div className="flex flex-col gap-1">
-                                            <label
-                                                htmlFor="manual-time"
-                                                className="text-xs font-semibold text-[#46566B]"
-                                            >
-                                                Jam mulai
-                                            </label>
-                                            <input
-                                                id="manual-time"
-                                                type="time"
-                                                value={manualStartTime}
-                                                onChange={(event) =>
-                                                    setManualStartTime(
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className="h-10 rounded-xl border border-[#DCE3EC] bg-white px-3 text-sm text-[#101B2D]"
-                                            />
-                                        </div>
-                                        <div className="flex flex-col gap-1">
-                                            <label
-                                                htmlFor="manual-mode"
-                                                className="text-xs font-semibold text-[#46566B]"
-                                            >
-                                                Mode
-                                            </label>
-                                            <select
-                                                id="manual-mode"
-                                                value={mode}
-                                                onChange={(event) =>
-                                                    setMode(
-                                                        event.target
-                                                            .value as GuidanceMode,
-                                                    )
-                                                }
-                                                className="h-10 rounded-xl border border-[#DCE3EC] bg-white px-3 text-sm text-[#101B2D]"
-                                            >
-                                                <option value="offline">
-                                                    Tatap muka
-                                                </option>
-                                                <option value="online">
-                                                    Daring
-                                                </option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <input
-                                        type="text"
-                                        aria-label="Lokasi atau tautan"
-                                        value={locationOrUrl}
-                                        onChange={(event) =>
-                                            setLocationOrUrl(event.target.value)
-                                        }
-                                        placeholder={
-                                            mode === 'online'
-                                                ? 'Contoh: Google Meet / Zoom'
-                                                : 'Contoh: Ruang FST 2.03'
-                                        }
-                                        className="h-10 rounded-xl border border-[#DCE3EC] bg-white px-3 text-sm text-[#101B2D] placeholder:text-[#5A6A80]"
+                                <div className="flex flex-col items-center gap-2 rounded-2xl border border-[#DCE3EC] bg-white px-4 py-6 text-center">
+                                    <Calendar
+                                        aria-hidden="true"
+                                        className="size-6 text-[#5A6A80]"
                                     />
+                                    <p className="text-sm leading-5 font-semibold text-[#101B2D]">
+                                        Tidak ada slot ketersediaan pada tanggal
+                                        ini
+                                    </p>
+                                    <p className="text-xs leading-4 text-[#5A6A80]">
+                                        Dosen belum membuka jadwal atau tanggal
+                                        sedang dikecualikan. Pilih tanggal lain
+                                        di atas.
+                                    </p>
                                 </div>
                             )}
                         </section>
@@ -600,7 +760,7 @@ export default function StudentScheduleCreate({
                             />
                             <p>
                                 Dosen menerima notifikasi setelah kamu mengirim.
-                                Pembatalan paling lambat 2 jam sebelum sesi.
+                                Pembatalan paling lambat 24 jam sebelum sesi.
                             </p>
                         </aside>
 
@@ -608,7 +768,8 @@ export default function StudentScheduleCreate({
                             type="submit"
                             disabled={
                                 createSessionMutation.isPending ||
-                                !activeSupervision
+                                !activeSupervision ||
+                                !selectedSlot
                             }
                             className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-navy-800 px-5 text-[15px] leading-5 font-semibold text-white transition-colors hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-60"
                         >

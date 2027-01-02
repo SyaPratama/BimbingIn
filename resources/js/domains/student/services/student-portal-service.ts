@@ -71,6 +71,25 @@ export const cancelStudentSupervisionApplication = async (
     return response.data;
 };
 
+export const endStudentSupervisionApplication = async ({
+    applicationId,
+    reason,
+}: {
+    applicationId: string;
+    reason: string;
+}): Promise<StudentSupervisionApplication> => {
+    const response = await httpClient.patch<
+        { data: StudentSupervisionApplication },
+        { reason: string }
+    >(
+        buildApiUrl(API_ENDPOINTS.STUDENT.SUPERVISION_APPLICATION_END, {
+            applicationId,
+        }),
+        { reason },
+    );
+    return response.data;
+};
+
 export const fetchStudentSupervisions = async (): Promise<
     StudentSupervision[]
 > => {
@@ -198,10 +217,21 @@ export const uploadStudentDocument = async (
     return response.data;
 };
 
+export const exportStudentLogbookPdf = async (): Promise<Blob> =>
+    httpClient.get<Blob>(API_ENDPOINTS.STUDENT.LOGBOOK_EXPORT, {
+        params: { format: 'pdf' },
+        responseType: 'blob',
+    });
+
 export const fetchDocumentVersionBlob = async (
     versionId: string,
+    variant: 'original' | 'annotated' = 'original',
 ): Promise<Blob> =>
     httpClient.get<Blob>(
         buildApiUrl(API_ENDPOINTS.DOCUMENTS.VERSION_DOWNLOAD, { versionId }),
-        { responseType: 'blob' },
+        {
+            params:
+                variant === 'annotated' ? { variant: 'annotated' } : undefined,
+            responseType: 'blob',
+        },
     );

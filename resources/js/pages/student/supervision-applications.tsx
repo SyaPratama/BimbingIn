@@ -24,6 +24,7 @@ import {
     useStudentSupervisionApplications,
 } from '@/domains/student/hooks/use-student-portal';
 import type { StudentSupervisionApplication } from '@/domains/student/types';
+import { getSupervisionRoleLabel } from '@/domains/student/utils/student-document-view';
 import { dashboard as dashboardRoute } from '@/routes';
 import { supervisor as supervisorRoute } from '@/routes/student';
 import { create as scheduleCreateRoute } from '@/routes/student/schedule';
@@ -170,6 +171,7 @@ export default function StudentSupervisionApplications() {
     const cancelMutation = useCancelSupervisionApplication();
 
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+    const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
 
     const dashboardHref = dashboardRoute({ current_team: teamSlug }).url;
     const supervisorsHref = supervisorsIndexRoute({
@@ -180,7 +182,10 @@ export default function StudentSupervisionApplications() {
         current_team: teamSlug,
     }).url;
 
-    const latestApplication = applications[0] ?? null;
+    const latestApplication =
+        applications.find((item) => item.id === selectedAppId) ??
+        applications[0] ??
+        null;
 
     const handleConfirmCancel = () => {
         if (!latestApplication) {
@@ -319,6 +324,41 @@ export default function StudentSupervisionApplications() {
                         </section>
                     ) : (
                         <>
+                            {applications.length > 1 ? (
+                                <div
+                                    role="tablist"
+                                    aria-label="Daftar pengajuan pembimbing"
+                                    className="flex gap-2 overflow-x-auto pb-1"
+                                >
+                                    {applications.map((item) => {
+                                        const active =
+                                            item.id === latestApplication.id;
+                                        return (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={active}
+                                                onClick={() =>
+                                                    setSelectedAppId(item.id)
+                                                }
+                                                className={`shrink-0 rounded-full px-3.5 py-2 text-xs leading-4 transition-colors ${
+                                                    active
+                                                        ? 'bg-navy-800 font-semibold text-white'
+                                                        : 'border border-[#DCE3EC] bg-white font-medium text-[#46566B] hover:border-navy-600'
+                                                }`}
+                                            >
+                                                {getSupervisionRoleLabel(
+                                                    item.role_type,
+                                                )}{' '}
+                                                ·{' '}
+                                                {item.lecturer?.name ?? 'Dosen'}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            ) : null}
+
                             <div className="flex items-center justify-between gap-2">
                                 {statusMeta.pill}
                                 <span className="font-mono text-xs leading-4 font-medium text-[#5A6A80]">

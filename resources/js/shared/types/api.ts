@@ -166,6 +166,8 @@ export type VerifiedSessionsByLecturer = {
     lecturer_name: string;
     role_type: SupervisionRole;
     verified_count: number;
+    minimum_sessions?: number;
+    defense_eligible?: boolean;
 };
 
 export type LatestDocument = {

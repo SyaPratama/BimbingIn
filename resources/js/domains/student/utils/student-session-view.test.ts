@@ -55,25 +55,23 @@ describe('StudentSessionView', () => {
             expect(canCancelSession(session, now)).toBe(true);
         });
 
-        it('should allow cancel for approved session >= now + 2h', () => {
+        it('should allow cancel for approved session >= now + 24h', () => {
             const session = mockSession({
                 status: 'approved',
                 scheduled_at: '2027-01-07T15:00:00+07:00', // 15:00 Jakarta
             });
-            // Let's use explicit times: scheduled 15:00 Jakarta, cutoff 2h before = 13:00
-            // now must be <= 13:00 to allow cancel
-            const nowValid = new Date('2027-01-07T06:00:00Z'); // 13:00 Jakarta
+            // Cutoff 24h before = 2027-01-06 15:00 Jakarta = 2027-01-06 08:00 UTC
+            const nowValid = new Date('2027-01-06T08:00:00Z');
             expect(canCancelSession(session, nowValid)).toBe(true);
         });
 
-        it('should deny cancel for approved session inside 2h cutoff', () => {
+        it('should deny cancel for approved session inside 24h cutoff', () => {
             const session = mockSession({
                 status: 'approved',
                 scheduled_at: '2027-01-07T15:00:00+07:00', // 15:00 Jakarta
             });
-            // Cutoff: 2h before = 13:00 Jakarta = 06:00 UTC
-            // now at 14:00 Jakarta (07:00 UTC) is inside cutoff
-            const nowInside = new Date('2027-01-07T07:00:00Z');
+            // Cutoff: 24h before = 2027-01-06 08:00 UTC; 09:00 UTC is inside cutoff
+            const nowInside = new Date('2027-01-06T09:00:00Z');
             expect(canCancelSession(session, nowInside)).toBe(false);
         });
 
@@ -97,9 +95,8 @@ describe('StudentSessionView', () => {
             const deadline = getCancellationDeadline(session);
 
             expect(deadline).not.toBeNull();
-            // 2 hours before 15:00 = 13:00 Jakarta
-            // In UTC: 13:00 - 7 = 06:00 UTC
-            expect(deadline?.toISOString()).toContain('06:00');
+            // 24 hours before 2027-01-07 15:00 Jakarta = 2027-01-06 08:00 UTC
+            expect(deadline?.toISOString()).toContain('2027-01-06T08:00');
         });
 
         it('should return null for pending session', () => {
@@ -270,8 +267,8 @@ describe('StudentSessionView', () => {
                 status: 'approved',
                 scheduled_at: '2027-01-07T15:00:00+07:00',
             });
-            // Deadline: 13:00 Jakarta = 06:00 UTC
-            const now = new Date('2027-01-07T05:00:00Z'); // 1h before deadline
+            // Deadline: 2027-01-06 15:00 Jakarta = 2027-01-06 08:00 UTC
+            const now = new Date('2027-01-06T07:00:00Z'); // 1h before deadline
             const minutes = getMinutesUntilCancellationDeadline(session, now);
 
             expect(minutes).toBeGreaterThan(0);

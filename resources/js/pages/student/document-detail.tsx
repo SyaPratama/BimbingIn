@@ -80,16 +80,24 @@ export default function StudentDocumentDetail({ documentId }: Props) {
 
     const backHref = documentsRoute({ current_team: teamSlug }).url;
 
-    const handleDownload = async (version: StudentDocumentVersion) => {
+    const handleDownload = async (
+        version: StudentDocumentVersion,
+        variant: 'original' | 'annotated' = 'original',
+    ) => {
         if (downloadingId) {
             return;
         }
 
-        setDownloadingId(version.id);
+        const key = `${version.id}:${variant}`;
+        setDownloadingId(key);
 
         try {
-            const blob = await fetchDocumentVersionBlob(version.id);
-            saveBlobAsFile(blob, version.original_filename);
+            const blob = await fetchDocumentVersionBlob(version.id, variant);
+            const filename =
+                variant === 'annotated'
+                    ? `anotasi-${version.original_filename}`
+                    : version.original_filename;
+            saveBlobAsFile(blob, filename);
             setDownloadedVersion(version);
         } catch (error) {
             toast.error(getUserFriendlyMessage(handleApiError(error)));
@@ -264,57 +272,96 @@ export default function StudentDocumentDetail({ documentId }: Props) {
                                 {versions.map((version) => {
                                     const isLatest = version.id === latest?.id;
                                     const isDownloading =
-                                        downloadingId === version.id;
+                                        downloadingId ===
+                                        `${version.id}:original`;
+                                    const isDownloadingAnnotated =
+                                        downloadingId ===
+                                        `${version.id}:annotated`;
                                     const versionMeta =
                                         buildVersionMeta(version);
 
                                     return (
                                         <li
                                             key={version.id}
-                                            className="flex items-center gap-2.5 rounded-xl border border-[#DCE3EC] bg-white px-3 py-2.5"
+                                            className="flex flex-col gap-2 rounded-xl border border-[#DCE3EC] bg-white px-3 py-2.5"
                                         >
-                                            <span className="w-7 shrink-0 text-sm leading-5 font-semibold text-navy-900">
-                                                v{version.version_number}
-                                            </span>
-                                            <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                                                <span className="text-xs leading-4 font-medium text-[#5A6A80]">
-                                                    {versionMeta}
+                                            <div className="flex items-center gap-2.5">
+                                                <span className="w-7 shrink-0 text-sm leading-5 font-semibold text-navy-900">
+                                                    v{version.version_number}
                                                 </span>
-                                                {isLatest ? (
-                                                    <DocumentStatusChip
-                                                        status={
-                                                            document.review_status
-                                                        }
-                                                    />
-                                                ) : (
-                                                    <PreviousVersionChip />
-                                                )}
+                                                <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                                                    <span className="text-xs leading-4 font-medium text-[#5A6A80]">
+                                                        {versionMeta}
+                                                    </span>
+                                                    {isLatest ? (
+                                                        <DocumentStatusChip
+                                                            status={
+                                                                document.review_status
+                                                            }
+                                                        />
+                                                    ) : (
+                                                        <PreviousVersionChip />
+                                                    )}
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        void handleDownload(
+                                                            version,
+                                                            'original',
+                                                        )
+                                                    }
+                                                    disabled={
+                                                        downloadingId !== null
+                                                    }
+                                                    aria-label={`Unduh versi ${version.version_number}`}
+                                                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-navy-700 transition-colors hover:bg-navy-050 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-600 disabled:cursor-not-allowed disabled:opacity-60"
+                                                >
+                                                    {isDownloading ? (
+                                                        <Loader2
+                                                            className="size-[18px] animate-spin"
+                                                            aria-hidden="true"
+                                                        />
+                                                    ) : (
+                                                        <img
+                                                            src={downloadIcon}
+                                                            alt=""
+                                                            className="size-[18px]"
+                                                            draggable={false}
+                                                        />
+                                                    )}
+                                                </button>
                                             </div>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    void handleDownload(version)
-                                                }
-                                                disabled={
-                                                    downloadingId !== null
-                                                }
-                                                aria-label={`Unduh versi ${version.version_number}`}
-                                                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-navy-700 transition-colors hover:bg-navy-050 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-600 disabled:cursor-not-allowed disabled:opacity-60"
-                                            >
-                                                {isDownloading ? (
-                                                    <Loader2
-                                                        className="size-[18px] animate-spin"
-                                                        aria-hidden="true"
-                                                    />
-                                                ) : (
-                                                    <img
-                                                        src={downloadIcon}
-                                                        alt=""
-                                                        className="size-[18px]"
-                                                        draggable={false}
-                                                    />
-                                                )}
-                                            </button>
+                                            {version.annotated ? (
+                                                <div className="flex items-center justify-between gap-2 border-t border-[#DCE3EC] pt-2">
+                                                    <span className="text-xs leading-4 font-medium text-[#146C43]">
+                                                        Tersedia PDF beranotasi
+                                                        dari dosen
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        disabled={
+                                                            downloadingId !==
+                                                            null
+                                                        }
+                                                        onClick={() =>
+                                                            void handleDownload(
+                                                                version,
+                                                                'annotated',
+                                                            )
+                                                        }
+                                                        className="inline-flex items-center gap-1 rounded-full bg-navy-050 px-3 py-1 text-xs leading-4 font-semibold text-navy-800 hover:bg-navy-100 disabled:opacity-50"
+                                                    >
+                                                        {isDownloadingAnnotated ? (
+                                                            <Loader2
+                                                                className="size-3 animate-spin"
+                                                                aria-hidden="true"
+                                                            />
+                                                        ) : null}
+                                                        Unduh anotasi PDF
+                                                    </button>
+                                                </div>
+                                            ) : null}
                                         </li>
                                     );
                                 })}
@@ -394,7 +441,7 @@ export default function StudentDocumentDetail({ documentId }: Props) {
                         disabled={!latest || downloadingId !== null}
                         className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-border-strong bg-white px-4 py-3.5 text-center text-[15px] leading-5 font-semibold text-navy-800 transition-colors hover:bg-navy-050 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-600 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        {downloadingId === latest?.id ? (
+                        {downloadingId === `${latest?.id}:original` ? (
                             <>
                                 <Loader2
                                     className="size-[18px] animate-spin"

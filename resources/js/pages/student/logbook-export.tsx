@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { FileText } from 'lucide-react';
+import { FileText, Loader2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -9,23 +9,24 @@ import {
 } from '@/domains/student/components/student-subpage-shell';
 import { StudentConfirmationView } from '@/domains/student/components/student-ui-primitives';
 import { useStudentLogbook } from '@/domains/student/hooks/use-student-portal';
-import {
-    formatLogbookDate,
-    getNoteStatusLabel,
-} from '@/domains/student/utils/student-session-view';
+import { exportStudentLogbookPdf } from '@/domains/student/services/student-portal-service';
 import { logbook as logbookRoute } from '@/routes/student';
 import { saveBlobAsFile } from '@/shared/utils/download-blob';
+import {
+    getUserFriendlyMessage,
+    handleApiError,
+} from '@/shared/utils/error-handler';
 
 export default function StudentLogbookExport() {
     const { props } = usePage<any>();
     const userName = props.auth?.user?.name ?? props.userName ?? 'Mahasiswa';
-    const identityNumber = props.auth?.user?.identity_number ?? '—';
     const teamSlug = props.teamSlug ?? props.current_team?.slug ?? '';
 
     const { data: entries = [], isLoading } = useStudentLogbook();
+    const [isDownloading, setIsDownloading] = useState(false);
     const [exported, setExported] = useState(false);
 
-    const safeFileName = `Logbook_Bimbingan_${userName.replace(/[^a-zA-Z0-9]+/g, '') || 'Mahasiswa'}.html`;
+    const safeFileName = `Logbook_Bimbingan_${userName.replace(/[^a-zA-Z0-9]+/g, '') || 'Mahasiswa'}.pdf`;
 
     const summary = useMemo(() => {
         const verified = entries.filter(
@@ -40,53 +41,21 @@ export default function StudentLogbookExport() {
 
     const logbookHref = logbookRoute({ current_team: teamSlug }).url;
 
-    const handleDownload = () => {
-        const rowsHtml = entries
-            .map(
-                (entry, idx) => `
-                <tr>
-                    <td>${idx + 1}</td>
-                    <td>${formatLogbookDate(entry.scheduled_at)}</td>
-                    <td>${entry.topic}</td>
-                    <td>${entry.note?.discussion_summary ?? '-'}</td>
-                    <td>${entry.note?.next_action_plan ?? '-'}</td>
-                    <td>${getNoteStatusLabel(entry.note?.verification_status ?? 'draft')}</td>
-                </tr>`,
-            )
-            .join('');
-
-        const docHtml = `<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8" />
-<title>Logbook Bimbingan - ${userName}</title>
-<style>
-  body { font-family: Arial, sans-serif; color: #101B2D; margin: 24px; }
-  h1 { color: #0B1F3A; margin-bottom: 4px; }
-  p.meta { color: #46566B; margin-top: 0; }
-  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
-  th, td { border: 1px solid #DCE3EC; padding: 8px; text-align: left; vertical-align: top; }
-  th { background: #F1F5FB; color: #0B1F3A; }
-</style>
-</head>
-<body>
-  <h1>Logbook Bimbingan Mahasiswa</h1>
-  <p class="meta">Nama: ${userName} · NIM: ${identityNumber} · Total sesi: ${summary.total} (${summary.verified} terverifikasi)</p>
-  <table>
-    <thead>
-      <tr>
-        <th>No</th><th>Tanggal</th><th>Topik</th><th>Ringkasan Diskusi</th><th>Tindak Lanjut</th><th>Status</th>
-      </tr>
-    </thead>
-    <tbody>${rowsHtml || '<tr><td colspan="6">Belum ada catatan sesi bimbingan.</td></tr>'}</tbody>
-  </table>
-</body>
-</html>`;
-
-        const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
-        saveBlobAsFile(blob, safeFileName);
-        setExported(true);
-        toast.success('Berkas logbook berhasil diunduh');
+    const handleDownload = async () => {
+        if (isDownloading) {
+            return;
+        }
+        setIsDownloading(true);
+        try {
+            const blob = await exportStudentLogbookPdf();
+            saveBlobAsFile(blob, safeFileName);
+            setExported(true);
+            toast.success('Berkas logbook PDF berhasil diunduh');
+        } catch (error) {
+            toast.error(getUserFriendlyMessage(handleApiError(error)));
+        } finally {
+            setIsDownloading(false);
+        }
     };
 
     const todayDate = new Intl.DateTimeFormat('id-ID', {
@@ -118,7 +87,7 @@ export default function StudentLogbookExport() {
                                     />
                                 ),
                                 label: 'Rincian berkas',
-                                value: `${summary.total} sesi bimbingan · ${summary.verified} terverifikasi · dibuat ${todayDate}.`,
+                                value: `PDF dengan QR verifikasi · ${summary.total} sesi bimbingan · ${summary.verified} terverifikasi · dibuat ${todayDate}.`,
                             },
                         ]}
                         primaryAction={{
@@ -143,8 +112,9 @@ export default function StudentLogbookExport() {
 
                 <main className="flex flex-1 flex-col gap-4 px-4 pt-2 pb-8">
                     <p className="text-sm leading-5 text-[#46566B]">
-                        Berkas memuat seluruh catatan sesi bimbingan yang sudah
-                        tersimpan dan siap dicetak sebagai PDF.
+                        Berkas PDF memuat seluruh catatan sesi yang sudah
+                        tersimpan lengkap dengan kop institusi dan QR verifikasi
+                        keaslian.
                     </p>
 
                     {isLoading ? (
@@ -157,12 +127,11 @@ export default function StudentLogbookExport() {
                                 </span>
                                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                                     <h2 className="truncate text-sm leading-5 font-semibold text-[#101B2D]">
-                                        Logbook_Bimbingan_
-                                        {userName.replace(/[^a-zA-Z0-9]+/g, '')}
-                                        .pdf
+                                        {safeFileName}
                                     </h2>
                                     <p className="text-xs leading-4 text-[#5A6A80]">
-                                        Siap cetak PDF · {summary.total} sesi
+                                        PDF · QR verifikasi · {summary.total}{' '}
+                                        sesi
                                     </p>
                                 </div>
                             </div>
@@ -180,17 +149,22 @@ export default function StudentLogbookExport() {
                         </h3>
                         <p className="text-sm leading-5 text-[#46566B]">
                             Periksa kembali catatan berstatus perlu perbaikan.
-                            Berkas tetap dapat diunduh untuk arsip pribadi.
+                            Berkas tetap dapat diunduh untuk arsip pribadi atau
+                            syarat administrasi sidang.
                         </p>
                     </section>
 
                     <div className="flex flex-col gap-3 pt-1">
                         <button
                             type="button"
-                            onClick={handleDownload}
-                            className="flex h-12 w-full items-center justify-center rounded-full bg-navy-800 px-5 text-[15px] leading-5 font-semibold text-white transition-colors hover:bg-navy-700"
+                            disabled={isDownloading}
+                            onClick={() => void handleDownload()}
+                            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-navy-800 px-5 text-[15px] leading-5 font-semibold text-white transition-colors hover:bg-navy-700 disabled:opacity-60"
                         >
-                            Unduh Logbook
+                            {isDownloading ? (
+                                <Loader2 className="size-4 animate-spin" />
+                            ) : null}
+                            Unduh PDF
                         </button>
                         <Link
                             href={logbookHref}

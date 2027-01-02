@@ -49,6 +49,11 @@ final class NotesController extends Controller
         return ApiResponse::success('Logbook retrieved.', GuidanceLogbookResource::collection($sessions));
     }
 
+    public function studentLogbookExport(Request $request, LogbookExportService $export): Response
+    {
+        return $export->studentPdf($this->user($request));
+    }
+
     public function lecturerVerify(VerifyGuidanceNoteRequest $request, string $noteId, NoteVerificationService $notes): JsonResponse
     {
         $lecturer = $this->user($request);
