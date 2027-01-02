@@ -36,6 +36,13 @@ Route::prefix('{current_team}')
             ->whereUuid('sessionId')
             ->name('student.session');
         Route::get('student/logbook', [StudentPortalController::class, 'logbook'])->name('student.logbook');
+        Route::get('student/documents', [StudentPortalController::class, 'documents'])->name('student.documents');
+        Route::get('student/documents/upload', [StudentPortalController::class, 'documentUpload'])
+            ->name('student.documents.upload');
+        Route::get('student/documents/{documentId}', [StudentPortalController::class, 'document'])
+            ->whereUuid('documentId')
+            ->name('student.documents.show');
+        Route::get('student/profile', [StudentPortalController::class, 'profile'])->name('student.profile');
     });
 
 Route::middleware(['auth'])->group(function () {

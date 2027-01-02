@@ -132,25 +132,26 @@ describe('StudentDashboard', () => {
         await screen.findByText('Revisi BAB I');
 
         const main = screen.getByRole('main');
-        for (const name of [
-            'Lihat detail',
-            'Lihat logbook',
-            'Lihat semua',
-            /^Dokumen/,
-        ]) {
+        for (const name of ['Lihat detail', 'Lihat logbook', 'Lihat semua']) {
             expect(within(main).getByRole('button', { name })).toBeDisabled();
         }
         expect(
             within(main).queryByRole('button', { name: /Dosen pembimbing/ }),
         ).toBeNull();
 
-        // Jadwal dan Logbook sekarang adalah links, bukan buttons
+        // Jadwal, Logbook, dan Dokumen sekarang adalah links, bukan buttons
         expect(
             within(main).getByRole('link', { name: /^Jadwal/ }),
         ).toHaveAttribute('href', expect.stringContaining('/student/schedule'));
         expect(
             within(main).getByRole('link', { name: /^Logbook/ }),
         ).toHaveAttribute('href', expect.stringContaining('/student/logbook'));
+        expect(
+            within(main).getByRole('link', { name: /^Dokumen/ }),
+        ).toHaveAttribute(
+            'href',
+            expect.stringContaining('/student/documents'),
+        );
 
         const nav = screen.getByRole('navigation', {
             name: 'Navigasi utama',
@@ -166,10 +167,16 @@ describe('StudentDashboard', () => {
         expect(
             within(nav).getByRole('link', { name: 'Logbook' }),
         ).toHaveAttribute('href', expect.stringContaining('/student/logbook'));
-        // Dokumen dan Profil masih disabled buttons
-        for (const name of ['Dokumen', 'Profil']) {
-            expect(within(nav).getByRole('button', { name })).toBeDisabled();
-        }
+        // Dokumen dan Profil di nav sekarang adalah links
+        expect(
+            within(nav).getByRole('link', { name: 'Dokumen' }),
+        ).toHaveAttribute(
+            'href',
+            expect.stringContaining('/student/documents'),
+        );
+        expect(
+            within(nav).getByRole('link', { name: 'Profil' }),
+        ).toHaveAttribute('href', expect.stringContaining('/student/profile'));
     });
 
     it('shows the no-supervisor state instead of dashboard cards', async () => {

@@ -1,19 +1,26 @@
 import { API_ENDPOINTS } from '@/shared/constants/api';
 import type { LogbookResponse } from '@/shared/types/api';
+import { buildApiUrl } from '@/shared/utils/api-url';
 import { httpClient } from '@/shared/utils/http-client';
 import { createIdempotencyKey } from '@/shared/utils/idempotency';
 import type {
     CreateSessionPayload,
     SaveNotePayload,
     StudentAvailability,
+    StudentDocument,
     StudentGuidanceNote,
     StudentLogbookEntry,
     StudentSession,
     StudentSupervision,
+    UploadStudentDocumentPayload,
 } from '../types';
 
 // Re-export types for convenience
-export type { CreateSessionPayload, SaveNotePayload };
+export type {
+    CreateSessionPayload,
+    SaveNotePayload,
+    UploadStudentDocumentPayload,
+};
 
 export const fetchStudentSupervisions = async (): Promise<
     StudentSupervision[]
@@ -104,3 +111,48 @@ export const fetchStudentLogbook = async (): Promise<StudentLogbookEntry[]> => {
     );
     return response.data;
 };
+
+export const fetchStudentDocuments = async (): Promise<StudentDocument[]> => {
+    const response = await httpClient.get<{ data: StudentDocument[] }>(
+        API_ENDPOINTS.STUDENT.DOCUMENTS,
+    );
+    return response.data;
+};
+
+export const fetchStudentDocument = async (
+    documentId: string,
+): Promise<StudentDocument> => {
+    const response = await httpClient.get<{ data: StudentDocument }>(
+        buildApiUrl(API_ENDPOINTS.DOCUMENTS.DETAIL, { documentId }),
+    );
+    return response.data;
+};
+
+export const uploadStudentDocument = async (
+    payload: UploadStudentDocumentPayload,
+): Promise<StudentDocument> => {
+    const formData = new FormData();
+    formData.append('supervision_id', payload.supervision_id);
+    formData.append('stage', payload.stage);
+    formData.append('title', payload.title.trim());
+    formData.append('file', payload.file);
+
+    const note = payload.uploader_note?.trim();
+    if (note) {
+        formData.append('uploader_note', note);
+    }
+
+    const response = await httpClient.post<{ data: StudentDocument }, FormData>(
+        API_ENDPOINTS.STUDENT.DOCUMENTS,
+        formData,
+    );
+    return response.data;
+};
+
+export const fetchDocumentVersionBlob = async (
+    versionId: string,
+): Promise<Blob> =>
+    httpClient.get<Blob>(
+        buildApiUrl(API_ENDPOINTS.DOCUMENTS.VERSION_DOWNLOAD, { versionId }),
+        { responseType: 'blob' },
+    );

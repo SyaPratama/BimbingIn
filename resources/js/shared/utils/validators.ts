@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+    ANNOTATED_PDF_UPLOAD_CONFIG,
     AVAILABILITY_LIMITS,
     FILE_UPLOAD_CONFIG,
     NOTE_LIMITS,
@@ -331,16 +332,47 @@ export type NoteBatchVerificationFormData = z.infer<
     typeof NoteBatchVerificationSchema
 >;
 
+const DOCUMENT_MIME_BY_EXTENSION: Record<string, readonly string[]> = {
+    pdf: ['application/pdf'],
+    docx: [
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/zip',
+    ],
+};
+
 const uploadFileSchema = z
     .instanceof(File, { message: 'File wajib dipilih' })
     .refine(
         (file) => file.size <= FILE_UPLOAD_CONFIG.MAX_FILE_SIZE,
         `Ukuran file maksimal ${FILE_UPLOAD_CONFIG.MAX_FILE_SIZE_MB}MB`,
     )
+    .refine((file) => {
+        const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+
+        if (
+            !(
+                FILE_UPLOAD_CONFIG.ALLOWED_EXTENSIONS as readonly string[]
+            ).includes(extension)
+        ) {
+            return false;
+        }
+
+        return (
+            file.type === '' ||
+            (DOCUMENT_MIME_BY_EXTENSION[extension] ?? []).includes(file.type)
+        );
+    }, 'Tipe file harus PDF atau DOCX');
+
+const annotatedPdfSchema = z
+    .instanceof(File, { message: 'File wajib dipilih' })
+    .refine(
+        (file) => file.size <= ANNOTATED_PDF_UPLOAD_CONFIG.MAX_FILE_SIZE,
+        `Ukuran file maksimal ${ANNOTATED_PDF_UPLOAD_CONFIG.MAX_FILE_SIZE_MB}MB`,
+    )
     .refine(
         (file) =>
             (
-                FILE_UPLOAD_CONFIG.ALLOWED_MIME_TYPES as readonly string[]
+                ANNOTATED_PDF_UPLOAD_CONFIG.ALLOWED_MIME_TYPES as readonly string[]
             ).includes(file.type),
         'Tipe file harus PDF',
     );
@@ -361,7 +393,7 @@ export const DocumentReviewSchema = z
     .object({
         decision: z.enum(DOCUMENT_REVIEW_DECISIONS),
         reviewer_note: z.string().max(5000).nullable().optional(),
-        annotated_file: uploadFileSchema.nullable().optional(),
+        annotated_file: annotatedPdfSchema.nullable().optional(),
     })
     .strict()
     .superRefine((value, context) => {

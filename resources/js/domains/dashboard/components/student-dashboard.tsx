@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import {
+    documents as documentsRoute,
     schedule as scheduleRoute,
     logbook as logbookRoute,
 } from '@/routes/student';
@@ -233,7 +234,7 @@ const QuickAccess = ({
             icon={menuDocumentIcon}
             title="Dokumen"
             meta={quickAccess.documents}
-            disabled
+            href={documentsRoute({ current_team: teamSlug }).url}
         />
     </section>
 );
