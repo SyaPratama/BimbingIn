@@ -1,0 +1,23 @@
+$kind: http-request
+description: Membuat sesi cookie Sanctum setelah klien menyelesaikan alur CSRF Sanctum.
+url: "{{baseUrl}}/auth/spa/login"
+method: POST
+headers:
+  - key: X-XSRF-TOKEN
+    value: string
+    disabled: false
+    description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+  - key: Content-Type
+    value: application/json
+  - key: Accept
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "identity_number": "string",
+      "password": "string",
+      "remember": false
+    }
+examples: ./.resources/Masuk SPA Desktop.resources/examples
+order: 2000

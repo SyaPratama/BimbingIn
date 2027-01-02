@@ -1,0 +1,60 @@
+$kind: http-example
+name: Profil dan batas bimbingan dosen diperbarui.
+request:
+  url: "{{baseUrl}}/lecturer/profile"
+  method: PATCH
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: X-XSRF-TOKEN
+      value: string
+      disabled: false
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    - key: Accept
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "expertise": "string",
+        "supervision_quota": 3739,
+        "minimum_sessions": 89
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "id": "ed71f460-ec08-99d6-83e8-e1e387b50d66",
+          "name": "string",
+          "department": "string",
+          "expertise": "string",
+          "supervision_quota": 5000,
+          "minimum_sessions": 9134
+        },
+        "meta": {
+          "timestamp": "1996-02-04T18:11:23.252Z",
+          "badges": {
+            "unread_notifications": 44,
+            "pending_schedules": 5581,
+            "unverified_notes": 9202,
+            "pending_documents": 4111
+          },
+          "pagination": {
+            "current_page": 6210,
+            "per_page": 9338,
+            "total": 9083,
+            "last_page": 1973
+          },
+          "idempotency_replayed": false
+        }
+      }
+order: 1000

@@ -1,0 +1,77 @@
+$kind: http-example
+name: Pengajuan diputuskan; penerimaan membuat supervision aktif.
+request:
+  url: "{{baseUrl}}/lecturer/supervision-applications/:applicationId/decision"
+  method: PATCH
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: X-XSRF-TOKEN
+      value: string
+      disabled: false
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: applicationId
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: "(Required) "
+  body:
+    type: json
+    content: |-
+      {
+        "decision": "rejected",
+        "decision_reason": "string"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "id": "190dd934-9c8d-0980-92fe-f5c4b2a2a651",
+          "guidance_type": "mbkm",
+          "role_type": "pa",
+          "thesis_title": "string",
+          "reason": "string",
+          "status": "accepted",
+          "decision_reason": "string",
+          "submitted_at": "1975-06-02T02:53:16.921Z",
+          "decided_at": "2010-08-22T07:27:24.971Z",
+          "ended_at": "1978-05-11T13:43:54.323Z",
+          "supervision_id": "a7cd048e-f5ea-9972-e96f-32b7057b840e",
+          "student": {
+            "id": "4af86079-0da7-a8d9-83d5-495f0ade783b",
+            "name": "string"
+          },
+          "lecturer": {
+            "id": "b6bf07d0-7aab-0279-10e8-57134bddaeb7",
+            "name": "string"
+          }
+        },
+        "meta": {
+          "timestamp": "2026-07-10T18:34:48.479Z",
+          "badges": {
+            "unread_notifications": 1470,
+            "pending_schedules": 6822,
+            "unverified_notes": 27,
+            "pending_documents": 7614
+          },
+          "pagination": {
+            "current_page": 6496,
+            "per_page": 4837,
+            "total": 3296,
+            "last_page": 2475
+          },
+          "idempotency_replayed": true
+        }
+      }
+order: 1000

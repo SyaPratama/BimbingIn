@@ -1,0 +1,17 @@
+$kind: http-request
+description: Dapat dibaca mahasiswa pemilik atau dosen pembimbing yang relevan.
+url: "{{baseUrl}}/documents/:documentId"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: documentId
+    value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+    disabled: false
+    description: (Required) UUID publik dokumen bimbingan.
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Detail dokumen lintas role yang berwenang.resources/examples
+order: 1000

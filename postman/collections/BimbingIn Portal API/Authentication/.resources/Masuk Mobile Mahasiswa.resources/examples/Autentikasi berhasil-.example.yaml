@@ -1,0 +1,62 @@
+$kind: http-example
+name: Autentikasi berhasil.
+request:
+  url: "{{baseUrl}}/auth/mobile/login"
+  method: POST
+  headers:
+    Accept: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "identity_number": "2201020045",
+        "password": "string",
+        "device_name": "Samsung Galaxy S24",
+        "fcm_token": "string"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "user": {
+            "department": "string",
+            "email": "MNUjNwH@uBZTJJNkwvQzVadvfuAPRLzmreUSk.vpb",
+            "id": "fc87538c-8e43-7a50-1b3d-1942e022a22e",
+            "identity_number": "string",
+            "is_active": false,
+            "name": "string",
+            "role": "admin",
+            "avatar_url": "http://sVjLOQ.fufog8P-,sVJ1rw,5cKSlWL9LHSdEORVvTJkP8ClScPpc8-8J0hei7Z",
+            "password_changed_at": "1995-08-07T23:34:56.174Z"
+          },
+          "auth_mode": "spa_cookie",
+          "access_token": "string",
+          "token_type": "Bearer",
+          "expires_at": "1963-04-03T21:22:09.386Z"
+        },
+        "meta": {
+          "timestamp": "2005-08-03T17:30:23.070Z",
+          "badges": {
+            "unread_notifications": 707,
+            "pending_schedules": 7022,
+            "unverified_notes": 5660,
+            "pending_documents": 6876
+          },
+          "pagination": {
+            "current_page": 6762,
+            "per_page": 361,
+            "total": 7871,
+            "last_page": 7145
+          },
+          "idempotency_replayed": true
+        }
+      }
+order: 1000

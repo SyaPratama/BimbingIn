@@ -1,0 +1,12 @@
+$kind: http-request
+description: Mengembalikan empty state NO_SUPERVISOR_ASSIGNED bila tidak ada supervision aktif.
+url: "{{baseUrl}}/student/dashboard"
+method: GET
+headers:
+  Accept: application/json
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Dashboard mahasiswa.resources/examples
+order: 1000

@@ -1,0 +1,52 @@
+$kind: http-example
+name: URL download privat sementara.
+request:
+  url: "{{baseUrl}}/documents/versions/:versionId/download"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: versionId
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: (Required) UUID publik versi dokumen.
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "url": "http://MDPSVVXqoICtqRrssffHzjkX.sey1vbPQ-adB6lr7A.ad6,fYsb5QyP5RpgId9i7UyxeRroK--LOXRmrN",
+          "expires_in_minutes": 8792
+        },
+        "meta": {
+          "timestamp": "2004-03-21T06:39:56.724Z",
+          "badges": {
+            "unread_notifications": 6200,
+            "pending_schedules": 5618,
+            "unverified_notes": 6389,
+            "pending_documents": 3142
+          },
+          "pagination": {
+            "current_page": 7327,
+            "per_page": 2107,
+            "total": 9253,
+            "last_page": 1293
+          },
+          "idempotency_replayed": false
+        }
+      }
+order: 1000

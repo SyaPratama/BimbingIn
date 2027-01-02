@@ -1,0 +1,40 @@
+$kind: http-example
+name: Input tidak lolos validasi atau magic-byte file.
+request:
+  url: "{{baseUrl}}/auth/mobile/login"
+  method: POST
+  headers:
+    Accept: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "identity_number": "2201020045",
+        "password": "string",
+        "device_name": "Samsung Galaxy S24",
+        "fcm_token": "string"
+      }
+response:
+  statusCode: 422
+  statusText: Unprocessable Entity (WebDAV) (RFC 4918)
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": false,
+        "message": "Data yang dikirim tidak valid.",
+        "data": {
+          "error_code": "VALIDATION_FAILED",
+          "errors": {
+            "file": [
+              "Berkas harus PDF atau DOCX valid dan berukuran paling banyak 25 MiB."
+            ]
+          }
+        },
+        "meta": {
+          "timestamp": "2026-12-17T09:00:00+07:00"
+        }
+      }
+order: 2000

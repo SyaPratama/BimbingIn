@@ -104,7 +104,7 @@ class DashboardApiTest extends TestCase
             'session_id' => GuidanceSession::factory()->approved()->create([
                 'supervision_id' => $supervision->getKey(),
                 'created_by' => $student->getKey(),
-                'scheduled_at' => Carbon::now()->subDays(20),
+                'scheduled_at' => Carbon::now()->subDays(31),
             ])->getKey(),
             'supervision_id' => $supervision->getKey(),
         ]);

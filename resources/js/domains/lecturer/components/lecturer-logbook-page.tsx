@@ -152,34 +152,31 @@ export const LecturerLogbookPage = ({
     const studentsBySupervision = new Map(
         data.students.map((item) => [item.supervision_id, item.student]),
     );
-    const entries = data.logbook
-        .filter(hasNote)
-        .sort((left, right) => {
-            const statusDifference =
-                STATUS_COPY[left.note.verification_status].order -
-                STATUS_COPY[right.note.verification_status].order;
+    const entries = data.logbook.filter(hasNote).sort((left, right) => {
+        const statusDifference =
+            STATUS_COPY[left.note.verification_status].order -
+            STATUS_COPY[right.note.verification_status].order;
 
-            if (statusDifference !== 0) {
-                return statusDifference;
-            }
+        if (statusDifference !== 0) {
+            return statusDifference;
+        }
 
-            const leftDate = Date.parse(
-                left.note.submitted_at ?? left.scheduled_at,
-            );
-            const rightDate = Date.parse(
-                right.note.submitted_at ?? right.scheduled_at,
-            );
+        const leftDate = Date.parse(
+            left.note.submitted_at ?? left.scheduled_at,
+        );
+        const rightDate = Date.parse(
+            right.note.submitted_at ?? right.scheduled_at,
+        );
 
-            return rightDate - leftDate;
-        });
+        return rightDate - leftDate;
+    });
     const pendingCount = entries.filter(
         (entry) => entry.note.verification_status === 'submitted',
     ).length;
     const normalizedSearch = search.trim().toLocaleLowerCase('id-ID');
     const filteredEntries = entries.filter((entry) => {
         const statusMatches =
-            filter === 'semua' ||
-            entry.note.verification_status === filter;
+            filter === 'semua' || entry.note.verification_status === filter;
         const student =
             studentsBySupervision.get(entry.supervision_id)?.name ?? '';
         const searchMatches =
@@ -282,10 +279,9 @@ export const LecturerLogbookPage = ({
                             </thead>
                             <tbody>
                                 {visibleEntries.map((entry) => {
-                                    const student =
-                                        studentsBySupervision.get(
-                                            entry.supervision_id,
-                                        );
+                                    const student = studentsBySupervision.get(
+                                        entry.supervision_id,
+                                    );
                                     const studentName =
                                         student?.name ?? 'Mahasiswa';
                                     const status =
@@ -316,7 +312,7 @@ export const LecturerLogbookPage = ({
                                                     </span>
                                                 </div>
                                             </td>
-                                            <td className="whitespace-nowrap px-5 py-3.5 text-[#46566B]">
+                                            <td className="px-5 py-3.5 whitespace-nowrap text-[#46566B]">
                                                 {formatShortDate(
                                                     entry.scheduled_at,
                                                 )}
@@ -326,14 +322,14 @@ export const LecturerLogbookPage = ({
                                                     {entry.topic}
                                                 </span>
                                             </td>
-                                            <td className="whitespace-nowrap px-5 py-3.5 text-[#46566B]">
+                                            <td className="px-5 py-3.5 whitespace-nowrap text-[#46566B]">
                                                 {formatShortDate(
                                                     entry.note.submitted_at,
                                                 )}
                                             </td>
                                             <td className="px-5 py-3.5">
                                                 <span
-                                                    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs leading-4 font-semibold ${status.tone}`}
+                                                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-4 font-semibold whitespace-nowrap ${status.tone}`}
                                                 >
                                                     <span
                                                         aria-hidden="true"
@@ -348,9 +344,11 @@ export const LecturerLogbookPage = ({
                                                     aria-label={`${entry.note.verification_status === 'submitted' || entry.note.verification_status === 'revision_needed' ? 'Tinjau' : 'Lihat'} catatan ${studentName}`}
                                                     className="text-xs leading-4 font-semibold text-navy-700 hover:text-navy-900 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
                                                 >
-                                                    {entry.note.verification_status ===
+                                                    {entry.note
+                                                        .verification_status ===
                                                         'submitted' ||
-                                                    entry.note.verification_status ===
+                                                    entry.note
+                                                        .verification_status ===
                                                         'revision_needed'
                                                         ? 'Tinjau'
                                                         : 'Lihat'}
@@ -381,7 +379,9 @@ export const LecturerLogbookPage = ({
                             <button
                                 type="button"
                                 onClick={() =>
-                                    setVisibleCount((count) => count + PAGE_SIZE)
+                                    setVisibleCount(
+                                        (count) => count + PAGE_SIZE,
+                                    )
                                 }
                                 className="shrink-0 font-semibold text-navy-700 hover:text-navy-900 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
                             >

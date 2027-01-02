@@ -1,0 +1,87 @@
+$kind: http-example
+name: Supervision milik dosen yang login.
+request:
+  url: "{{baseUrl}}/lecturer/supervisions"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": [
+          {
+            "id": "75169a5f-d58b-f701-4c12-c7b419827068",
+            "student": {
+              "id": "d729bce9-c982-19a5-7ebb-73e554bfbbce",
+              "name": "string",
+              "role": "dosen",
+              "avatar_url": "https://GkxZALdyuCjiOjNO.phdyxPeL6OLFhCFOifiaHg4n1lw3uLOK-sCcFGUzrjJKJqnIgk8jADmDuPp3eBVS58Q9bEVZlerz9h"
+            },
+            "lecturer": {
+              "id": "71faffff-f45a-7f83-16a6-09bbc93444a0",
+              "name": "string",
+              "role": "mahasiswa",
+              "avatar_url": "https://lokgKwYxxtvxCosXe.yseyPOciFha.Y.8zfEnW2VIVM.bwZPMouuRllrLnYk1xxSUviBmUm3DTvoKFzpg"
+            },
+            "role_type": "pembimbing_1",
+            "guidance_type": "skripsi",
+            "minimum_sessions": 32,
+            "thesis_title": "string",
+            "academic_period": "string",
+            "status": "completed"
+          },
+          {
+            "id": "8fe9076a-e6ef-f9eb-d372-36aa7ae3cea5",
+            "student": {
+              "id": "75f20199-614f-81b8-9c02-e131205e0fb6",
+              "name": "string",
+              "role": "mahasiswa",
+              "avatar_url": "https://LxRkzaOOlDoTZvIxgbYt.bnuB8NzZGw2VtC5Age"
+            },
+            "lecturer": {
+              "id": "fea54892-83f9-ea66-024f-1ab9fb6ed1f6",
+              "name": "string",
+              "role": "admin",
+              "avatar_url": "https://jwUSMnDpBlVSKDVDPHXjSdiKgJY.pcixKnDe3cU6G-Ahv4NrypqEzrMpeNbE2vZtu"
+            },
+            "role_type": "pa",
+            "guidance_type": "akademik",
+            "minimum_sessions": 69,
+            "thesis_title": "string",
+            "academic_period": "string",
+            "status": "completed"
+          }
+        ],
+        "meta": {
+          "timestamp": "1953-02-09T08:15:03.491Z",
+          "badges": {
+            "unread_notifications": 5769,
+            "pending_schedules": 9056,
+            "unverified_notes": 8069,
+            "pending_documents": 1883
+          },
+          "pagination": {
+            "current_page": 2911,
+            "per_page": 3930,
+            "total": 22,
+            "last_page": 8039
+          },
+          "idempotency_replayed": true
+        }
+      }
+order: 1000

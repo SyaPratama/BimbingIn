@@ -1,0 +1,34 @@
+$kind: http-example
+name: Kredensial tidak ada, tidak valid, atau token sudah dicabut.
+request:
+  url: "{{baseUrl}}/lecturer/supervision-applications"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 401
+  statusText: Unauthorized
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": false,
+        "message": "Autentikasi diperlukan.",
+        "data": {
+          "error_code": "UNAUTHENTICATED",
+          "errors": {}
+        },
+        "meta": {
+          "timestamp": "2026-12-17T09:00:00+07:00"
+        }
+      }
+order: 2000

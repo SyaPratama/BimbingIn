@@ -26,7 +26,7 @@ class StoreGuidanceDocumentRequest extends FormRequest
             'stage' => ['required', Rule::enum(DocumentStage::class)],
             'title' => ['required', 'string', 'max:255'],
             'uploader_note' => ['nullable', 'string', 'max:5000'],
-            'file' => ['required', 'file', 'max:15360'],
+            'file' => ['required', 'file', 'mimes:pdf,docx', 'max:25600'],
         ];
     }
 

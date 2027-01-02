@@ -1,0 +1,69 @@
+$kind: http-example
+name: Direktori dosen dengan kuota bimbingan tersisa.
+request:
+  url: "{{baseUrl}}/student/lecturers?search=string"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  queryParams:
+    search: string
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "lecturers": [
+            {
+              "id": "99e77b8b-a4c5-73af-700d-7090fb7820bc",
+              "name": "string",
+              "department": "string",
+              "expertise": "string",
+              "supervision_quota": 5982,
+              "active_students": 1498,
+              "remaining_quota": 9375,
+              "can_accept_application": false
+            },
+            {
+              "id": "36a0929a-f0be-cb5c-0ccd-e970d6b46ff2",
+              "name": "string",
+              "department": "string",
+              "expertise": "string",
+              "supervision_quota": 700,
+              "active_students": 9452,
+              "remaining_quota": 6736,
+              "can_accept_application": true
+            }
+          ]
+        },
+        "meta": {
+          "timestamp": "1975-06-29T06:00:56.567Z",
+          "badges": {
+            "unread_notifications": 8949,
+            "pending_schedules": 7278,
+            "unverified_notes": 6787,
+            "pending_documents": 2844
+          },
+          "pagination": {
+            "current_page": 8261,
+            "per_page": 4047,
+            "total": 1251,
+            "last_page": 3159
+          },
+          "idempotency_replayed": true
+        }
+      }
+order: 1000

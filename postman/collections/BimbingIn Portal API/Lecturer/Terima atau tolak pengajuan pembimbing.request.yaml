@@ -1,0 +1,31 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/lecturer/supervision-applications/:applicationId/decision"
+method: PATCH
+headers:
+  - key: X-XSRF-TOKEN
+    value: string
+    disabled: false
+    description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+  - key: Content-Type
+    value: application/json
+  - key: Accept
+    value: application/json
+pathVariables:
+  - key: applicationId
+    value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+    disabled: false
+    description: "(Required) "
+body:
+  type: json
+  content: |-
+    {
+      "decision": "rejected",
+      "decision_reason": "string"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Terima atau tolak pengajuan pembimbing.resources/examples
+order: 3000

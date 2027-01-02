@@ -1,0 +1,18 @@
+$kind: http-request
+description: Menerbitkan token Sanctum yang terikat pada device_name.
+url: "{{baseUrl}}/auth/mobile/login"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "identity_number": "2201020045",
+      "password": "string",
+      "device_name": "Samsung Galaxy S24",
+      "fcm_token": "string"
+    }
+examples: ./.resources/Masuk Mobile Mahasiswa.resources/examples
+order: 1000

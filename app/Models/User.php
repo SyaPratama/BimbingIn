@@ -28,6 +28,11 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $public_uuid
  * @property PortalRole|null $portal_role
  * @property string|null $department
+ * @property string|null $expertise
+ * @property int $supervision_quota
+ * @property int $minimum_sessions
+ * @property-read int|null $active_student_count
+ * @property-read int|null $remaining_supervision_quota
  * @property string|null $avatar_path
  * @property bool $is_active
  * @property Carbon|null $email_verified_at
@@ -45,7 +50,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property-read Collection<int, Membership> $teamMemberships
  * @property-read Collection<int, Team> $teams
  */
-#[Fillable(['name', 'email', 'password', 'current_team_id', 'identity_number', 'portal_role', 'department', 'avatar_path', 'is_active', 'password_changed_at'])]
+#[Fillable(['name', 'email', 'password', 'current_team_id', 'identity_number', 'portal_role', 'department', 'avatar_path', 'is_active', 'password_changed_at', 'expertise', 'supervision_quota', 'minimum_sessions'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -88,6 +93,18 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(Supervision::class, 'lecturer_id');
     }
 
+    /** @return HasMany<SupervisionApplication, $this> */
+    public function supervisionApplicationsAsStudent(): HasMany
+    {
+        return $this->hasMany(SupervisionApplication::class, 'student_id');
+    }
+
+    /** @return HasMany<SupervisionApplication, $this> */
+    public function supervisionApplicationsAsLecturer(): HasMany
+    {
+        return $this->hasMany(SupervisionApplication::class, 'lecturer_id');
+    }
+
     /** @return HasMany<UserDevice, $this> */
     public function devices(): HasMany
     {
@@ -107,6 +124,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'portal_role' => PortalRole::class,
             'is_active' => 'boolean',
             'password_changed_at' => 'datetime',
+            'supervision_quota' => 'integer',
+            'minimum_sessions' => 'integer',
             /* @chisel-2fa */
             'two_factor_confirmed_at' => 'datetime',
             /* @end-chisel-2fa */

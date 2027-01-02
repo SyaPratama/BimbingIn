@@ -1,0 +1,90 @@
+$kind: http-example
+name: Sesi milik mahasiswa dalam bentuk SessionCard seragam.
+request:
+  url: "{{baseUrl}}/student/sessions?status=rejected&status=pending&supervision_id=1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6&date_from=1999-01-04&date_to=1999-01-04&page=1&per_page=20"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  queryParams:
+    - key: status
+      value: rejected
+    - key: status
+      value: pending
+    - key: supervision_id
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+    - key: date_from
+      value: 1999-01-04
+    - key: date_to
+      value: 1999-01-04
+    - key: page
+      value: "1"
+    - key: per_page
+      value: "20"
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": [
+          {
+            "id": "ab4d6dd5-92eb-1712-3911-4c51802cbed2",
+            "supervision_id": "cbd4d929-af4c-76a7-538f-cf0f1c452b60",
+            "topic": "string",
+            "scheduled_at": "1976-04-20T14:13:54.132Z",
+            "duration_minutes": 1358,
+            "mode": "online",
+            "location_or_url": "string",
+            "status": "rejected",
+            "status_badge": {
+              "label": "string",
+              "variant": "success"
+            },
+            "status_reason": "string"
+          },
+          {
+            "id": "5ae1189f-d48f-044b-8a8a-e7259431932f",
+            "supervision_id": "77ff8739-f370-3587-71c0-84b3dd4efd9a",
+            "topic": "string",
+            "scheduled_at": "2001-02-16T08:14:02.703Z",
+            "duration_minutes": 5711,
+            "mode": "offline",
+            "location_or_url": "string",
+            "status": "rescheduled",
+            "status_badge": {
+              "label": "string",
+              "variant": "warning"
+            },
+            "status_reason": "string"
+          }
+        ],
+        "meta": {
+          "timestamp": "1965-07-03T19:06:21.120Z",
+          "badges": {
+            "unread_notifications": 8546,
+            "pending_schedules": 9962,
+            "unverified_notes": 186,
+            "pending_documents": 4953
+          },
+          "pagination": {
+            "current_page": 434,
+            "per_page": 2058,
+            "total": 2996,
+            "last_page": 1000
+          },
+          "idempotency_replayed": true
+        }
+      }
+order: 1000

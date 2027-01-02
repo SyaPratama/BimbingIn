@@ -1,0 +1,76 @@
+$kind: http-example
+name: Ambang kelayakan per-supervision diperbarui.
+request:
+  url: "{{baseUrl}}/lecturer/supervisions/:supervisionId/minimum-sessions"
+  method: PATCH
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: X-XSRF-TOKEN
+      value: string
+      disabled: false
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: supervisionId
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: "(Required) "
+  body:
+    type: json
+    content: |-
+      {
+        "minimum_sessions": 74
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "id": "fc1e393f-e937-f917-e7d0-06ea10d3fd7b",
+          "student": {
+            "id": "3040e8b4-4fa0-2ddd-662e-e8aa26334029",
+            "name": "string",
+            "role": "admin",
+            "avatar_url": "https://vHxTXijAlqwUmPUPEBpjomJhJnNMypI.isijQ-cf4Ton-dQIwjPECeZg29tViTyst"
+          },
+          "lecturer": {
+            "id": "14ee86ef-a60c-96c9-4908-4cdddfca34dc",
+            "name": "string",
+            "role": "dosen",
+            "avatar_url": "https://fDnKEhAjlnuJJakEiYiLkqxT.mtlWt0LIRFBH4qMshc6k0TI-sJ9ohO0xbUzy76RDNyyC2sPHEQqTkza6TaXY"
+          },
+          "role_type": "pembimbing_2",
+          "guidance_type": "akademik",
+          "minimum_sessions": 73,
+          "thesis_title": "string",
+          "academic_period": "string",
+          "status": "completed"
+        },
+        "meta": {
+          "timestamp": "1983-11-29T10:08:59.419Z",
+          "badges": {
+            "unread_notifications": 1842,
+            "pending_schedules": 7007,
+            "unverified_notes": 2053,
+            "pending_documents": 9390
+          },
+          "pagination": {
+            "current_page": 8339,
+            "per_page": 8997,
+            "total": 6089,
+            "last_page": 833
+          },
+          "idempotency_replayed": false
+        }
+      }
+order: 1000

@@ -1,0 +1,27 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/lecturer/profile"
+method: PATCH
+headers:
+  - key: X-XSRF-TOKEN
+    value: string
+    disabled: false
+    description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+  - key: Content-Type
+    value: application/json
+  - key: Accept
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "expertise": "string",
+      "supervision_quota": 3739,
+      "minimum_sessions": 89
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Perbarui keahlian, kuota, dan default minimum sesi dosen.resources/examples
+order: 5000

@@ -1,0 +1,22 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/lecturer/availability-exceptions/:exceptionId"
+method: DELETE
+headers:
+  - key: X-XSRF-TOKEN
+    value: string
+    disabled: false
+    description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+  - key: Accept
+    value: application/json
+pathVariables:
+  - key: exceptionId
+    value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+    disabled: false
+    description: "(Required) "
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Hapus tanggal pengecualian.resources/examples
+order: 12000

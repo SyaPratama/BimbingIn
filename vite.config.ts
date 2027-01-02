@@ -64,8 +64,10 @@ export default defineConfig({
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
             '.github/**',
+            '.postman/**',
             'composer.json',
             'openapi_spec.yaml',
+            'postman/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],

@@ -106,9 +106,7 @@ const serveLogbook = (entries = logbookData()) => {
         http.get(`${API_BASE}/api/v1/lecturer/students`, () =>
             respond(studentsData()),
         ),
-        http.get(`${API_BASE}/api/v1/lecturer/logbook`, () =>
-            respond(entries),
-        ),
+        http.get(`${API_BASE}/api/v1/lecturer/logbook`, () => respond(entries)),
     );
 };
 

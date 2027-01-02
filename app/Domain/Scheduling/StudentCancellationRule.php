@@ -8,7 +8,7 @@ use DateTimeInterface;
 
 final readonly class StudentCancellationRule
 {
-    public function __construct(public int $cutoffHours = 2)
+    public function __construct(public int $cutoffHours = 24)
     {
         if ($this->cutoffHours < 0) {
             throw new \InvalidArgumentException('Cancellation cutoff hours cannot be negative.');

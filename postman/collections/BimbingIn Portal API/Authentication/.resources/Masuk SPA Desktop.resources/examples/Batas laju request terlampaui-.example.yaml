@@ -1,0 +1,45 @@
+$kind: http-example
+name: Batas laju request terlampaui.
+request:
+  url: "{{baseUrl}}/auth/spa/login"
+  method: POST
+  headers:
+    - key: X-XSRF-TOKEN
+      value: string
+      disabled: false
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    - key: Accept
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "identity_number": "string",
+        "password": "string",
+        "remember": false
+      }
+response:
+  statusCode: 429
+  statusText: Too Many Requests
+  headers:
+    - key: Retry-After
+      value: "4488"
+      disabled: false
+      description: Jumlah detik sebelum request boleh dicoba kembali.
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": false,
+        "message": "Terlalu banyak request.",
+        "data": {
+          "error_code": "RATE_LIMITED",
+          "errors": {}
+        },
+        "meta": {
+          "timestamp": "2026-12-17T09:00:00+07:00"
+        }
+      }
+order: 3000
