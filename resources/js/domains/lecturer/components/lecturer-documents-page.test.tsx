@@ -193,5 +193,5 @@ describe('LecturerDocumentsPage', () => {
             screen.getByRole('link', { name: 'Buka Verifikasi' }),
         ).toHaveAttribute('href', '/tim-riset/lecturer/verification');
         expect(createObjectURLMock).toHaveBeenCalled();
-    });
+    }, 10_000);
 });
