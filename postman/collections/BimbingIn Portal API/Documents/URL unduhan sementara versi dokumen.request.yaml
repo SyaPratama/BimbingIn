@@ -1,0 +1,17 @@
+$kind: http-request
+description: Otorisasi pemilik/dosen pembimbing lalu mengembalikan URL bertanda tangan 10 menit sebagai JSON.
+url: "{{baseUrl}}/documents/versions/:versionId/url"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: versionId
+    value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+    disabled: false
+    description: (Required) UUID publik versi dokumen.
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/URL unduhan sementara versi dokumen.resources/examples
+order: 2000

@@ -1,0 +1,84 @@
+$kind: http-example
+name: Ringkasan bimbingan dan dokumen mahasiswa.
+request:
+  url: "{{baseUrl}}/student/dashboard"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "has_active_supervision": false,
+          "empty_state": "null",
+          "nearest_session": {
+            "id": "35cad5fb-3b25-9d86-1fc4-0de296027174",
+            "topic": "string",
+            "scheduled_at": "1948-11-20T17:06:46.294Z",
+            "status": "completed",
+            "lecturer_name": "string"
+          },
+          "verified_sessions_by_lecturer": [
+            {
+              "supervision_id": "d1871742-99aa-a56c-0878-491f4adeff98",
+              "lecturer_name": "string",
+              "role_type": "pembimbing_2",
+              "verified_count": 7656,
+              "minimum_sessions": 5455,
+              "defense_eligible": false
+            },
+            {
+              "supervision_id": "eac59836-bcad-4cbc-2180-ee22d630af48",
+              "lecturer_name": "string",
+              "role_type": "pembimbing_1",
+              "verified_count": 4527,
+              "minimum_sessions": 334,
+              "defense_eligible": false
+            }
+          ],
+          "latest_document": {
+            "id": "fa0f2818-6943-b75e-eee0-cf7b82d51191",
+            "title": "string",
+            "stage": "bab_5",
+            "review_status": "approved"
+          },
+          "badges": {
+            "unread_notifications": 1963,
+            "pending_schedules": 4145,
+            "unverified_notes": 368,
+            "pending_documents": 8707
+          }
+        },
+        "meta": {
+          "timestamp": "2010-04-19T00:42:01.896Z",
+          "badges": {
+            "unread_notifications": 6983,
+            "pending_schedules": 8298,
+            "unverified_notes": 8955,
+            "pending_documents": 9430
+          },
+          "pagination": {
+            "current_page": 6942,
+            "per_page": 5018,
+            "total": 7059,
+            "last_page": 6772
+          },
+          "idempotency_replayed": true
+        }
+      }
+order: 1000

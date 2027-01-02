@@ -1,0 +1,34 @@
+$kind: http-example
+name: Akun, peran, mode arsip, atau kebijakan resource menolak operasi.
+request:
+  url: "{{baseUrl}}/lecturer/supervisions"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 403
+  statusText: Forbidden
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": false,
+        "message": "Operasi tidak diizinkan.",
+        "data": {
+          "error_code": "FORBIDDEN",
+          "errors": {}
+        },
+        "meta": {
+          "timestamp": "2026-12-17T09:00:00+07:00"
+        }
+      }
+order: 3000

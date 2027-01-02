@@ -1,0 +1,33 @@
+$kind: http-request
+description: Mahasiswa hanya dapat membatalkan sesi approved paling lambat 24 jam sebelum scheduled_at.
+url: "{{baseUrl}}/student/sessions/:sessionId/cancel"
+method: PATCH
+headers:
+  - key: Idempotency-Key
+    value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+    disabled: false
+    description: |
+      Kunci UUID unik klien. Jika dikirim, server menyimpan hasil mutasi secara
+      atomik dan mengembalikan hasil yang sama untuk pengulangan request dengan
+      payload dan identitas pengguna yang sama.
+  - key: Content-Type
+    value: application/json
+  - key: Accept
+    value: application/json
+pathVariables:
+  - key: sessionId
+    value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+    disabled: false
+    description: (Required) UUID publik sesi bimbingan.
+body:
+  type: json
+  content: |-
+    {
+      "reason": "string"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Batalkan sesi bimbingan.resources/examples
+order: 11000

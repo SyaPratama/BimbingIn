@@ -1,0 +1,39 @@
+$kind: http-example
+name: Resource tidak ditemukan pada scope pengguna.
+request:
+  url: "{{baseUrl}}/documents/versions/:versionId/url"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: versionId
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: (Required) UUID publik versi dokumen.
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 404
+  statusText: Not Found
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": false,
+        "message": "Resource tidak ditemukan.",
+        "data": {
+          "error_code": "RESOURCE_NOT_FOUND",
+          "errors": {}
+        },
+        "meta": {
+          "timestamp": "2026-12-17T09:00:00+07:00"
+        }
+      }
+order: 4000

@@ -104,12 +104,15 @@ class DocumentVersion extends Model
             throw new InvalidArgumentException('Document version number must be at least one.');
         }
 
-        if ($version->mime_type !== 'application/pdf') {
-            throw new InvalidArgumentException('Document versions must contain PDF files.');
+        if (! in_array($version->mime_type, [
+            'application/pdf',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ], true)) {
+            throw new InvalidArgumentException('Document versions must contain PDF or DOCX files.');
         }
 
-        if ((int) $version->file_size_bytes < 1 || (int) $version->file_size_bytes > 15 * 1024 * 1024) {
-            throw new InvalidArgumentException('Document version size must be between one byte and 15 MiB.');
+        if ((int) $version->file_size_bytes < 1 || (int) $version->file_size_bytes > 25 * 1024 * 1024) {
+            throw new InvalidArgumentException('Document version size must be between one byte and 25 MiB.');
         }
 
         if (! preg_match('/\A[a-f0-9]{64}\z/', (string) $version->sha256_hash)) {

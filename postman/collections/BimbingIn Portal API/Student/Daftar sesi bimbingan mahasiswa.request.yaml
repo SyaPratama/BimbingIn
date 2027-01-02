@@ -1,0 +1,23 @@
+$kind: http-request
+description: ''
+url: '{{baseUrl}}/student/sessions?supervision_id={{supervisionId}}&date_from={{availabilityDate}}&date_to={{availabilityDate}}&page=1&per_page=20'
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: supervision_id
+    value: '{{supervisionId}}'
+  - key: date_from
+    value: '{{availabilityDate}}'
+  - key: date_to
+    value: '{{availabilityDate}}'
+  - key: page
+    value: '1'
+  - key: per_page
+    value: '20'
+auth:
+  type: bearer
+  credentials:
+    token: '{{bearerToken}}'
+examples: ./.resources/Daftar sesi bimbingan mahasiswa.resources/examples
+order: 8000

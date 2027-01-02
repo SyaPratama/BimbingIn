@@ -1,0 +1,56 @@
+$kind: http-example
+name: Tanggal pengecualian tersimpan.
+request:
+  url: "{{baseUrl}}/lecturer/availability-exceptions"
+  method: POST
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: X-XSRF-TOKEN
+      value: string
+      disabled: false
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    - key: Accept
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "exception_date": "2004-04-12",
+        "reason": "string"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "id": "e294e8e6-a1ef-f651-db67-9e9030335073",
+          "exception_date": "1974-05-02",
+          "reason": "string"
+        },
+        "meta": {
+          "timestamp": "2008-08-22T14:18:43.990Z",
+          "badges": {
+            "unread_notifications": 590,
+            "pending_schedules": 5599,
+            "unverified_notes": 830,
+            "pending_documents": 2261
+          },
+          "pagination": {
+            "current_page": 5638,
+            "per_page": 784,
+            "total": 1139,
+            "last_page": 2232
+          },
+          "idempotency_replayed": true
+        }
+      }
+order: 1000

@@ -1,0 +1,151 @@
+$kind: http-example
+name: Antrean dokumen yang dapat direview dosen.
+request:
+  url: "{{baseUrl}}/lecturer/documents?review_status=submitted&stage=bab_5&student_id=1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6&page=1&per_page=20"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  queryParams:
+    review_status: submitted
+    stage: bab_5
+    student_id: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+    page: "1"
+    per_page: "20"
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": [
+          {
+            "id": "a4824600-e95c-d5a3-f9dc-b9c7843c5036",
+            "supervision_id": "1c777398-f537-9342-4f8c-939ef56d31f8",
+            "title": "string",
+            "stage": "proposal",
+            "latest_version_number": 7676,
+            "review_status": "approved",
+            "versions": [
+              {
+                "id": "5b7430cc-6cca-03f8-1dad-01087afdb124",
+                "document_id": "cc6ee548-8e7e-086a-0110-a5996cb770ba",
+                "version_number": 5227,
+                "original_filename": "string",
+                "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "file_size_bytes": 13900378,
+                "sha256_hash": "006bf01f23d01c1ea15e07db4a712e5154c8abd9c5dad305fba75f53efdba43a",
+                "uploaded_at": "2007-08-12T19:56:11.533Z",
+                "downloads": [
+                  {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  }
+                ],
+                "uploader_note": "string",
+                "reviewer_note": "string"
+              },
+              {
+                "id": "d032a130-23fe-1401-130d-bfaaa035c82a",
+                "document_id": "9975bcc4-658e-50b5-ff36-24262397c1cd",
+                "version_number": 4128,
+                "original_filename": "string",
+                "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "file_size_bytes": 25148497,
+                "sha256_hash": "fd16fa340b6575af9260d8f07af4a9d83b978051cc224a2b494481ed1ae1a2ac",
+                "uploaded_at": "2019-04-01T08:09:55.662Z",
+                "downloads": [
+                  {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  }
+                ],
+                "uploader_note": "string",
+                "reviewer_note": "string"
+              }
+            ]
+          },
+          {
+            "id": "64e8d83a-37e5-da43-9c4e-0094ed007e18",
+            "supervision_id": "f55e202e-3a73-83ca-3642-3b02cd1b6d59",
+            "title": "string",
+            "stage": "proposal",
+            "latest_version_number": 6921,
+            "review_status": "revision_needed",
+            "versions": [
+              {
+                "id": "66e62d7c-5c17-c2ef-21ef-0d0fd79cbc67",
+                "document_id": "7a7ed6bd-0f93-f731-e92c-57faa882ec60",
+                "version_number": 2816,
+                "original_filename": "string",
+                "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "file_size_bytes": 11355883,
+                "sha256_hash": "caad35603574e35c7cea84edeae4666c96fdedbb501b9aec5512dc8d9e32809b",
+                "uploaded_at": "2014-07-16T21:20:26.400Z",
+                "downloads": [
+                  {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  }
+                ],
+                "uploader_note": "string",
+                "reviewer_note": "string"
+              },
+              {
+                "id": "6cbf7a0d-84d5-b7ed-b677-3bbbc8faf039",
+                "document_id": "600a0c87-e381-f651-df46-2d41420cc191",
+                "version_number": 8892,
+                "original_filename": "string",
+                "mime_type": "application/pdf",
+                "file_size_bytes": 4912337,
+                "sha256_hash": "20be63a564301c0ea27a2f79f0c30a1d1082d2ec1587459e75a0b44d1df54bc9",
+                "uploaded_at": "1999-10-19T19:22:29.352Z",
+                "downloads": [
+                  {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  }
+                ],
+                "uploader_note": "string",
+                "reviewer_note": "string"
+              }
+            ]
+          }
+        ],
+        "meta": {
+          "timestamp": "2023-01-23T18:36:12.305Z",
+          "badges": {
+            "unread_notifications": 297,
+            "pending_schedules": 9181,
+            "unverified_notes": 4468,
+            "pending_documents": 8552
+          },
+          "pagination": {
+            "current_page": 2215,
+            "per_page": 8545,
+            "total": 3135,
+            "last_page": 9637
+          },
+          "idempotency_replayed": true
+        }
+      }
+order: 1000

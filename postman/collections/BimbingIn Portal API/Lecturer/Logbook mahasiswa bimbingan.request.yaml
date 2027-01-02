@@ -1,0 +1,17 @@
+$kind: http-request
+description: Daftar sesi pada supervision milik dosen, terurut jadwal terbaru.
+url: "{{baseUrl}}/lecturer/logbook?verification_status=submitted"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: verification_status
+    value: submitted
+    disabled: false
+    description: Filter opsional berdasarkan status verifikasi catatan sesi.
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Logbook mahasiswa bimbingan.resources/examples
+order: 15000

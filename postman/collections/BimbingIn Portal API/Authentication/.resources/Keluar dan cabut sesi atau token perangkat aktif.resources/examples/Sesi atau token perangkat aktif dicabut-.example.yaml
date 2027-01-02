@@ -1,0 +1,50 @@
+$kind: http-example
+name: Sesi atau token perangkat aktif dicabut.
+request:
+  url: "{{baseUrl}}/auth/logout"
+  method: POST
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: X-XSRF-TOKEN
+      value: string
+      disabled: false
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    - key: Accept
+      value: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "revoked_device_count": 3988
+        },
+        "meta": {
+          "timestamp": "1978-08-01T05:52:10.804Z",
+          "badges": {
+            "unread_notifications": 8429,
+            "pending_schedules": 1780,
+            "unverified_notes": 4303,
+            "pending_documents": 1070
+          },
+          "pagination": {
+            "current_page": 4942,
+            "per_page": 5566,
+            "total": 1063,
+            "last_page": 9472
+          },
+          "idempotency_replayed": false
+        }
+      }
+order: 1000

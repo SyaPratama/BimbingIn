@@ -1,0 +1,72 @@
+$kind: http-example
+name: Slot ketersediaan beserta sisa kuota.
+request:
+  url: "{{baseUrl}}/student/availabilities?supervision_id=1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6&date=1999-01-04"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  queryParams:
+    supervision_id: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+    date: 1999-01-04
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": [
+          {
+            "id": "5d26586b-cebc-f4e9-585e-4a1b0183e0e1",
+            "supervision_id": "ca608f5c-807f-83e3-d8b8-164741ddf133",
+            "lecturer_id": "fbc7fbdc-f6d9-f92a-f71d-cce3d091cac6",
+            "date": "1987-10-24",
+            "starts_at": "1989-07-18T00:45:39.356Z",
+            "ends_at": "2005-01-03T17:46:54.104Z",
+            "remaining_quota": 4219,
+            "mode": "offline",
+            "max_quota": 6641,
+            "default_location": "string"
+          },
+          {
+            "id": "ca6b53a2-7795-7f85-c91a-d175e8eee69d",
+            "supervision_id": "4e5a7605-b871-41d3-da3b-4441d1e57a3d",
+            "lecturer_id": "7939fced-d8be-a58e-be2c-c488bf7a67b6",
+            "date": "1951-11-27",
+            "starts_at": "2000-11-16T04:14:27.030Z",
+            "ends_at": "1964-08-06T02:51:07.980Z",
+            "remaining_quota": 2797,
+            "mode": "online",
+            "max_quota": 3642,
+            "default_location": "string"
+          }
+        ],
+        "meta": {
+          "timestamp": "1977-05-05T21:39:59.265Z",
+          "badges": {
+            "unread_notifications": 545,
+            "pending_schedules": 908,
+            "unverified_notes": 8505,
+            "pending_documents": 9188
+          },
+          "pagination": {
+            "current_page": 3259,
+            "per_page": 9031,
+            "total": 1582,
+            "last_page": 4790
+          },
+          "idempotency_replayed": true
+        }
+      }
+order: 1000

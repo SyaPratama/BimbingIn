@@ -1,0 +1,71 @@
+$kind: http-example
+name: Input tidak lolos validasi atau magic-byte file.
+request:
+  url: "{{baseUrl}}/lecturer/availabilities"
+  method: PUT
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Idempotency-Key
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: |
+        Kunci UUID unik klien. Jika dikirim, server menyimpan hasil mutasi secara
+        atomik dan mengembalikan hasil yang sama untuk pengulangan request dengan
+        payload dan identitas pengguna yang sama.
+    - key: X-XSRF-TOKEN
+      value: string
+      disabled: false
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    - key: Accept
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "availabilities": [
+          {
+            "day_of_week": 5,
+            "start_time": "00:25:32.803Z",
+            "end_time": "22:28:43.124Z",
+            "max_quota": 9787,
+            "default_mode": "offline",
+            "is_active": true,
+            "default_location": "string"
+          },
+          {
+            "day_of_week": 2,
+            "start_time": "12:30:24.369Z",
+            "end_time": "13:49:02.587Z",
+            "max_quota": 7264,
+            "default_mode": "online",
+            "is_active": false,
+            "default_location": "string"
+          }
+        ]
+      }
+response:
+  statusCode: 422
+  statusText: Unprocessable Entity (WebDAV) (RFC 4918)
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": false,
+        "message": "Data yang dikirim tidak valid.",
+        "data": {
+          "error_code": "VALIDATION_FAILED",
+          "errors": {
+            "file": [
+              "Berkas harus PDF atau DOCX valid dan berukuran paling banyak 25 MiB."
+            ]
+          }
+        },
+        "meta": {
+          "timestamp": "2026-12-17T09:00:00+07:00"
+        }
+      }
+order: 5000

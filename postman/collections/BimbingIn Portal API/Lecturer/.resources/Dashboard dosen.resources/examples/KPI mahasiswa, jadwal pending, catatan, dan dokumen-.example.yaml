@@ -1,0 +1,71 @@
+$kind: http-example
+name: KPI mahasiswa, jadwal pending, catatan, dan dokumen.
+request:
+  url: "{{baseUrl}}/lecturer/dashboard"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "active_students": 6878,
+          "pending_sessions": 2407,
+          "submitted_notes": 853,
+          "pending_documents": 2083,
+          "today_agenda": [
+            {
+              "id": "aad06881-2d21-f3e8-ca79-4f1e592add5f",
+              "student_name": "string",
+              "topic": "string",
+              "scheduled_at": "2017-03-14T17:41:36.631Z",
+              "status": "rejected"
+            },
+            {
+              "id": "82a50544-53c8-2af2-8315-ca33b34dd22b",
+              "student_name": "string",
+              "topic": "string",
+              "scheduled_at": "2005-08-31T04:20:47.315Z",
+              "status": "approved"
+            }
+          ],
+          "badges": {
+            "unread_notifications": 3668,
+            "pending_schedules": 3993,
+            "unverified_notes": 6919,
+            "pending_documents": 5609
+          }
+        },
+        "meta": {
+          "timestamp": "1950-07-12T07:14:58.440Z",
+          "badges": {
+            "unread_notifications": 5528,
+            "pending_schedules": 3345,
+            "unverified_notes": 3981,
+            "pending_documents": 2982
+          },
+          "pagination": {
+            "current_page": 6769,
+            "per_page": 3504,
+            "total": 7079,
+            "last_page": 1338
+          },
+          "idempotency_replayed": true
+        }
+      }
+order: 1000

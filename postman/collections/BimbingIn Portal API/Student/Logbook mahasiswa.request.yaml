@@ -1,0 +1,12 @@
+$kind: http-request
+description: Riwayat sesi milik mahasiswa yang login beserta status catatan, terurut jadwal terbaru.
+url: "{{baseUrl}}/student/logbook"
+method: GET
+headers:
+  Accept: application/json
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Logbook mahasiswa.resources/examples
+order: 13000

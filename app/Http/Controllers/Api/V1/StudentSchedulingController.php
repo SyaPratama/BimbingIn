@@ -13,6 +13,7 @@ use App\Http\Resources\Api\V1\GuidanceSessionResource;
 use App\Http\Resources\Api\V1\LecturerAvailabilityResource;
 use App\Models\GuidanceSession;
 use App\Models\LecturerAvailability;
+use App\Models\LecturerAvailabilityException;
 use App\Models\Supervision;
 use App\Models\User;
 use App\Services\GuidanceSessionBookingService;
@@ -39,6 +40,14 @@ final class StudentSchedulingController extends Controller
         }
 
         $date = Carbon::parse($request->string('date')->toString(), $this->timezone());
+        $isException = LecturerAvailabilityException::query()
+            ->where('lecturer_id', $supervision->lecturer_id)
+            ->whereDate('exception_date', $date->toDateString())
+            ->exists();
+        if ($isException) {
+            return ApiResponse::success('Availabilities retrieved.', []);
+        }
+
         $availabilities = LecturerAvailability::query()
             ->where('lecturer_id', $supervision->lecturer_id)
             ->where('day_of_week', $date->dayOfWeekIso)

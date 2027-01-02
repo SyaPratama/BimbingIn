@@ -1,0 +1,61 @@
+$kind: http-example
+name: Resource tidak ditemukan pada scope pengguna.
+request:
+  url: "{{baseUrl}}/student/documents"
+  method: POST
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Idempotency-Key
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: |
+        Kunci UUID unik klien. Jika dikirim, server menyimpan hasil mutasi secara
+        atomik dan mengembalikan hasil yang sama untuk pengulangan request dengan
+        payload dan identitas pengguna yang sama.
+    - key: Accept
+      value: application/json
+  body:
+    type: formdata
+    content:
+      - type: text
+        key: supervision_id
+        value: c091272b-e551-8cd5-5fa0-5792cf74df09
+        description: "(Required) "
+      - type: text
+        key: stage
+        value: full_draft
+        description: "(Required) "
+      - type: text
+        key: title
+        value: string
+        description: "(Required) "
+      - type: file
+        key: file
+        src: ""
+        description: (Required) Berkas PDF atau DOCX yang tervalidasi; maksimum 25 MiB (26,214,400 byte).
+      - type: text
+        key: uploader_note
+        value: string
+        description: ""
+response:
+  statusCode: 404
+  statusText: Not Found
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": false,
+        "message": "Resource tidak ditemukan.",
+        "data": {
+          "error_code": "RESOURCE_NOT_FOUND",
+          "errors": {}
+        },
+        "meta": {
+          "timestamp": "2026-12-17T09:00:00+07:00"
+        }
+      }
+order: 4000

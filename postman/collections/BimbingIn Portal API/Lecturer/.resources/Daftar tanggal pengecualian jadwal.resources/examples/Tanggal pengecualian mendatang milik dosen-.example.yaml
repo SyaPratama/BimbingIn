@@ -1,0 +1,57 @@
+$kind: http-example
+name: Tanggal pengecualian mendatang milik dosen.
+request:
+  url: "{{baseUrl}}/lecturer/availability-exceptions"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "exceptions": [
+            {
+              "id": "713434c9-c57a-1dec-5c00-636d8b8f92de",
+              "exception_date": "2021-04-22",
+              "reason": "string"
+            },
+            {
+              "id": "5c42fb54-293a-b52a-8b6d-f39096668052",
+              "exception_date": "2001-02-05",
+              "reason": "string"
+            }
+          ]
+        },
+        "meta": {
+          "timestamp": "1995-01-13T09:49:05.722Z",
+          "badges": {
+            "unread_notifications": 9285,
+            "pending_schedules": 8302,
+            "unverified_notes": 6889,
+            "pending_documents": 7251
+          },
+          "pagination": {
+            "current_page": 5813,
+            "per_page": 2321,
+            "total": 7948,
+            "last_page": 2986
+          },
+          "idempotency_replayed": false
+        }
+      }
+order: 1000

@@ -25,6 +25,8 @@ class SupervisionResource extends JsonResource
                 'role' => $this->lecturer->portal_role?->value,
             ],
             'role_type' => $this->role_type->value,
+            'guidance_type' => $this->guidance_type,
+            'minimum_sessions' => $this->minimum_sessions,
             'thesis_title' => $this->thesis_title,
             'academic_period' => $this->academic_period,
             'status' => $this->status->value,

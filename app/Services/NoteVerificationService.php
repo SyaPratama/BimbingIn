@@ -12,6 +12,7 @@ use App\Models\GuidanceNote;
 use App\Models\GuidanceSession;
 use App\Models\Supervision;
 use App\Models\User;
+use App\Notifications\PortalEventNotification;
 use App\Scopes\GuidanceNoteScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -84,6 +85,17 @@ final class NoteVerificationService
                     $this->noteSnapshot($note),
                 );
 
+                if ($status === VerificationStatus::Submitted) {
+                    $supervision->loadMissing('lecturer');
+                    $supervision->lecturer->notify(new PortalEventNotification(
+                        'guidance_note_submitted',
+                        'Catatan bimbingan menunggu verifikasi',
+                        $actor->name.' mengirim catatan bimbingan untuk diverifikasi.',
+                        'guidance_note',
+                        (string) $note->getKey(),
+                    ));
+                }
+
                 return $note->refresh();
             }
 
@@ -127,6 +139,17 @@ final class NoteVerificationService
                     $before,
                     $after,
                 );
+            }
+
+            if ($action === 'submit') {
+                $supervision->loadMissing('lecturer');
+                $supervision->lecturer->notify(new PortalEventNotification(
+                    'guidance_note_submitted',
+                    'Catatan bimbingan menunggu verifikasi',
+                    $actor->name.' mengirim catatan bimbingan untuk diverifikasi.',
+                    'guidance_note',
+                    (string) $note->getKey(),
+                ));
             }
 
             return $note;
@@ -245,6 +268,16 @@ final class NoteVerificationService
                 $before,
                 $this->noteSnapshot($lockedNote),
             );
+            $supervision->loadMissing('student');
+            $supervision->student->notify(new PortalEventNotification(
+                $target === VerificationStatus::Verified ? 'guidance_note_verified' : 'guidance_note_revision_needed',
+                $target === VerificationStatus::Verified ? 'Catatan bimbingan diverifikasi' : 'Revisi catatan bimbingan diperlukan',
+                $target === VerificationStatus::Verified
+                    ? 'Dosen telah memverifikasi catatan bimbingan Anda.'
+                    : 'Dosen meminta revisi catatan bimbingan Anda.',
+                'guidance_note',
+                (string) $lockedNote->getKey(),
+            ));
 
             if ($target === VerificationStatus::Verified) {
                 $this->completeSessionAfterVerification($actor, $guidanceSession);

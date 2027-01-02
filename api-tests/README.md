@@ -101,6 +101,34 @@ any day.
   the `private_s3` storage keys (`AWS_*`). They are read by
   `config/services.php` and are never committed.
 
+## Postman collection (Postman CLI)
+
+The Postman collection is generated directly from `openapi_spec.yaml` with the
+Postman CLI and stored in the local Postman workspace (`postman/` and
+`.postman/resources.yaml`). It is not hand-patched.
+
+```bash
+# verify login
+npx --yes postman-cli whoami
+
+# lint the contract
+npx --yes postman-cli spec lint openapi_spec.yaml
+
+# regenerate the collection from the contract
+npx --yes postman-cli spec generate collection openapi_spec.yaml \
+  -n "BimbingIn Portal API" --folder-strategy Tags --force
+
+# lint and push the local workspace to Postman
+npx --yes postman-cli collection lint "./postman/collections/BimbingIn Portal API"
+npx --yes postman-cli workspace push --yes
+```
+
+Method policy: `PUT` is used only for full replacement (`PUT /lecturer/availabilities`).
+Partial updates and state transitions use `PATCH` (notifications read/read-all,
+application cancel/end, session cancel, application decision, lecturer profile,
+minimum-sessions, session decide, note verify). `GET`, `POST`, and `DELETE` keep
+their existing semantics.
+
 ## Notes
 
 - Write requests that require replay safety send `Idempotency-Key` headers

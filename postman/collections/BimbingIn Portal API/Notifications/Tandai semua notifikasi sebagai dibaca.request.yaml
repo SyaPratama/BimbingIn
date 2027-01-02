@@ -1,0 +1,17 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/notifications/read-all"
+method: PATCH
+headers:
+  - key: X-XSRF-TOKEN
+    value: string
+    disabled: false
+    description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+  - key: Accept
+    value: application/json
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Tandai semua notifikasi sebagai dibaca.resources/examples
+order: 2000

@@ -1,0 +1,48 @@
+$kind: http-example
+name: Seluruh notifikasi belum dibaca milik pengguna ditandai dibaca.
+request:
+  url: "{{baseUrl}}/notifications/read-all"
+  method: PATCH
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: X-XSRF-TOKEN
+      value: string
+      disabled: false
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    - key: Accept
+      value: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": "",
+        "meta": {
+          "timestamp": "1981-05-09T01:01:00.908Z",
+          "badges": {
+            "unread_notifications": 9686,
+            "pending_schedules": 5113,
+            "unverified_notes": 3079,
+            "pending_documents": 5014
+          },
+          "pagination": {
+            "current_page": 5736,
+            "per_page": 992,
+            "total": 1594,
+            "last_page": 7308
+          },
+          "idempotency_replayed": false
+        }
+      }
+order: 1000

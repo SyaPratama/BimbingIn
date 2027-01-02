@@ -1,0 +1,158 @@
+$kind: http-example
+name: Status review dan anotasi dokumen diperbarui.
+request:
+  url: "{{baseUrl}}/lecturer/documents/:documentId/review"
+  method: POST
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: X-XSRF-TOKEN
+      value: string
+      disabled: false
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: documentId
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: (Required) UUID publik dokumen bimbingan.
+  body:
+    type: formdata
+    content:
+      - type: text
+        key: decision
+        value: revision_needed
+        description: (Required)  (This can only be one of under_review,revision_needed,approved)
+      - type: text
+        key: reviewer_note
+        value: string
+        description: Wajib saat decision revision_needed.
+      - type: file
+        key: annotated_file
+        src: ""
+        description: PDF anotasi opsional, divalidasi sebagai PDF asli dan disimpan privat.
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "id": "1d72b983-acdb-29ef-2e2c-0cd1eab3fd0d",
+          "supervision_id": "915d928a-c73c-0ddd-b075-a548fa22c620",
+          "title": "string",
+          "stage": "bab_5",
+          "latest_version_number": 8954,
+          "review_status": "submitted",
+          "versions": [
+            {
+              "id": "268a2b82-e00a-2ab0-0f58-01730baefdbc",
+              "document_id": "c53963df-ff21-b706-7707-06955abfe3b3",
+              "version_number": 9731,
+              "original_filename": "string",
+              "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              "file_size_bytes": 18123936,
+              "sha256_hash": "93dc7c354a0be768aa5488682a198620a56d6bb5c96c212489b01a1346dc06a4",
+              "uploaded_at": "2007-04-19T23:42:06.440Z",
+              "downloads": [
+                {
+                  "version_id": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  "variant": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  "url": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  "expires_at": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  }
+                },
+                {
+                  "version_id": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  "variant": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  "url": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  "expires_at": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  }
+                }
+              ],
+              "uploader_note": "string",
+              "reviewer_note": "string"
+            },
+            {
+              "id": "865ed8e0-b99a-d9e0-179e-340284e365a8",
+              "document_id": "c30b8156-5aed-967b-7e73-087c4200a492",
+              "version_number": 2859,
+              "original_filename": "string",
+              "mime_type": "application/pdf",
+              "file_size_bytes": 1965202,
+              "sha256_hash": "5cd6a7de1ec049313ac68845f139398253cce357aa460b4049b0134323b73f27",
+              "uploaded_at": "2002-01-23T14:11:55.031Z",
+              "downloads": [
+                {
+                  "version_id": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  "variant": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  "url": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  "expires_at": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  }
+                },
+                {
+                  "version_id": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  "variant": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  "url": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  },
+                  "expires_at": {
+                    "value": "<Error: Too many levels of nesting to fake this schema>"
+                  }
+                }
+              ],
+              "uploader_note": "string",
+              "reviewer_note": "string"
+            }
+          ]
+        },
+        "meta": {
+          "timestamp": "1991-11-14T13:18:15.939Z",
+          "badges": {
+            "unread_notifications": 4409,
+            "pending_schedules": 2925,
+            "unverified_notes": 1285,
+            "pending_documents": 3478
+          },
+          "pagination": {
+            "current_page": 4063,
+            "per_page": 7265,
+            "total": 9110,
+            "last_page": 82
+          },
+          "idempotency_replayed": true
+        }
+      }
+order: 1000

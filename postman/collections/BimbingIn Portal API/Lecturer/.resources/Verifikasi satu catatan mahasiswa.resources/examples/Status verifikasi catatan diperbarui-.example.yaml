@@ -1,0 +1,73 @@
+$kind: http-example
+name: Status verifikasi catatan diperbarui.
+request:
+  url: "{{baseUrl}}/lecturer/notes/:noteId/verify"
+  method: PATCH
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Idempotency-Key
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: |
+        (Required) Wajib untuk transaksi booking, keputusan sesi, dan verifikasi catatan.
+        Pengulangan dengan payload berbeda menghasilkan IDEMPOTENCY_KEY_REUSED.
+    - key: X-XSRF-TOKEN
+      value: string
+      disabled: false
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: noteId
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: (Required) UUID publik catatan bimbingan.
+  body:
+    type: json
+    content: |-
+      {
+        "decision": "revision_needed",
+        "lecturer_feedback": "string"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "id": "d9b99b0d-9624-5e8f-5c2e-3360e0a72004",
+          "session_id": "6a886254-a814-f196-e694-4e11815a4f8d",
+          "supervision_id": "3ed324d2-4c76-b6cb-d6f3-1f74841dbb0c",
+          "discussion_summary": "string",
+          "next_action_plan": "string",
+          "verification_status": "submitted",
+          "lecturer_feedback": "string",
+          "submitted_at": "1966-04-08T07:17:54.367Z",
+          "verified_at": "1967-05-11T15:03:47.223Z"
+        },
+        "meta": {
+          "timestamp": "1966-12-24T13:00:44.254Z",
+          "badges": {
+            "unread_notifications": 5710,
+            "pending_schedules": 6439,
+            "unverified_notes": 5691,
+            "pending_documents": 7560
+          },
+          "pagination": {
+            "current_page": 3546,
+            "per_page": 3684,
+            "total": 1888,
+            "last_page": 252
+          },
+          "idempotency_replayed": false
+        }
+      }
+order: 1000

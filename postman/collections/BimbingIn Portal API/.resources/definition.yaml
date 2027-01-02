@@ -1,0 +1,16 @@
+$kind: collection
+description: |-
+  Kontrak REST API versi 1 untuk Portal Bimbingan Mahasiswa - Dosen.
+
+  Semua endpoint berada di bawah /api/v1 dan mengembalikan envelope JSON yang
+  sama: success, message, data, dan meta. Identitas resource yang dikirim atau
+  diterima melalui API publik selalu UUID; integer internal aplikasi tidak
+  menjadi bagian dari URL atau payload resource.
+
+  Badge dan penghitung pending adalah snapshot pada waktu respons. Kontrak ini
+  tidak menjanjikan pengiriman real-time atau integrasi provider push tertentu.
+  SSO akademik tidak diklaim tersedia karena provider dan protokolnya belum
+  ditentukan; login yang dikontrak menggunakan kredensial aplikasi.
+variables:
+  baseUrl: https://api-bimbingan.kampus.ac.id/api/v1
+  bearerToken: ""

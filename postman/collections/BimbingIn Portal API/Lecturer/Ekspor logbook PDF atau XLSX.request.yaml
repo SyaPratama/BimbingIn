@@ -1,0 +1,20 @@
+$kind: http-request
+description: |
+  Mengunduh berkas ekspor logbook dosen yang login. PDF menyertakan QR dan
+  checksum SHA-256 baris laporan untuk verifikasi keaslian; XLSX berisi baris
+  bertipe. Format default adalah PDF.
+url: "{{baseUrl}}/lecturer/logbook/export?format=xlsx"
+method: GET
+headers:
+  Accept: application/pdf
+queryParams:
+  - key: format
+    value: xlsx
+    disabled: false
+    description: Default pdf.
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Ekspor logbook PDF atau XLSX.resources/examples
+order: 17000

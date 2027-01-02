@@ -1,0 +1,55 @@
+$kind: http-example
+name: Input tidak lolos validasi atau magic-byte file.
+request:
+  url: "{{baseUrl}}/student/sessions/:sessionId/notes"
+  method: POST
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Idempotency-Key
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: |
+        Kunci UUID unik klien. Jika dikirim, server menyimpan hasil mutasi secara
+        atomik dan mengembalikan hasil yang sama untuk pengulangan request dengan
+        payload dan identitas pengguna yang sama.
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: sessionId
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: (Required) UUID publik sesi bimbingan.
+  body:
+    type: json
+    content: |-
+      {
+        "discussion_summary": "string",
+        "next_action_plan": "string",
+        "action": "draft"
+      }
+response:
+  statusCode: 422
+  statusText: Unprocessable Entity (WebDAV) (RFC 4918)
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": false,
+        "message": "Data yang dikirim tidak valid.",
+        "data": {
+          "error_code": "VALIDATION_FAILED",
+          "errors": {
+            "file": [
+              "Berkas harus PDF atau DOCX valid dan berukuran paling banyak 25 MiB."
+            ]
+          }
+        },
+        "meta": {
+          "timestamp": "2026-12-17T09:00:00+07:00"
+        }
+      }
+order: 6000

@@ -1,0 +1,17 @@
+$kind: http-request
+description: Membaca slot konkret pada tanggal terpilih untuk supervision aktif tertentu.
+url: '{{baseUrl}}/student/availabilities?supervision_id={{supervisionId}}&date={{availabilityDate}}'
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: supervision_id
+    value: '{{supervisionId}}'
+  - key: date
+    value: '{{availabilityDate}}'
+auth:
+  type: bearer
+  credentials:
+    token: '{{bearerToken}}'
+examples: ./.resources/Baca slot ketersediaan dosen.resources/examples
+order: 7000

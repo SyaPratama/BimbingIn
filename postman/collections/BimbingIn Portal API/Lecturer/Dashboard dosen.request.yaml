@@ -1,0 +1,12 @@
+$kind: http-request
+description: KPI dan agenda hari ini; badge adalah snapshot, bukan stream real-time.
+url: "{{baseUrl}}/lecturer/dashboard"
+method: GET
+headers:
+  Accept: application/json
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Dashboard dosen.resources/examples
+order: 7000

@@ -21,10 +21,12 @@ use Illuminate\Support\Str;
  * @property string $thesis_title
  * @property SupervisionStatus $status
  * @property string $academic_period
+ * @property string $guidance_type
+ * @property int $minimum_sessions
  * @property-read User $student
  * @property-read User $lecturer
  */
-#[Fillable(['student_id', 'lecturer_id', 'role_type', 'thesis_title', 'status', 'academic_period'])]
+#[Fillable(['student_id', 'lecturer_id', 'role_type', 'thesis_title', 'status', 'academic_period', 'guidance_type', 'active_assignment', 'minimum_sessions'])]
 class Supervision extends Model
 {
     /** @use HasFactory<SupervisionFactory> */
@@ -42,6 +44,12 @@ class Supervision extends Model
             if ($supervision->getKey() === null) {
                 $supervision->setAttribute($supervision->getKeyName(), (string) Str::uuid7());
             }
+
+            $supervision->active_assignment = ($supervision->status ?? SupervisionStatus::Active) === SupervisionStatus::Active ? 1 : null;
+        });
+
+        static::updating(function (self $supervision): void {
+            $supervision->active_assignment = $supervision->status === SupervisionStatus::Active ? 1 : null;
         });
     }
 
@@ -75,6 +83,7 @@ class Supervision extends Model
         return [
             'role_type' => SupervisionRole::class,
             'status' => SupervisionStatus::class,
+            'minimum_sessions' => 'integer',
         ];
     }
 }

@@ -4,9 +4,12 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DocumentsController;
 use App\Http\Controllers\Api\V1\LecturerSchedulingController;
+use App\Http\Controllers\Api\V1\LecturerProfileController;
+use App\Http\Controllers\Api\V1\NotificationsController;
 use App\Http\Controllers\Api\V1\NotesController;
 use App\Http\Controllers\Api\V1\StudentSchedulingController;
 use App\Http\Controllers\Api\V1\SupervisionController;
+use App\Http\Controllers\Api\V1\SupervisionApplicationController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureArchiveReadOnly;
 use App\Http\Middleware\EnsurePortalRole;
@@ -21,8 +24,16 @@ Route::prefix('v1')->group(function (): void {
 
     Route::middleware(['auth:sanctum', EnsureActiveAccount::class, EnsureArchiveReadOnly::class, SetPostgresRlsContext::class])->group(function (): void {
         Route::post('auth/logout', [AuthController::class, 'logout']);
+        Route::get('notifications', [NotificationsController::class, 'index']);
+        Route::patch('notifications/read-all', [NotificationsController::class, 'markAllAsRead']);
+        Route::patch('notifications/{notificationId}/read', [NotificationsController::class, 'markAsRead']);
 
         Route::middleware(EnsurePortalRole::class.':mahasiswa')->group(function (): void {
+            Route::get('student/lecturers', [SupervisionApplicationController::class, 'lecturers']);
+            Route::get('student/supervision-applications', [SupervisionApplicationController::class, 'studentIndex']);
+            Route::post('student/supervision-applications', [SupervisionApplicationController::class, 'studentStore']);
+            Route::patch('student/supervision-applications/{applicationId}/cancel', [SupervisionApplicationController::class, 'studentCancel']);
+            Route::patch('student/supervision-applications/{applicationId}/end', [SupervisionApplicationController::class, 'end']);
             Route::get('student/supervisions', [SupervisionController::class, 'studentIndex']);
             Route::get('student/availabilities', [StudentSchedulingController::class, 'availabilityIndex']);
             Route::get('student/sessions', [StudentSchedulingController::class, 'sessionIndex']);
@@ -37,8 +48,16 @@ Route::prefix('v1')->group(function (): void {
         });
 
         Route::middleware(EnsurePortalRole::class.':dosen')->group(function (): void {
+            Route::get('lecturer/supervision-applications', [SupervisionApplicationController::class, 'lecturerIndex']);
+            Route::patch('lecturer/supervision-applications/{applicationId}/decision', [SupervisionApplicationController::class, 'lecturerDecide']);
+            Route::patch('lecturer/supervision-applications/{applicationId}/end', [SupervisionApplicationController::class, 'end']);
+            Route::patch('lecturer/profile', [LecturerProfileController::class, 'update']);
             Route::get('lecturer/supervisions', [SupervisionController::class, 'lecturerIndex']);
+            Route::patch('lecturer/supervisions/{supervisionId}/minimum-sessions', [SupervisionController::class, 'updateMinimumSessions']);
             Route::put('lecturer/availabilities', [LecturerSchedulingController::class, 'availabilityUpdate']);
+            Route::get('lecturer/availability-exceptions', [LecturerSchedulingController::class, 'availabilityExceptionIndex']);
+            Route::post('lecturer/availability-exceptions', [LecturerSchedulingController::class, 'availabilityExceptionStore']);
+            Route::delete('lecturer/availability-exceptions/{exceptionId}', [LecturerSchedulingController::class, 'availabilityExceptionDestroy']);
             Route::patch('lecturer/sessions/{sessionId}/decide', [LecturerSchedulingController::class, 'sessionDecide']);
             Route::patch('lecturer/notes/{noteId}/verify', [NotesController::class, 'lecturerVerify']);
             Route::get('lecturer/logbook', [NotesController::class, 'lecturerLogbook']);

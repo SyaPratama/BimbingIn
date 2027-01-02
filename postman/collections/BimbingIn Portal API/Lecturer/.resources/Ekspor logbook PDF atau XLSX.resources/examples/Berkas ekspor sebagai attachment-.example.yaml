@@ -1,0 +1,25 @@
+$kind: http-example
+name: Berkas ekspor sebagai attachment.
+request:
+  url: "{{baseUrl}}/lecturer/logbook/export?format=xlsx"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/pdf
+  queryParams:
+    format: xlsx
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/pdf
+  body:
+    type: text
+    content: string
+order: 1000

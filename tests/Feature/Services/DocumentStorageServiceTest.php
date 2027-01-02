@@ -84,6 +84,45 @@ class DocumentStorageServiceTest extends TestCase
         }
     }
 
+    public function test_student_can_upload_a_valid_docx_as_a_versioned_private_file(): void
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            $this->markTestSkipped('The ZIP extension is required to validate DOCX files.');
+        }
+
+        [$student, $supervision] = $this->context();
+        $path = tempnam(sys_get_temp_dir(), 'bimbingin-docx-');
+        $this->assertIsString($path);
+
+        try {
+            $archive = new \ZipArchive;
+            $this->assertTrue($archive->open($path, \ZipArchive::OVERWRITE));
+            $archive->addFromString(
+                '[Content_Types].xml',
+                '<Types><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+            );
+            $archive->addFromString('word/document.xml', '<w:document xmlns:w="urn:word"/>');
+            $archive->close();
+
+            $document = app(DocumentStorageService::class)->storeStudentUpload(
+                $student,
+                $supervision->getKey(),
+                DocumentStage::Bab1,
+                'BAB I',
+                new UploadedFile($path, 'thesis.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', null, true),
+            );
+
+            $this->actingAs($student);
+            $version = $document->versions()->firstOrFail();
+            $this->assertSame('application/vnd.openxmlformats-officedocument.wordprocessingml.document', $version->mime_type);
+            $this->assertSame('thesis.docx', $version->original_filename);
+            $this->assertStringEndsWith('.docx', $version->file_path);
+            Storage::disk('private')->assertExists($version->file_path);
+        } finally {
+            @unlink($path);
+        }
+    }
+
     public function test_revision_flow_and_annotated_download_are_owner_scoped(): void
     {
         [$student, $supervision, $lecturer] = $this->context();
