@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_ENDPOINTS } from '@/shared/constants/api';
 import type { DocumentSummary } from '@/shared/types/api';
 import { server } from '@/test/setup';
-import { mockDocuments, mockIds } from '@/test/mocks/data';
+import { mockDocuments } from '@/test/mocks/data';
 import { renderWithProviders, screen, within } from '@/test/utils/render';
 import { LecturerDocumentsPage } from './lecturer-documents-page';
 
