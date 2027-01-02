@@ -249,4 +249,39 @@ class StudentPortalTest extends TestCase
             ->where('teamSlug', $team->slug),
         );
     }
+
+    public function test_student_can_view_new_student_portal_pages(): void
+    {
+        $student = User::factory()->mahasiswa()->create([
+            'name' => 'Andi Wijaya',
+        ]);
+        $team = $student->currentTeam;
+        $lecturerId = (string) Str::uuid();
+        $sessionId = (string) Str::uuid();
+
+        $cases = [
+            ['student.supervisor', ['current_team' => $team->slug], 'student/supervisor'],
+            ['student.supervisors.index', ['current_team' => $team->slug], 'student/supervisors'],
+            ['student.supervisors.show', ['current_team' => $team->slug, 'lecturerId' => $lecturerId], 'student/supervisor-detail'],
+            ['student.supervisors.apply', ['current_team' => $team->slug, 'lecturerId' => $lecturerId], 'student/supervisor-apply'],
+            ['student.supervision-applications.index', ['current_team' => $team->slug], 'student/supervision-applications'],
+            ['student.schedule.create', ['current_team' => $team->slug], 'student/schedule-create'],
+            ['student.session.note', ['current_team' => $team->slug, 'sessionId' => $sessionId], 'student/session-note'],
+            ['student.logbook.show', ['current_team' => $team->slug, 'sessionId' => $sessionId], 'student/logbook-detail'],
+            ['student.logbook.export', ['current_team' => $team->slug], 'student/logbook-export'],
+            ['student.notifications', ['current_team' => $team->slug], 'student/notifications'],
+            ['student.help', ['current_team' => $team->slug], 'student/help'],
+        ];
+
+        foreach ($cases as [$routeName, $params, $component]) {
+            $this->actingAs($student)
+                ->get(route($routeName, $params))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component($component)
+                    ->where('userName', 'Andi Wijaya')
+                    ->where('teamSlug', $team->slug),
+                );
+        }
+    }
 }

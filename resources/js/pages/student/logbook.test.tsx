@@ -1,16 +1,10 @@
-﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
+﻿import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import StudentLogbook from './logbook';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as studentPortalService from '@/domains/student/services/student-portal-service';
+import StudentLogbook from './logbook';
 
-// Mock route helper
-vi.mock('@/routes', () => ({
-    route: () => '/student/logbook',
-    dashboard: () => ({ url: '/dashboard' }),
-}));
-
-// Mock Inertia
 vi.mock('@inertiajs/react', async (importOriginal) => {
     const actual =
         (await importOriginal()) as typeof import('@inertiajs/react');
@@ -19,8 +13,13 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
         Head: () => null,
         usePage: () => ({
             props: {
-                auth: { user: { name: 'Mahasiswa Test' } },
-                current_team: { slug: 'tim-test' },
+                auth: {
+                    user: {
+                        name: 'Mahasiswa Test',
+                        department: 'Informatika',
+                    },
+                },
+                teamSlug: 'tim-test',
             },
         }),
         Link: ({ href, children, ...props }: any) => (
@@ -32,9 +31,9 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
     };
 });
 
-// Mock services
 vi.mock('@/domains/student/services/student-portal-service', () => ({
     fetchStudentLogbook: vi.fn(),
+    fetchStudentSupervisions: vi.fn(),
 }));
 
 const renderWithProviders = (component: React.ReactElement) => {
@@ -54,41 +53,46 @@ const renderWithProviders = (component: React.ReactElement) => {
 describe('StudentLogbook Page', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.mocked(
+            studentPortalService.fetchStudentSupervisions,
+        ).mockResolvedValue([
+            {
+                id: 'supervision-1',
+                student: { id: 'student-1', name: 'Mahasiswa Test' },
+                lecturer: { id: 'lecturer-1', name: 'Dr. Budi Santoso' },
+                role_type: 'pembimbing_1',
+                minimum_sessions: 8,
+                thesis_title: 'Sistem Bimbingan',
+                academic_period: '2026/2027',
+                status: 'active',
+            },
+        ]);
     });
 
-    it('renders page title and header', async () => {
+    it('renders page header, progress card, and export link', async () => {
         vi.mocked(studentPortalService.fetchStudentLogbook).mockResolvedValue(
             [],
         );
 
         renderWithProviders(<StudentLogbook />);
 
-        await waitFor(() => {
-            expect(
-                screen.getByRole('heading', {
-                    level: 2,
-                    name: /riwayat sesi bimbingan/i,
-                }),
-            ).toBeInTheDocument();
-        });
-    });
-
-    it('displays empty state when no logbook entries exist', async () => {
-        vi.mocked(studentPortalService.fetchStudentLogbook).mockResolvedValue(
-            [],
+        expect(
+            screen.getByRole('heading', { level: 1, name: 'Logbook' }),
+        ).toBeInTheDocument();
+        expect(
+            await screen.findByText('Belum ada riwayat bimbingan'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: 'Ekspor logbook (PDF)' }),
+        ).toHaveAttribute(
+            'href',
+            expect.stringContaining('/student/logbook/export'),
         );
-
-        renderWithProviders(<StudentLogbook />);
-
-        await waitFor(() => {
-            expect(
-                screen.getByText(/belum ada riwayat sesi bimbingan/i),
-            ).toBeInTheDocument();
-        });
     });
 
-    it('fetches and displays logbook entries', async () => {
-        const mockLogbook = [
+    it('fetches, displays, and filters logbook entries', async () => {
+        const user = userEvent.setup();
+        vi.mocked(studentPortalService.fetchStudentLogbook).mockResolvedValue([
             {
                 session_id: 'session-1',
                 supervision_id: 'supervision-1',
@@ -98,7 +102,7 @@ describe('StudentLogbook Page', () => {
                 note: {
                     id: 'note-1',
                     verification_status: 'verified',
-                    discussion_summary: 'Diskusi proposal skripsi',
+                    discussion_summary: 'Ringkasan proposal',
                     next_action_plan: 'Revisi bab 1',
                     lecturer_feedback: null,
                     submitted_at: '2027-01-01T11:00:00+07:00',
@@ -113,92 +117,35 @@ describe('StudentLogbook Page', () => {
                 session_status: 'completed',
                 note: {
                     id: 'note-2',
-                    verification_status: 'submitted',
-                    discussion_summary: 'Konsultasi metodologi',
+                    verification_status: 'revision_needed',
+                    discussion_summary: 'Perbaiki instrumen',
                     next_action_plan: 'Lihat referensi jurnal',
-                    lecturer_feedback: null,
+                    lecturer_feedback: 'Lengkapi daftar pertanyaan',
                     submitted_at: '2026-12-25T15:30:00+07:00',
                     verified_at: null,
                 },
             },
-        ];
-
-        vi.mocked(studentPortalService.fetchStudentLogbook).mockResolvedValue(
-            mockLogbook as any,
-        );
+        ]);
 
         renderWithProviders(<StudentLogbook />);
 
+        expect(
+            await screen.findByText('Diskusi proposal skripsi'),
+        ).toBeInTheDocument();
+        expect(screen.getByText('Konsultasi metodologi')).toBeInTheDocument();
+        expect(screen.getByText('1 / 8')).toBeInTheDocument();
+        expect(screen.getByText('Disetujui')).toBeInTheDocument();
+        expect(screen.getByText('Perlu Revisi')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Perbaikan (1)' }));
+
         await waitFor(() => {
             expect(
-                screen.getByText('Diskusi proposal skripsi'),
-            ).toBeInTheDocument();
+                screen.queryByText('Diskusi proposal skripsi'),
+            ).not.toBeInTheDocument();
             expect(
                 screen.getByText('Konsultasi metodologi'),
             ).toBeInTheDocument();
-        });
-    });
-
-    it('displays logbook entry status badges', async () => {
-        const mockLogbook = [
-            {
-                session_id: 'session-1',
-                supervision_id: 'supervision-1',
-                topic: 'Diskusi proposal',
-                scheduled_at: '2027-01-01T10:00:00+07:00',
-                session_status: 'completed',
-                note: {
-                    id: 'note-1',
-                    verification_status: 'verified',
-                    discussion_summary: 'Diskusi proposal',
-                    next_action_plan: 'Revisi',
-                    lecturer_feedback: null,
-                    submitted_at: '2027-01-01T11:00:00+07:00',
-                    verified_at: '2027-01-01T15:00:00+07:00',
-                },
-            },
-        ];
-
-        vi.mocked(studentPortalService.fetchStudentLogbook).mockResolvedValue(
-            mockLogbook as any,
-        );
-
-        renderWithProviders(<StudentLogbook />);
-
-        await waitFor(() => {
-            expect(screen.getByText(/terverifikasi/i)).toBeInTheDocument();
-        });
-    });
-
-    it('displays logbook entry dates formatted correctly', async () => {
-        const mockLogbook = [
-            {
-                session_id: 'session-1',
-                supervision_id: 'supervision-1',
-                topic: 'Diskusi',
-                scheduled_at: '2027-01-15T14:30:00+07:00',
-                session_status: 'completed',
-                note: {
-                    id: 'note-1',
-                    verification_status: 'submitted',
-                    discussion_summary: 'Diskusi',
-                    next_action_plan: 'Aksi',
-                    lecturer_feedback: null,
-                    submitted_at: '2027-01-15T15:30:00+07:00',
-                    verified_at: null,
-                },
-            },
-        ];
-
-        vi.mocked(studentPortalService.fetchStudentLogbook).mockResolvedValue(
-            mockLogbook as any,
-        );
-
-        renderWithProviders(<StudentLogbook />);
-
-        await waitFor(() => {
-            // Should display formatted date
-            expect(screen.getByText(/15 januari 2027/i)).toBeInTheDocument();
         });
     });
 });

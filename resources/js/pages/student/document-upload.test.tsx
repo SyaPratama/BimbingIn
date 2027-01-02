@@ -362,13 +362,19 @@ describe('StudentDocumentUpload page', () => {
             });
         });
         await waitFor(() => {
-            expect(routerMock.visit).toHaveBeenCalledWith(
-                '/tim-test/student/documents/doc-new',
-            );
             expect(toastMock.success).toHaveBeenCalledWith(
                 'Dokumen berhasil diunggah',
             );
         });
+        expect(
+            await screen.findByRole('heading', {
+                level: 1,
+                name: 'Versi 1 terunggah',
+            }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: 'Lihat dokumen' }),
+        ).toHaveAttribute('href', '/tim-test/student/documents/doc-new');
     });
 
     it('prefills read-only fields when uploading a new version of a revision document', async () => {
@@ -421,11 +427,15 @@ describe('StudentDocumentUpload page', () => {
                 file,
             });
         });
-        await waitFor(() => {
-            expect(routerMock.visit).toHaveBeenCalledWith(
-                '/tim-test/student/documents/doc-bab2',
-            );
-        });
+        expect(
+            await screen.findByRole('heading', {
+                level: 1,
+                name: 'Versi 4 terunggah',
+            }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: 'Lihat dokumen' }),
+        ).toHaveAttribute('href', '/tim-test/student/documents/doc-bab2');
     });
 
     it('treats an existing revision stage as a new version in new-document mode', async () => {

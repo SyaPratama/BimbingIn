@@ -71,6 +71,7 @@ describe('buildStudentDashboardView', () => {
 
         expect(view.unreadNotifications).toBe(3);
         expect(view.nearestSession).toEqual({
+            id: 'session-1',
             topic: 'Revisi BAB I',
             scheduleLabel: 'Kamis, 17 Desember · 10.00 WIB',
             countdownLabel: '3 hari lagi',
@@ -187,8 +188,9 @@ describe('buildStudentDashboardView', () => {
 
         expect(view.progress).toEqual({
             total: 5,
-            valueLabel: '5 sesi',
-            caption: 'Diverifikasi oleh Jane Smith, Budi Santoso',
+            target: 8,
+            valueLabel: '5 dari 8',
+            caption: '3 lagi untuk syarat sidang',
         });
         expect(view.quickAccess.lecturers).toBe('Jane Smith, Budi Santoso');
         expect(view.quickAccess.logbook).toBe('5 terverifikasi');
@@ -202,8 +204,9 @@ describe('buildStudentDashboardView', () => {
 
         expect(view.progress).toEqual({
             total: 0,
-            valueLabel: '0 sesi',
-            caption: 'Belum ada sesi terverifikasi',
+            target: 8,
+            valueLabel: '0 dari 8',
+            caption: '8 lagi untuk syarat sidang',
         });
         expect(view.quickAccess.lecturers).toBe('Belum ada pembimbing');
         expect(view.quickAccess.logbook).toBe('0 terverifikasi');

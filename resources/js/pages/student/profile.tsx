@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import chevronRightIcon from '@/assets/dashboard/chevron-right.svg';
 import badgeCheckIcon from '@/assets/student/profile/badge-check.svg';
 import bellIcon from '@/assets/student/profile/bell.svg';
@@ -15,6 +15,13 @@ import {
     getSupervisionRoleLabel,
 } from '@/domains/student/utils/student-document-view';
 import { logout } from '@/routes';
+import { edit as securityEditRoute } from '@/routes/security';
+import {
+    help as helpRoute,
+    notifications as notificationsRoute,
+    supervisor as supervisorRoute,
+} from '@/routes/student';
+import { index as supervisorsIndexRoute } from '@/routes/student/supervisors';
 
 type ProfileUser = {
     name?: string | null;
@@ -23,8 +30,6 @@ type ProfileUser = {
     department?: string | null;
     is_active?: boolean | null;
 };
-
-const UNAVAILABLE_TITLE = 'Halaman ini belum tersedia';
 
 const SectionHeading = ({
     id,
@@ -84,16 +89,16 @@ const SettingRow = ({
     icon,
     title,
     description,
+    href,
 }: {
     icon: string;
     title: string;
     description: string;
+    href: string;
 }) => (
-    <button
-        type="button"
-        disabled
-        title={UNAVAILABLE_TITLE}
-        className="flex w-full cursor-not-allowed items-center gap-3 py-3.5 text-left"
+    <Link
+        href={href}
+        className="flex w-full items-center gap-3 py-3.5 text-left transition-colors hover:bg-navy-050/50"
     >
         <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-navy-050">
             <img
@@ -119,7 +124,7 @@ const SettingRow = ({
             className="size-[18px] shrink-0"
             draggable={false}
         />
-    </button>
+    </Link>
 );
 
 export default function StudentProfile() {
@@ -244,18 +249,37 @@ export default function StudentProfile() {
                                 Gagal memuat data dosen pembimbing.
                             </div>
                         ) : supervisions.length === 0 ? (
-                            <div className="rounded-2xl border border-[#DCE3EC] bg-white px-3.5 py-3.5 text-xs leading-4 font-medium text-[#5A6A80]">
-                                Belum ada dosen pembimbing.
-                            </div>
+                            <Link
+                                href={
+                                    supervisorsIndexRoute({
+                                        current_team: teamSlug,
+                                    }).url
+                                }
+                                className="flex items-center justify-between gap-3 rounded-2xl border border-[#DCE3EC] bg-white px-3.5 py-3.5 text-left transition-colors hover:bg-navy-050/50"
+                            >
+                                <span className="text-xs leading-4 font-medium text-[#5A6A80]">
+                                    Belum ada dosen pembimbing. Pilih dosen
+                                    pembimbing.
+                                </span>
+                                <img
+                                    src={chevronRightIcon}
+                                    alt=""
+                                    aria-hidden="true"
+                                    className="size-[18px] shrink-0"
+                                    draggable={false}
+                                />
+                            </Link>
                         ) : (
                             <div className="flex flex-col divide-y divide-[#DCE3EC] rounded-2xl border border-[#DCE3EC] bg-white px-3.5">
                                 {supervisions.map((supervision) => (
-                                    <button
+                                    <Link
                                         key={supervision.id}
-                                        type="button"
-                                        disabled
-                                        title={UNAVAILABLE_TITLE}
-                                        className="flex w-full cursor-not-allowed items-center gap-3 py-3.5 text-left"
+                                        href={
+                                            supervisorRoute({
+                                                current_team: teamSlug,
+                                            }).url
+                                        }
+                                        className="flex w-full items-center gap-3 py-3.5 text-left transition-colors hover:bg-navy-050/50"
                                     >
                                         <span
                                             aria-hidden="true"
@@ -286,7 +310,7 @@ export default function StudentProfile() {
                                             className="size-[18px] shrink-0"
                                             draggable={false}
                                         />
-                                    </button>
+                                    </Link>
                                 ))}
                             </div>
                         )}
@@ -333,16 +357,23 @@ export default function StudentProfile() {
                                 icon={bellIcon}
                                 title="Notifikasi & pengingat"
                                 description="Pengingat sesi, catatan, dan tenggat tugas"
+                                href={
+                                    notificationsRoute({
+                                        current_team: teamSlug,
+                                    }).url
+                                }
                             />
                             <SettingRow
                                 icon={shieldIcon}
                                 title="Keamanan akun"
                                 description="Kata sandi dikelola SSO kampus"
+                                href={securityEditRoute().url}
                             />
                             <SettingRow
                                 icon={helpIcon}
                                 title="Bantuan & panduan"
                                 description="Cara mengajukan jadwal dan mengisi catatan"
+                                href={helpRoute({ current_team: teamSlug }).url}
                             />
                         </div>
                     </section>

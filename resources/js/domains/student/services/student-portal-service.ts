@@ -5,21 +5,70 @@ import { httpClient } from '@/shared/utils/http-client';
 import { createIdempotencyKey } from '@/shared/utils/idempotency';
 import type {
     CreateSessionPayload,
+    CreateSupervisionApplicationPayload,
     SaveNotePayload,
     StudentAvailability,
     StudentDocument,
     StudentGuidanceNote,
+    StudentLecturerOption,
     StudentLogbookEntry,
     StudentSession,
     StudentSupervision,
+    StudentSupervisionApplication,
     UploadStudentDocumentPayload,
 } from '../types';
 
 // Re-export types for convenience
 export type {
     CreateSessionPayload,
+    CreateSupervisionApplicationPayload,
     SaveNotePayload,
     UploadStudentDocumentPayload,
+};
+
+export const fetchStudentLecturers = async (
+    search?: string,
+): Promise<StudentLecturerOption[]> => {
+    const response = await httpClient.get<{
+        data: { lecturers: StudentLecturerOption[] };
+    }>(API_ENDPOINTS.STUDENT.LECTURERS, {
+        params: search?.trim() ? { search: search.trim() } : undefined,
+    });
+    return response.data.lecturers;
+};
+
+export const fetchStudentSupervisionApplications = async (): Promise<
+    StudentSupervisionApplication[]
+> => {
+    const response = await httpClient.get<{
+        data: StudentSupervisionApplication[];
+    }>(API_ENDPOINTS.STUDENT.SUPERVISION_APPLICATIONS);
+    return response.data;
+};
+
+export const createStudentSupervisionApplication = async (
+    payload: CreateSupervisionApplicationPayload,
+): Promise<StudentSupervisionApplication> => {
+    const response = await httpClient.post<
+        { data: StudentSupervisionApplication },
+        CreateSupervisionApplicationPayload
+    >(API_ENDPOINTS.STUDENT.SUPERVISION_APPLICATIONS, payload);
+    return response.data;
+};
+
+export const cancelStudentSupervisionApplication = async (
+    applicationId: string,
+): Promise<StudentSupervisionApplication> => {
+    const response = await httpClient.patch<
+        { data: StudentSupervisionApplication },
+        Record<string, never>
+    >(
+        buildApiUrl(API_ENDPOINTS.STUDENT.SUPERVISION_APPLICATION_CANCEL, {
+            applicationId,
+        }),
+        {},
+    );
+    return response.data;
 };
 
 export const fetchStudentSupervisions = async (): Promise<

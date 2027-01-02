@@ -7,6 +7,12 @@ export const API_ENDPOINTS = {
     },
     STUDENT: {
         DASHBOARD: '/api/v1/student/dashboard',
+        LECTURERS: '/api/v1/student/lecturers',
+        SUPERVISION_APPLICATIONS: '/api/v1/student/supervision-applications',
+        SUPERVISION_APPLICATION_CANCEL:
+            '/api/v1/student/supervision-applications/:applicationId/cancel',
+        SUPERVISION_APPLICATION_END:
+            '/api/v1/student/supervision-applications/:applicationId/end',
         SUPERVISIONS: '/api/v1/student/supervisions',
         AVAILABILITIES: '/api/v1/student/availabilities',
         SESSIONS: '/api/v1/student/sessions',
