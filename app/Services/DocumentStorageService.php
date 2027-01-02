@@ -265,11 +265,9 @@ final class DocumentStorageService
             throw new DocumentDomainException(DocumentErrorCode::AnnotationUnavailable, 'The requested document file is unavailable.');
         }
 
-        if ($document instanceof GuidanceDocument) {
-            $this->audit->record($actor->getKey(), $document, $annotated ? 'document_annotation_downloaded' : 'document_version_downloaded', null, [
-                'version_id' => $version->getKey(),
-            ]);
-        }
+        $this->audit->record($actor->getKey(), $document, $annotated ? 'document_annotation_downloaded' : 'document_version_downloaded', null, [
+            'version_id' => $version->getKey(),
+        ]);
 
         return Storage::disk($version->storage_disk)->download($path, $version->original_filename);
     }

@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Enums\GuidanceSessionStatus;
 use App\Models\GuidanceSession;
-use App\Models\User;
 use App\Notifications\PortalEventNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -48,9 +47,7 @@ final class GuidanceSessionReminderService
                     );
 
                     foreach ([$supervision->student, $supervision->lecturer] as $recipient) {
-                        if ($recipient instanceof User) {
-                            $recipient->notify($notification);
-                        }
+                        $recipient->notify($notification);
                     }
 
                     $session->forceFill([$column => $now])->save();

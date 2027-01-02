@@ -3,13 +3,13 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DocumentsController;
-use App\Http\Controllers\Api\V1\LecturerSchedulingController;
 use App\Http\Controllers\Api\V1\LecturerProfileController;
-use App\Http\Controllers\Api\V1\NotificationsController;
+use App\Http\Controllers\Api\V1\LecturerSchedulingController;
 use App\Http\Controllers\Api\V1\NotesController;
+use App\Http\Controllers\Api\V1\NotificationsController;
 use App\Http\Controllers\Api\V1\StudentSchedulingController;
-use App\Http\Controllers\Api\V1\SupervisionController;
 use App\Http\Controllers\Api\V1\SupervisionApplicationController;
+use App\Http\Controllers\Api\V1\SupervisionController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureArchiveReadOnly;
 use App\Http\Middleware\EnsurePortalRole;

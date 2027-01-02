@@ -22,7 +22,7 @@ final class SupervisionApplicationService
     public function __construct(private readonly AuditLogService $audit) {}
 
     /**
-     * @param array{guidance_type: string, role_type: string, thesis_title?: string|null, reason?: string|null} $input
+     * @param  array{guidance_type: string, role_type: string, thesis_title?: string|null, reason?: string|null}  $input
      */
     public function apply(User $student, string $lecturerUuid, array $input): SupervisionApplication
     {
@@ -98,7 +98,7 @@ final class SupervisionApplicationService
     }
 
     /**
-     * @param array{decision: string, decision_reason?: string|null} $input
+     * @param  array{decision: string, decision_reason?: string|null}  $input
      */
     public function decide(User $lecturer, string $applicationId, array $input): SupervisionApplication
     {
@@ -288,7 +288,10 @@ final class SupervisionApplicationService
         });
     }
 
-    /** @param array<string, mixed> $filters @return Collection<int, User> */
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return Collection<int, User>
+     */
     public function lecturerDirectory(array $filters): Collection
     {
         return User::query()
@@ -317,6 +320,7 @@ final class SupervisionApplicationService
             });
     }
 
+    /** @param array<string, mixed> $input */
     public function updateLecturerProfile(User $lecturer, array $input): User
     {
         return DB::transaction(function () use ($lecturer, $input): User {

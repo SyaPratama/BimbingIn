@@ -9,7 +9,6 @@ use App\Http\Resources\Api\V1\ApiResponse;
 use App\Models\User;
 use App\Services\SupervisionApplicationService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 final class LecturerProfileController extends Controller

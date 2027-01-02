@@ -77,7 +77,7 @@ return new class extends Migration
         DB::statement("ALTER TABLE supervision_applications ADD CONSTRAINT supervision_applications_role_check CHECK (role_type IN ('pembimbing_1', 'pembimbing_2', 'pa'))");
         DB::statement("ALTER TABLE supervision_applications ADD CONSTRAINT supervision_applications_guidance_type_check CHECK (guidance_type IN ('akademik', 'skripsi', 'kerja_praktik', 'mbkm'))");
         DB::statement("ALTER TABLE supervision_applications ADD CONSTRAINT supervision_applications_status_check CHECK (status IN ('submitted', 'accepted', 'rejected', 'cancelled', 'terminated'))");
-        DB::statement("ALTER TABLE supervision_applications ADD CONSTRAINT supervision_applications_slot_check CHECK (active_slot IS NULL OR active_slot = 1)");
+        DB::statement('ALTER TABLE supervision_applications ADD CONSTRAINT supervision_applications_slot_check CHECK (active_slot IS NULL OR active_slot = 1)');
 
         DB::statement('ALTER TABLE supervision_applications ENABLE ROW LEVEL SECURITY');
         DB::statement('ALTER TABLE supervision_applications FORCE ROW LEVEL SECURITY');
@@ -159,7 +159,7 @@ return new class extends Migration
 
         if (in_array($driver, ['pgsql', 'sqlite'], true)) {
             DB::statement(
-                "CREATE UNIQUE INDEX supervisions_active_role_unique "
+                'CREATE UNIQUE INDEX supervisions_active_role_unique '
                 ."ON supervisions (student_id, role_type) WHERE status = 'active'",
             );
         }

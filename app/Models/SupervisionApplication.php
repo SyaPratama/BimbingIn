@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -22,6 +23,9 @@ use Illuminate\Support\Str;
  * @property SupervisionApplicationStatus $status
  * @property string|null $decision_reason
  * @property string|null $supervision_id
+ * @property Carbon|null $submitted_at
+ * @property Carbon|null $decided_at
+ * @property Carbon|null $ended_at
  * @property-read User $student
  * @property-read User $lecturer
  * @property-read Supervision|null $supervision
