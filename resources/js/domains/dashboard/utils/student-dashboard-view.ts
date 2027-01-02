@@ -14,6 +14,7 @@ export type StudentDashboardView = StudentDashboardHeader & {
     unreadNotifications: number;
     noSupervisor: boolean;
     nearestSession: {
+        id: string;
         topic: string;
         scheduleLabel: string;
         countdownLabel: string | null;
@@ -22,15 +23,22 @@ export type StudentDashboardView = StudentDashboardHeader & {
     } | null;
     progress: {
         total: number;
+        target: number;
         valueLabel: string;
         caption: string;
     };
+    supervisorLabel: string | null;
     quickAccess: {
         lecturers: string;
         schedules: string;
         logbook: string;
         documents: string;
     };
+    upcomingTask: {
+        id: string;
+        title: string;
+        subtitle: string;
+    } | null;
 };
 
 type BuildStudentDashboardViewOptions = {
@@ -135,6 +143,7 @@ const buildNearestSession = (
         (detail ? (detail.mode === 'online' ? 'Online' : 'Tatap muka') : null);
 
     return {
+        id: session.id,
         topic: session.topic,
         scheduleLabel: `${formatCalendarDate(scheduledAt)} · ${formatTime(scheduledAt)} WIB`,
         countdownLabel: countdownLabel(scheduledAt, now),
@@ -196,12 +205,15 @@ export const buildStudentDashboardView = (
         ),
         progress: {
             total: verifiedTotal,
-            valueLabel: `${verifiedTotal} sesi`,
+            target: 8,
+            valueLabel: `${verifiedTotal} dari 8`,
             caption:
-                lecturerNames.length > 0
-                    ? `Diverifikasi oleh ${lecturerNames.join(', ')}`
-                    : 'Belum ada sesi terverifikasi',
+                verifiedTotal >= 8
+                    ? 'Syarat minimal bimbingan terpenuhi'
+                    : `${8 - verifiedTotal} lagi untuk syarat sidang`,
         },
+        supervisorLabel:
+            lecturerNames.length > 0 ? lecturerNames.join(', ') : null,
         quickAccess: {
             lecturers:
                 lecturerNames.length > 0
@@ -216,5 +228,13 @@ export const buildStudentDashboardView = (
                 ? DOCUMENT_STATUS_LABELS[latestDocument.review_status]
                 : 'Belum ada dokumen',
         },
+        upcomingTask:
+            latestDocument && latestDocument.review_status === 'revision_needed'
+                ? {
+                      id: latestDocument.id,
+                      title: `Perbaiki dokumen: ${latestDocument.title}`,
+                      subtitle: 'Perlu perbaikan sesuai catatan dosen',
+                  }
+                : null,
     };
 };

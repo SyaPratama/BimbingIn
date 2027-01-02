@@ -89,8 +89,8 @@ describe('StudentProfile page', () => {
             screen.getByRole('heading', { level: 1, name: 'Profil' }),
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: 'Notifikasi' }),
-        ).toBeEnabled();
+            screen.getByRole('link', { name: 'Notifikasi' }),
+        ).toHaveAttribute('href', '/tim-test/student/notifications');
 
         const card = screen.getByRole('region', {
             name: 'Kartu mahasiswa',
@@ -125,19 +125,18 @@ describe('StudentProfile page', () => {
 
         const settings = screen.getByRole('region', { name: 'Pengaturan' });
 
-        for (const name of [
-            'Notifikasi & pengingat',
-            'Keamanan akun',
-            'Bantuan & panduan',
+        for (const [name, expectedPath] of [
+            ['Notifikasi & pengingat', '/student/notifications'],
+            ['Keamanan akun', '/settings/security'],
+            ['Bantuan & panduan', '/student/help'],
         ]) {
-            const button = within(settings).getByRole('button', {
+            const link = within(settings).getByRole('link', {
                 name: new RegExp(name),
             });
 
-            expect(button).toBeDisabled();
-            expect(button).toHaveAttribute(
-                'title',
-                'Halaman ini belum tersedia',
+            expect(link).toHaveAttribute(
+                'href',
+                expect.stringContaining(expectedPath),
             );
         }
 
@@ -155,12 +154,14 @@ describe('StudentProfile page', () => {
         const section = screen.getByRole('region', {
             name: 'Dosen pembimbing',
         });
-        const row = await within(section).findByRole('button', {
+        const row = await within(section).findByRole('link', {
             name: /Dr\. Budi Santoso, M\.Kom\./,
         });
 
-        expect(row).toBeDisabled();
-        expect(row).toHaveAttribute('title', 'Halaman ini belum tersedia');
+        expect(row).toHaveAttribute(
+            'href',
+            expect.stringContaining('/student/supervisor'),
+        );
         expect(
             within(row).getByText('Dr. Budi Santoso, M.Kom.'),
         ).toBeInTheDocument();
@@ -170,7 +171,7 @@ describe('StudentProfile page', () => {
         expect(within(row).getByText('BS')).toBeInTheDocument();
     });
 
-    it('shows a placeholder when there are no supervisors', async () => {
+    it('shows a placeholder link when there are no supervisors', async () => {
         vi.mocked(
             studentPortalService.fetchStudentSupervisions,
         ).mockResolvedValue([]);
@@ -178,7 +179,7 @@ describe('StudentProfile page', () => {
         renderWithProviders(<StudentProfile />);
 
         expect(
-            await screen.findByText('Belum ada dosen pembimbing.'),
+            await screen.findByText(/Belum ada dosen pembimbing\./),
         ).toBeInTheDocument();
     });
 

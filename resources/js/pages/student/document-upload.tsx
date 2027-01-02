@@ -1,11 +1,13 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Loader2, Upload } from 'lucide-react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { FileText, Loader2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
     StudentAppBar,
     StudentSubpageFrame,
 } from '@/domains/student/components/student-subpage-shell';
+import { StudentConfirmationView } from '@/domains/student/components/student-ui-primitives';
+import type { StudentDocument } from '@/domains/student/types';
 import {
     useStudentDocuments,
     useStudentSupervisions,
@@ -157,6 +159,8 @@ export default function StudentDocumentUpload({ documentId }: Props) {
     const [isDragging, setIsDragging] = useState(false);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [submitError, setSubmitError] = useState<string | null>(null);
+    const [uploadedDocument, setUploadedDocument] =
+        useState<StudentDocument | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const editDocument = documentId
@@ -331,6 +335,51 @@ export default function StudentDocumentUpload({ documentId }: Props) {
         );
     }
 
+    if (uploadedDocument) {
+        const versionNum = uploadedDocument.latest_version_number;
+        const uploadedHref = documentShowRoute({
+            current_team: teamSlug,
+            documentId: uploadedDocument.id,
+        }).url;
+
+        return (
+            <>
+                <Head title={`Versi ${versionNum} terunggah`} />
+                <StudentSubpageFrame>
+                    <StudentAppBar
+                        title={`Versi ${versionNum} terunggah`}
+                        backHref={documentsHref}
+                    />
+                    <StudentConfirmationView
+                        tone="success"
+                        title={`Versi ${versionNum} terunggah`}
+                        description={`${uploadedDocument.title} berhasil diunggah dan menunggu tinjauan dosen pembimbing.`}
+                        rows={[
+                            {
+                                icon: (
+                                    <FileText
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                ),
+                                label: 'Riwayat versi',
+                                value: `${uploadedDocument.title} · Versi ${versionNum}${file ? ` · ${formatDocumentSize(file.size)}` : ''}`,
+                            },
+                        ]}
+                        primaryAction={{
+                            label: 'Lihat dokumen',
+                            href: uploadedHref,
+                        }}
+                        secondaryAction={{
+                            label: 'Kembali ke Dokumen',
+                            href: documentsHref,
+                        }}
+                    />
+                </StudentSubpageFrame>
+            </>
+        );
+    }
+
     if (supervisions.length === 0) {
         return (
             <>
@@ -421,12 +470,7 @@ export default function StudentDocumentUpload({ documentId }: Props) {
             {
                 onSuccess: (saved) => {
                     toast.success(SUCCESS_MESSAGES.DOCUMENT_UPLOADED);
-                    router.visit(
-                        documentShowRoute({
-                            current_team: teamSlug,
-                            documentId: saved.id,
-                        }).url,
-                    );
+                    setUploadedDocument(saved);
                 },
                 onError: (error) => {
                     const appError = handleApiError(error);

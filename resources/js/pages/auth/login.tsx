@@ -1,5 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import loginInfoIcon from '@/assets/auth/login-info.svg';
+import { ShieldCheck } from 'lucide-react';
 import loginLogo from '@/assets/auth/login-logo.png';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
@@ -48,8 +49,8 @@ export default function Login({ status, canResetPassword }: Props) {
                         </h1>
 
                         <p className="type-body-md text-text-secondary">
-                            Jadwal, catatan, dan dokumen bimbingan dalam satu
-                            tempat.
+                            Ajukan pembimbing, jadwalkan sesi, dan catat
+                            bimbingan dalam satu tempat.
                         </p>
 
                         {status && (
@@ -68,28 +69,6 @@ export default function Login({ status, canResetPassword }: Props) {
                         >
                             {({ processing, errors }) => (
                                 <>
-                                    {/* shortcut: SSO is visual-only until the auth flow adds its endpoint, wire it in the SSO implementation */}
-                                    <Button
-                                        type="button"
-                                        className="h-12 w-full rounded-full px-[22px] py-3.5 text-[15px] leading-5 font-semibold text-white shadow-none"
-                                    >
-                                        Masuk dengan SSO kampus
-                                    </Button>
-
-                                    <div className="flex items-center gap-3">
-                                        <span
-                                            aria-hidden
-                                            className="h-px flex-1 bg-border"
-                                        />
-                                        <span className="type-label-sm text-muted-foreground">
-                                            atau email kampus
-                                        </span>
-                                        <span
-                                            aria-hidden
-                                            className="h-px flex-1 bg-border"
-                                        />
-                                    </div>
-
                                     <div className="flex flex-col gap-1.5">
                                         <Label
                                             htmlFor="email"
@@ -112,7 +91,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                                     ? 'email-error'
                                                     : undefined
                                             }
-                                            className="h-12 rounded-md border border-border-strong bg-white px-[14px] py-0 text-[14px] leading-5 text-navy-900 shadow-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-[14px]"
+                                            className="h-12 rounded-xl border border-border-strong bg-white px-[14px] py-0 text-[14px] leading-5 text-navy-900 shadow-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-[14px]"
                                         />
                                         <InputError
                                             id="email-error"
@@ -145,7 +124,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                                     ? 'password-error'
                                                     : undefined
                                             }
-                                            className="h-12 rounded-md border border-border-strong bg-white px-[14px] py-0 text-[14px] leading-5 text-navy-900 shadow-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-[14px]"
+                                            className="h-12 rounded-xl border border-border-strong bg-white px-[14px] py-0 text-[14px] leading-5 text-navy-900 shadow-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-[14px]"
                                         />
                                         <InputError
                                             id="password-error"
@@ -179,28 +158,24 @@ export default function Login({ status, canResetPassword }: Props) {
 
                                     <Button
                                         type="submit"
-                                        variant="outline"
                                         disabled={processing}
                                         aria-busy={processing}
                                         data-test="login-button"
-                                        className="h-[50px] w-full rounded-full border-border-strong bg-white px-[22px] py-3.5 text-[15px] leading-5 font-semibold text-navy-800 shadow-none hover:bg-white hover:text-navy-800"
+                                        className="h-12 w-full rounded-full bg-navy-800 px-[22px] py-3.5 text-[15px] leading-5 font-semibold text-white shadow-none hover:bg-navy-700"
                                     >
                                         {processing && <Spinner />}
-                                        Masuk dengan email kampus
+                                        Masuk
                                     </Button>
 
-                                    <aside className="flex items-start gap-2.5 rounded-md bg-navy-050 p-3">
-                                        <img
-                                            src={loginInfoIcon}
-                                            alt=""
-                                            width={20}
-                                            height={20}
-                                            className="size-5 shrink-0"
+                                    <aside className="flex items-start gap-2.5 rounded-xl bg-navy-050 p-3">
+                                        <ShieldCheck
+                                            aria-hidden="true"
+                                            className="mt-0.5 size-5 shrink-0 text-navy-700"
                                         />
                                         <p className="type-label-sm text-navy-700">
-                                            Akun dibuat dari data SIAKAD.
-                                            Aktivasi lewat email kampus; tidak
-                                            ada pendaftaran mandiri.
+                                            Mahasiswa mendaftar sendiri dengan
+                                            email kampus. Akun dosen dibuat
+                                            pengelola teknis.
                                         </p>
                                     </aside>
                                 </>
@@ -208,17 +183,29 @@ export default function Login({ status, canResetPassword }: Props) {
                         </Form>
                     </section>
 
-                    <footer className="type-label-sm flex items-center gap-1 px-6 pt-2 pb-5">
-                        <span className="text-muted-foreground">
-                            Butuh bantuan?
-                        </span>
-                        {/* shortcut: admin contact has no confirmed destination yet, wire it when available */}
-                        <button
-                            type="button"
-                            className="type-label-sm-strong cursor-pointer rounded-sm text-navy-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        >
-                            Hubungi admin prodi
-                        </button>
+                    <footer className="type-label-sm flex flex-col gap-3 px-6 pt-2 pb-6">
+                        <div className="flex items-center justify-center gap-1 text-sm">
+                            <span className="text-text-secondary">
+                                Belum punya akun?
+                            </span>
+                            <Link
+                                href={register()}
+                                className="rounded-sm font-semibold text-navy-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            >
+                                Daftar sekarang
+                            </Link>
+                        </div>
+                        <div className="flex items-center gap-1">
+                            <span className="text-muted-foreground">
+                                Butuh bantuan?
+                            </span>
+                            <Link
+                                href={request()}
+                                className="type-label-sm-strong rounded-sm text-navy-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            >
+                                Bantuan akun
+                            </Link>
+                        </div>
                     </footer>
                 </div>
             </main>
@@ -229,5 +216,5 @@ export default function Login({ status, canResetPassword }: Props) {
 Login.layout = {
     title: 'Masuk ke portal bimbingan',
     description:
-        'Masuk dengan SSO kampus atau email kampus untuk mengakses portal bimbingan.',
+        'Masuk dengan email kampus untuk mengakses portal bimbingan.',
 };

@@ -97,17 +97,20 @@ describe('StudentDashboard', () => {
 
         expect(await screen.findByText('Revisi BAB I')).toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: '2 notifikasi belum dibaca' }),
-        ).toBeEnabled();
+            screen.getByRole('link', { name: '2 notifikasi belum dibaca' }),
+        ).toHaveAttribute(
+            'href',
+            expect.stringContaining('/student/notifications'),
+        );
         expect(screen.getByText(/10\.00 WIB/)).toBeInTheDocument();
         expect(screen.getByText('Dijadwalkan')).toBeInTheDocument();
         expect(
             screen.getByText('Dr. Budi Santoso · Ruang 3.2'),
         ).toBeInTheDocument();
 
-        expect(screen.getByText('6 sesi')).toBeInTheDocument();
+        expect(screen.getByText('6 dari 8')).toBeInTheDocument();
         expect(
-            screen.getByText('Diverifikasi oleh Dr. Budi Santoso, Jane Smith'),
+            screen.getByText('2 lagi untuk syarat sidang'),
         ).toBeInTheDocument();
 
         const main = screen.getByRole('main');
@@ -118,11 +121,11 @@ describe('StudentDashboard', () => {
         expect(within(main).getByText('6 terverifikasi')).toBeInTheDocument();
         expect(within(main).getByText('Perlu revisi')).toBeInTheDocument();
         expect(
-            within(main).getByText('Belum ada tugas mendatang'),
+            within(main).getByText('Perbaiki dokumen: BAB I'),
         ).toBeInTheDocument();
     });
 
-    it('keeps unavailable destinations disabled and marks Beranda current', async () => {
+    it('links student destinations and marks Beranda current', async () => {
         renderWithProviders(
             <StudentDashboardPage
                 userName="Rina Pratama"
@@ -132,12 +135,27 @@ describe('StudentDashboard', () => {
         await screen.findByText('Revisi BAB I');
 
         const main = screen.getByRole('main');
-        for (const name of ['Lihat detail', 'Lihat logbook', 'Lihat semua']) {
-            expect(within(main).getByRole('button', { name })).toBeDisabled();
-        }
         expect(
-            within(main).queryByRole('button', { name: /Dosen pembimbing/ }),
-        ).toBeNull();
+            within(main).getByRole('link', { name: 'Lihat detail' }),
+        ).toHaveAttribute(
+            'href',
+            expect.stringContaining(`/student/schedule/${SESSION_ID}`),
+        );
+        expect(
+            within(main).getByRole('link', { name: 'Lihat logbook' }),
+        ).toHaveAttribute('href', expect.stringContaining('/student/logbook'));
+        expect(
+            within(main).getByRole('link', { name: /Lihat semua/ }),
+        ).toHaveAttribute(
+            'href',
+            expect.stringContaining('/student/documents'),
+        );
+        expect(
+            within(main).getByRole('link', { name: /^Dosen pembimbing/ }),
+        ).toHaveAttribute(
+            'href',
+            expect.stringContaining('/student/supervisor'),
+        );
 
         // Jadwal, Logbook, dan Dokumen sekarang adalah links, bukan buttons
         expect(

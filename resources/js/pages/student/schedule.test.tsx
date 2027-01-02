@@ -1,24 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import StudentSchedule from './schedule';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as studentPortalService from '@/domains/student/services/student-portal-service';
+import type { StudentSession } from '@/domains/student/types';
+import StudentSchedule from './schedule';
 
-// Mock route helper
-vi.mock('@/routes', () => ({
-    route: (name: string) => {
-        const routes: Record<string, string> = {
-            dashboard: '/dashboard',
-            'student.schedule': '/student/schedule',
-            'student.logbook': '/student/logbook',
-        };
-        return routes[name] || '/';
-    },
-    dashboard: () => ({ url: '/dashboard' }),
-}));
-
-// Mock Inertia
 vi.mock('@inertiajs/react', async (importOriginal) => {
     const actual =
         (await importOriginal()) as typeof import('@inertiajs/react');
@@ -30,9 +17,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
                 auth: {
                     user: { name: 'Mahasiswa Test', id: 'user-1' },
                 },
-                current_team: {
-                    slug: 'tim-test',
-                },
+                teamSlug: 'tim-test',
             },
         }),
         Link: ({ href, children, ...props }: any) => (
@@ -46,11 +31,10 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
     };
 });
 
-// Mock services
 vi.mock('@/domains/student/services/student-portal-service', () => ({
-    fetchStudentSupervisions: vi.fn(),
-    fetchStudentAvailabilities: vi.fn(),
-    createStudentSession: vi.fn(),
+    fetchStudentSessions: vi.fn(),
+    fetchStudentLogbook: vi.fn(),
+    cancelStudentSession: vi.fn(),
 }));
 
 const renderWithProviders = (component: React.ReactElement) => {
@@ -68,162 +52,112 @@ const renderWithProviders = (component: React.ReactElement) => {
     );
 };
 
+const sampleSessions: StudentSession[] = [
+    {
+        id: 'session-upcoming',
+        supervision_id: 'sup-1',
+        supervision: {
+            id: 'sup-1',
+            role_type: 'pembimbing_1',
+            student: { id: 'stu-1', name: 'Mahasiswa Test' },
+            lecturer: { id: 'lec-1', name: 'Dr. Budi Santoso, M.Kom.' },
+        },
+        topic: 'Kerangka Bab 3 — metode penelitian',
+        agenda_notes: null,
+        scheduled_at: '2099-12-17T10:00:00+07:00',
+        duration_minutes: 30,
+        mode: 'offline',
+        location_or_url: 'Ruang FST 2.03',
+        status: 'approved',
+        status_badge: { label: 'Dijadwalkan', variant: 'info' },
+    },
+    {
+        id: 'session-pending',
+        supervision_id: 'sup-1',
+        supervision: {
+            id: 'sup-1',
+            role_type: 'pembimbing_1',
+            student: { id: 'stu-1', name: 'Mahasiswa Test' },
+            lecturer: { id: 'lec-1', name: 'Dr. Budi Santoso, M.Kom.' },
+        },
+        topic: 'Usulan Review Instrumen',
+        agenda_notes: null,
+        scheduled_at: '2099-12-19T13:30:00+07:00',
+        duration_minutes: 30,
+        mode: 'online',
+        location_or_url: 'Google Meet',
+        status: 'pending',
+        status_badge: { label: 'Menunggu', variant: 'warning' },
+    },
+    {
+        id: 'session-history',
+        supervision_id: 'sup-1',
+        supervision: {
+            id: 'sup-1',
+            role_type: 'pembimbing_1',
+            student: { id: 'stu-1', name: 'Mahasiswa Test' },
+            lecturer: { id: 'lec-1', name: 'Dr. Budi Santoso, M.Kom.' },
+        },
+        topic: 'Revisi batasan masalah',
+        agenda_notes: null,
+        scheduled_at: '2025-12-08T13:30:00+07:00',
+        duration_minutes: 30,
+        mode: 'online',
+        location_or_url: 'Google Meet',
+        status: 'completed',
+        status_badge: { label: 'Selesai', variant: 'success' },
+    },
+];
+
 describe('StudentSchedule Page', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-    });
-
-    it('renders page title and header', async () => {
-        vi.mocked(
-            studentPortalService.fetchStudentSupervisions,
-        ).mockResolvedValue([
-            {
-                id: 'supervision-1',
-                lecturer: { id: 'lecturer-1', name: 'Dr. Budi' },
-                status: 'active',
-            } as any,
-        ]);
-
-        renderWithProviders(<StudentSchedule />);
-
-        await waitFor(() => {
-            expect(screen.getByText(/ajukan jadwal/i)).toBeInTheDocument();
-        });
-    });
-
-    it('fetches and displays supervision options in dropdown', async () => {
-        const mockSupervisions = [
-            {
-                id: 'supervision-1',
-                lecturer: { id: 'lecturer-1', name: 'Dr. Budi' },
-                status: 'active',
-            },
-            {
-                id: 'supervision-2',
-                lecturer: { id: 'lecturer-1', name: 'Dr. Ani' },
-                status: 'active',
-            },
-        ];
-
-        vi.mocked(
-            studentPortalService.fetchStudentSupervisions,
-        ).mockResolvedValue(mockSupervisions as any);
-
-        renderWithProviders(<StudentSchedule />);
-
-        await waitFor(() => {
-            expect(screen.getByText('Dr. Budi')).toBeInTheDocument();
-            expect(screen.getByText('Dr. Ani')).toBeInTheDocument();
-        });
-    });
-
-    it('fetches availability when supervision and date are selected', async () => {
-        const mockSupervisions = [
-            {
-                id: 'supervision-1',
-                lecturer: { id: 'lecturer-1', name: 'Dr. Budi' },
-                status: 'active',
-            },
-        ];
-
-        const mockAvailabilities = [
-            {
-                day_of_week: 5, // Friday (ISO day)
-                start_time: '09:00',
-                end_time: '12:00',
-                max_quota: 5,
-                remaining_quota: 2,
-                default_mode: 'offline',
-                default_location: 'Ruang A',
-            },
-        ];
-
-        vi.mocked(
-            studentPortalService.fetchStudentSupervisions,
-        ).mockResolvedValue(mockSupervisions as any);
-        vi.mocked(
-            studentPortalService.fetchStudentAvailabilities,
-        ).mockResolvedValue(mockAvailabilities as any);
-
-        renderWithProviders(<StudentSchedule />);
-
-        await waitFor(() => {
-            expect(screen.getByText('Dr. Budi')).toBeInTheDocument();
-        });
-
-        // Verify component renders successfully
-        expect(screen.getByText(/ajukan jadwal/i)).toBeInTheDocument();
-    });
-
-    it('displays all required form fields', async () => {
-        vi.mocked(
-            studentPortalService.fetchStudentSupervisions,
-        ).mockResolvedValue([
-            {
-                id: 'supervision-1',
-                lecturer: { id: 'lecturer-1', name: 'Dr. Budi' },
-                status: 'active',
-            },
-        ] as any);
-
-        renderWithProviders(<StudentSchedule />);
-
-        await waitFor(() => {
-            // Page title
-            expect(screen.getByText(/ajukan jadwal/i)).toBeInTheDocument();
-            // Topic field label
-            expect(
-                screen.getByLabelText(/topik yang ingin dibahas/i),
-            ).toBeInTheDocument();
-            expect(
-                screen.getByLabelText(/lokasi atau tautan bimbingan/i),
-            ).toBeInTheDocument();
-        });
-    });
-
-    it('disables submit button while data is loading', async () => {
-        vi.mocked(
-            studentPortalService.fetchStudentSupervisions,
-        ).mockImplementation(
-            () => new Promise((resolve) => setTimeout(() => resolve([]), 2000)),
+        vi.mocked(studentPortalService.fetchStudentSessions).mockResolvedValue(
+            sampleSessions,
         );
-
-        renderWithProviders(<StudentSchedule />);
-
-        const submitButton = screen.getByRole('button', {
-            name: /kirim permintaan/i,
-        });
-        expect(submitButton).toBeDisabled();
+        vi.mocked(studentPortalService.fetchStudentLogbook).mockResolvedValue(
+            [],
+        );
     });
 
-    it('validates required fields before submission', async () => {
-        vi.mocked(
-            studentPortalService.fetchStudentSupervisions,
-        ).mockResolvedValue([
-            {
-                id: 'supervision-1',
-                lecturer: { id: 'lecturer-1', name: 'Dr. Budi' },
-                status: 'active',
-            },
-        ] as any);
-
+    it('renders schedule tabs, upcoming sessions, and create schedule link', async () => {
         renderWithProviders(<StudentSchedule />);
 
-        await waitFor(() => {
-            expect(screen.getByText('Dr. Budi')).toBeInTheDocument();
-        });
-
-        const submitButton = screen.getByRole('button', {
-            name: /kirim permintaan/i,
-        });
-        await userEvent.click(submitButton);
-
-        // Verify createStudentSession was not called (validation failed)
         expect(
-            studentPortalService.createStudentSession,
-        ).not.toHaveBeenCalled();
-        expect(
-            screen.getByText('Lokasi atau tautan bimbingan wajib diisi'),
+            screen.getByRole('heading', { level: 1, name: 'Jadwal' }),
         ).toBeInTheDocument();
+        expect(
+            await screen.findByText('Kerangka Bab 3 — metode penelitian'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: 'Ajukan jadwal baru' }),
+        ).toHaveAttribute(
+            'href',
+            expect.stringContaining('/student/schedule/new'),
+        );
+    });
+
+    it('switches between Menunggu and Riwayat tabs', async () => {
+        const user = userEvent.setup();
+        renderWithProviders(<StudentSchedule />);
+
+        await screen.findByText('Kerangka Bab 3 — metode penelitian');
+
+        await user.click(screen.getByRole('tab', { name: 'Menunggu (1)' }));
+        await waitFor(() => {
+            expect(
+                screen.getByText('Usulan Review Instrumen'),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: 'Batalkan permintaan' }),
+            ).toBeInTheDocument();
+        });
+
+        await user.click(screen.getByRole('tab', { name: 'Riwayat' }));
+        await waitFor(() => {
+            expect(
+                screen.getByText('Revisi batasan masalah'),
+            ).toBeInTheDocument();
+        });
     });
 });

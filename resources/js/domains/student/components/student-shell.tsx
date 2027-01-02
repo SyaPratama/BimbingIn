@@ -5,14 +5,14 @@ import navCalendarIcon from '@/assets/dashboard/nav-calendar.svg';
 import navDocumentIcon from '@/assets/dashboard/nav-document.svg';
 import navHomeIcon from '@/assets/dashboard/nav-home.svg';
 import navProfileIcon from '@/assets/dashboard/nav-profile.svg';
+import { dashboard as dashboardRoute } from '@/routes';
 import {
     documents as documentsRoute,
     logbook as logbookRoute,
+    notifications as notificationsRoute,
     profile as profileRoute,
     schedule as scheduleRoute,
 } from '@/routes/student';
-import { dashboard as dashboardRoute } from '@/routes';
-import { NotificationsButton } from '@/domains/notifications/components/notifications-dialog';
 import { getInitials } from '../utils/student-document-view';
 
 type StudentTab = 'home' | 'schedule' | 'logbook' | 'documents' | 'profile';
@@ -50,15 +50,53 @@ const PageFrame = ({ children }: { children: React.ReactNode }) => (
     </div>
 );
 
+const StudentBellLink = ({
+    teamSlug,
+    unreadNotifications = 0,
+}: {
+    teamSlug: string;
+    unreadNotifications?: number;
+}) => {
+    const label =
+        unreadNotifications > 0
+            ? `${unreadNotifications} notifikasi belum dibaca`
+            : 'Notifikasi';
+
+    return (
+        <Link
+            href={notificationsRoute({ current_team: teamSlug }).url}
+            aria-label={label}
+            className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 [&>img]:size-11"
+        >
+            <img
+                src={bellButtonIcon}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+            />
+            {unreadNotifications > 0 ? (
+                <span
+                    aria-hidden="true"
+                    className="absolute -top-0.5 -right-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-gold-500 px-1.5 py-0.5 text-[11px] leading-3 font-semibold text-navy-900"
+                >
+                    {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                </span>
+            ) : null}
+        </Link>
+    );
+};
+
 const StudentHeader = ({
     greeting,
     dateLabel,
     initials,
+    teamSlug,
     unreadNotifications = 0,
 }: {
     greeting: string;
     dateLabel: string;
     initials: string;
+    teamSlug: string;
     unreadNotifications?: number;
 }) => (
     <header className="flex h-16 items-center gap-3 px-4 py-2 lg:h-auto lg:gap-4 lg:px-0 lg:py-2">
@@ -70,10 +108,9 @@ const StudentHeader = ({
                 {greeting}
             </h1>
         </div>
-        <NotificationsButton
-            unreadCount={unreadNotifications}
-            iconSrc={bellButtonIcon}
-            className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 [&>img]:size-11"
+        <StudentBellLink
+            teamSlug={teamSlug}
+            unreadNotifications={unreadNotifications}
         />
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy-800 text-sm leading-5 font-semibold text-white">
             {initials}
@@ -85,11 +122,13 @@ const StudentPageHeader = ({
     label,
     title,
     initials,
+    teamSlug,
     unreadNotifications = 0,
 }: {
     label: string;
     title: string;
     initials: string;
+    teamSlug: string;
     unreadNotifications?: number;
 }) => (
     <header className="flex items-center gap-3 px-2 pt-2 pb-1 lg:px-0 lg:pt-0">
@@ -101,10 +140,9 @@ const StudentPageHeader = ({
                 {title}
             </h1>
         </div>
-        <NotificationsButton
-            unreadCount={unreadNotifications}
-            iconSrc={bellButtonIcon}
-            className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 [&>img]:size-11"
+        <StudentBellLink
+            teamSlug={teamSlug}
+            unreadNotifications={unreadNotifications}
         />
         <span
             aria-hidden="true"
@@ -226,6 +264,7 @@ export const StudentShell = ({
                     label={header.label}
                     title={header.title}
                     initials={initials}
+                    teamSlug={teamSlug}
                     unreadNotifications={unreadNotifications}
                 />
             ) : (
@@ -233,6 +272,7 @@ export const StudentShell = ({
                     greeting={greeting}
                     dateLabel={dateLabel}
                     initials={initials}
+                    teamSlug={teamSlug}
                     unreadNotifications={unreadNotifications}
                 />
             )}

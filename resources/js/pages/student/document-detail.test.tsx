@@ -284,6 +284,17 @@ describe('StudentDocumentDetail page', () => {
             expect(saveBlobAsFile).toHaveBeenCalledWith(blob, 'bab2-v2.pdf');
         });
 
+        expect(
+            await screen.findByRole('heading', {
+                level: 1,
+                name: 'Berkas siap diunduh',
+            }),
+        ).toBeInTheDocument();
+
+        await user.click(
+            screen.getByRole('button', { name: 'Kembali ke dokumen' }),
+        );
+
         await user.click(screen.getByRole('button', { name: 'Unduh' }));
 
         await waitFor(() => {

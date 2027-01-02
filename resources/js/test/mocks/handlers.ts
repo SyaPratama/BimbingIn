@@ -101,6 +101,15 @@ export const handlers = [
         () => new HttpResponse(null, { status: 204 }),
     ),
 
+    http.get(
+        `${API_BASE}${API_ENDPOINTS.STUDENT.SUPERVISION_APPLICATIONS}`,
+        () => HttpResponse.json(success([], 'Supervision applications')),
+    ),
+
+    http.get(`${API_BASE}${API_ENDPOINTS.STUDENT.LECTURERS}`, () =>
+        HttpResponse.json(success({ lecturers: [] }, 'Lecturers')),
+    ),
+
     http.post(`${API_BASE}${API_ENDPOINTS.AUTH.SPA_LOGIN}`, () => {
         const data: LoginData = {
             user: mockStudentProfile,

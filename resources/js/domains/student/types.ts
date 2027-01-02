@@ -19,9 +19,59 @@ export type StudentSupervision = {
         name: string;
     };
     role_type: SupervisionRole;
+    guidance_type?: 'akademik' | 'skripsi' | 'kerja_praktik' | 'mbkm';
+    minimum_sessions?: number;
     thesis_title: string;
     academic_period: string;
     status: SupervisionStatus;
+};
+
+export type StudentLecturerOption = {
+    id: string;
+    name: string;
+    department: string | null;
+    expertise: string | null;
+    supervision_quota: number;
+    active_students: number;
+    remaining_quota: number;
+    can_accept_application: boolean;
+};
+
+export type StudentSupervisionApplicationStatus =
+    | 'submitted'
+    | 'accepted'
+    | 'rejected'
+    | 'cancelled'
+    | 'terminated';
+
+export type StudentSupervisionApplication = {
+    id: string;
+    student?: {
+        id: string;
+        name: string;
+    };
+    lecturer?: {
+        id: string;
+        name: string;
+    };
+    guidance_type: 'akademik' | 'skripsi' | 'kerja_praktik' | 'mbkm';
+    role_type: SupervisionRole;
+    thesis_title: string | null;
+    reason: string | null;
+    status: StudentSupervisionApplicationStatus;
+    decision_reason: string | null;
+    submitted_at: string | null;
+    decided_at: string | null;
+    ended_at: string | null;
+    supervision_id: string | null;
+};
+
+export type CreateSupervisionApplicationPayload = {
+    lecturer_id: string;
+    guidance_type: 'akademik' | 'skripsi' | 'kerja_praktik' | 'mbkm';
+    role_type: SupervisionRole;
+    thesis_title?: string | null;
+    reason?: string | null;
 };
 
 export type StudentAvailability = {

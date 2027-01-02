@@ -10,9 +10,47 @@ use Inertia\Response;
 
 class StudentPortalController extends Controller
 {
+    public function supervisor(Request $request): Response
+    {
+        return $this->render($request, 'student/supervisor');
+    }
+
+    public function supervisors(Request $request): Response
+    {
+        return $this->render($request, 'student/supervisors');
+    }
+
+    public function supervisorDetail(Request $request): Response
+    {
+        return $this->render($request, 'student/supervisor-detail', [
+            'lecturerId' => (string) $request->route('lecturerId'),
+        ]);
+    }
+
+    public function supervisorApply(Request $request): Response
+    {
+        return $this->render($request, 'student/supervisor-apply', [
+            'lecturerId' => (string) $request->route('lecturerId'),
+        ]);
+    }
+
+    public function supervisionApplications(Request $request): Response
+    {
+        return $this->render($request, 'student/supervision-applications');
+    }
+
     public function schedule(Request $request): Response
     {
         return $this->render($request, 'student/schedule');
+    }
+
+    public function scheduleCreate(Request $request): Response
+    {
+        $supervisionId = $request->query('supervisionId');
+
+        return $this->render($request, 'student/schedule-create', [
+            'supervisionId' => is_string($supervisionId) && Str::isUuid($supervisionId) ? $supervisionId : null,
+        ]);
     }
 
     public function session(Request $request): Response
@@ -22,9 +60,28 @@ class StudentPortalController extends Controller
         ]);
     }
 
+    public function sessionNote(Request $request): Response
+    {
+        return $this->render($request, 'student/session-note', [
+            'sessionId' => (string) $request->route('sessionId'),
+        ]);
+    }
+
     public function logbook(Request $request): Response
     {
         return $this->render($request, 'student/logbook');
+    }
+
+    public function logbookDetail(Request $request): Response
+    {
+        return $this->render($request, 'student/logbook-detail', [
+            'sessionId' => (string) $request->route('sessionId'),
+        ]);
+    }
+
+    public function logbookExport(Request $request): Response
+    {
+        return $this->render($request, 'student/logbook-export');
     }
 
     public function documents(Request $request): Response
@@ -51,6 +108,16 @@ class StudentPortalController extends Controller
     public function profile(Request $request): Response
     {
         return $this->render($request, 'student/profile');
+    }
+
+    public function notifications(Request $request): Response
+    {
+        return $this->render($request, 'student/notifications');
+    }
+
+    public function help(Request $request): Response
+    {
+        return $this->render($request, 'student/help');
     }
 
     /**

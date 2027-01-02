@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Loader2 } from 'lucide-react';
+import { FileText, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import downloadIcon from '@/assets/student/documents/download.svg';
@@ -13,6 +13,7 @@ import {
     StudentAppBar,
     StudentSubpageFrame,
 } from '@/domains/student/components/student-subpage-shell';
+import { StudentConfirmationView } from '@/domains/student/components/student-ui-primitives';
 import {
     useStudentDocument,
     useStudentSupervisions,
@@ -74,6 +75,8 @@ export default function StudentDocumentDetail({ documentId }: Props) {
     } = useStudentDocument(documentId);
     const { data: supervisions = [] } = useStudentSupervisions();
     const [downloadingId, setDownloadingId] = useState<string | null>(null);
+    const [downloadedVersion, setDownloadedVersion] =
+        useState<StudentDocumentVersion | null>(null);
 
     const backHref = documentsRoute({ current_team: teamSlug }).url;
 
@@ -87,6 +90,7 @@ export default function StudentDocumentDetail({ documentId }: Props) {
         try {
             const blob = await fetchDocumentVersionBlob(version.id);
             saveBlobAsFile(blob, version.original_filename);
+            setDownloadedVersion(version);
         } catch (error) {
             toast.error(getUserFriendlyMessage(handleApiError(error)));
         } finally {
@@ -157,6 +161,45 @@ export default function StudentDocumentDetail({ documentId }: Props) {
     const previewLabel = latest
         ? `Pratinjau ${getDocumentFileKind(latest.original_filename)}`
         : 'Pratinjau dokumen';
+
+    if (downloadedVersion) {
+        return (
+            <>
+                <Head title="Berkas siap diunduh" />
+                <StudentSubpageFrame>
+                    <StudentAppBar
+                        title="Berkas siap diunduh"
+                        backHref={backHref}
+                    />
+                    <StudentConfirmationView
+                        tone="success"
+                        title="Berkas siap diunduh"
+                        description={`${downloadedVersion.original_filename} tersimpan di folder Unduhan perangkatmu.`}
+                        rows={[
+                            {
+                                icon: (
+                                    <FileText
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                ),
+                                label: 'Rincian berkas',
+                                value: `${document.title} · Versi ${downloadedVersion.version_number} · ${formatDocumentSize(downloadedVersion.file_size_bytes)}`,
+                            },
+                        ]}
+                        primaryAction={{
+                            label: 'Kembali ke dokumen',
+                            onClick: () => setDownloadedVersion(null),
+                        }}
+                        secondaryAction={{
+                            label: 'Lihat semua dokumen',
+                            href: backHref,
+                        }}
+                    />
+                </StudentSubpageFrame>
+            </>
+        );
+    }
 
     return (
         <>

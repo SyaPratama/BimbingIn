@@ -1,22 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     cancelStudentSession,
+    cancelStudentSupervisionApplication,
     createStudentSession,
+    createStudentSupervisionApplication,
     fetchStudentAvailabilities,
     fetchStudentDocument,
     fetchStudentDocuments,
+    fetchStudentLecturers,
     fetchStudentLogbook,
     fetchStudentSession,
     fetchStudentSessions,
+    fetchStudentSupervisionApplications,
     fetchStudentSupervisions,
     saveStudentNote,
     uploadStudentDocument,
     type CreateSessionPayload,
+    type CreateSupervisionApplicationPayload,
     type SaveNotePayload,
     type UploadStudentDocumentPayload,
 } from '../services/student-portal-service';
 
 const QUERY_KEYS = {
+    LECTURERS: (search?: string) => ['student-lecturers', search ?? ''] as const,
+    SUPERVISION_APPLICATIONS: ['student-supervision-applications'] as const,
     SUPERVISIONS: ['student-supervisions'] as const,
     SESSIONS: ['student-sessions'] as const,
     SESSION: (id: string) => ['student-session', id] as const,
@@ -25,6 +32,55 @@ const QUERY_KEYS = {
     LOGBOOK: ['student-logbook'] as const,
     DOCUMENTS: ['student-documents'] as const,
     DOCUMENT: (id: string) => ['student-document', id] as const,
+};
+
+export const useStudentLecturers = (search?: string) =>
+    useQuery({
+        queryKey: QUERY_KEYS.LECTURERS(search),
+        queryFn: () => fetchStudentLecturers(search),
+    });
+
+export const useStudentSupervisionApplications = () =>
+    useQuery({
+        queryKey: QUERY_KEYS.SUPERVISION_APPLICATIONS,
+        queryFn: fetchStudentSupervisionApplications,
+    });
+
+export const useCreateSupervisionApplication = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (payload: CreateSupervisionApplicationPayload) =>
+            createStudentSupervisionApplication(payload),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({
+                queryKey: QUERY_KEYS.SUPERVISION_APPLICATIONS,
+            });
+            void queryClient.invalidateQueries({
+                queryKey: QUERY_KEYS.SUPERVISIONS,
+            });
+            void queryClient.invalidateQueries({
+                queryKey: ['student-dashboard'],
+            });
+        },
+    });
+};
+
+export const useCancelSupervisionApplication = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (applicationId: string) =>
+            cancelStudentSupervisionApplication(applicationId),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({
+                queryKey: QUERY_KEYS.SUPERVISION_APPLICATIONS,
+            });
+            void queryClient.invalidateQueries({
+                queryKey: ['student-dashboard'],
+            });
+        },
+    });
 };
 
 export const useStudentSupervisions = () =>
