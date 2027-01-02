@@ -237,6 +237,14 @@ describe('Document schemas', () => {
         type: 'application/pdf',
     });
 
+    const docx = new File(['zip'], 'proposal.docx', {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+    const withSize = (file: File, size: number) => {
+        Object.defineProperty(file, 'size', { value: size });
+        return file;
+    };
+
     it('accepts a PDF upload and rejects non-PDF files', () => {
         expect(
             DocumentUploadSchema.safeParse({
@@ -254,6 +262,56 @@ describe('Document schemas', () => {
                 file: new File(['text'], 'proposal.txt', {
                     type: 'text/plain',
                 }),
+            }).success,
+        ).toBe(false);
+    });
+
+    it('accepts DOCX uploads up to 25 MB', () => {
+        expect(
+            DocumentUploadSchema.safeParse({
+                supervision_id: supervisionId,
+                stage: 'proposal',
+                title: 'Proposal Skripsi',
+                file: docx,
+            }).success,
+        ).toBe(true);
+        expect(
+            DocumentUploadSchema.safeParse({
+                supervision_id: supervisionId,
+                stage: 'proposal',
+                title: 'Proposal Skripsi',
+                file: withSize(
+                    new File(['%PDF'], 'besar.pdf', {
+                        type: 'application/pdf',
+                    }),
+                    25 * 1024 * 1024 + 1,
+                ),
+            }).success,
+        ).toBe(false);
+    });
+
+    it('restricts annotated files to PDF up to 15 MB', () => {
+        expect(
+            DocumentReviewSchema.safeParse({
+                decision: 'approved',
+                annotated_file: pdf,
+            }).success,
+        ).toBe(true);
+        expect(
+            DocumentReviewSchema.safeParse({
+                decision: 'approved',
+                annotated_file: docx,
+            }).success,
+        ).toBe(false);
+        expect(
+            DocumentReviewSchema.safeParse({
+                decision: 'approved',
+                annotated_file: withSize(
+                    new File(['%PDF'], 'revisi.pdf', {
+                        type: 'application/pdf',
+                    }),
+                    15 * 1024 * 1024 + 1,
+                ),
             }).success,
         ).toBe(false);
     });

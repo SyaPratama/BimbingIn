@@ -6,10 +6,15 @@ import navDocumentIcon from '@/assets/dashboard/nav-document.svg';
 import navHomeIcon from '@/assets/dashboard/nav-home.svg';
 import navProfileIcon from '@/assets/dashboard/nav-profile.svg';
 import {
-    schedule as scheduleRoute,
+    documents as documentsRoute,
     logbook as logbookRoute,
+    profile as profileRoute,
+    schedule as scheduleRoute,
 } from '@/routes/student';
 import { dashboard as dashboardRoute } from '@/routes';
+import { getInitials } from '../utils/student-document-view';
+
+type StudentTab = 'home' | 'schedule' | 'logbook' | 'documents' | 'profile';
 
 type NavItem = {
     label: string;
@@ -19,10 +24,16 @@ type NavItem = {
     disabled?: boolean;
 };
 
+type StudentShellHeader = {
+    label: string;
+    title: string;
+};
+
 type StudentShellProps = {
     userName: string;
     teamSlug: string;
-    activeTab: 'home' | 'schedule' | 'logbook';
+    activeTab: StudentTab;
+    header?: StudentShellHeader;
     children: React.ReactNode;
 };
 
@@ -73,12 +84,51 @@ const StudentHeader = ({
     </header>
 );
 
+const StudentPageHeader = ({
+    label,
+    title,
+    initials,
+}: {
+    label: string;
+    title: string;
+    initials: string;
+}) => (
+    <header className="flex items-center gap-3 px-2 pt-2 pb-1 lg:px-0 lg:pt-0">
+        <div className="min-w-0 flex-1">
+            <p className="truncate text-xs leading-4 font-medium tracking-[0.002em] text-[#5A6A80]">
+                {label}
+            </p>
+            <h1 className="truncate font-display text-[20px] leading-7 font-semibold tracking-[-0.003em] text-navy-900">
+                {title}
+            </h1>
+        </div>
+        <span
+            role="img"
+            aria-label="Notifikasi"
+            className="inline-flex shrink-0"
+        >
+            <img
+                src={bellButtonIcon}
+                alt=""
+                className="size-11"
+                draggable={false}
+            />
+        </span>
+        <span
+            aria-hidden="true"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy-100 text-sm leading-5 font-semibold text-navy-800"
+        >
+            {initials}
+        </span>
+    </header>
+);
+
 const StudentBottomNav = ({
     teamSlug,
     activeTab,
 }: {
     teamSlug: string;
-    activeTab: 'home' | 'schedule' | 'logbook';
+    activeTab: StudentTab;
 }) => {
     const navItems: NavItem[] = [
         {
@@ -102,14 +152,14 @@ const StudentBottomNav = ({
         {
             label: 'Dokumen',
             icon: navDocumentIcon,
-            disabled: true,
-            active: false,
+            href: documentsRoute({ current_team: teamSlug }).url,
+            active: activeTab === 'documents',
         },
         {
             label: 'Profil',
             icon: navProfileIcon,
-            disabled: true,
-            active: false,
+            href: profileRoute({ current_team: teamSlug }).url,
+            active: activeTab === 'profile',
         },
     ];
 
@@ -138,22 +188,6 @@ const StudentBottomNav = ({
                         />
                         {item.label}
                     </span>
-                ) : item.disabled ? (
-                    <button
-                        key={item.label}
-                        type="button"
-                        disabled
-                        title="Halaman ini belum tersedia"
-                        className="relative flex h-full cursor-not-allowed flex-col items-center justify-center gap-1 px-3 text-xs leading-4 font-medium text-[#5A6A80] lg:flex-row lg:gap-2 lg:px-4"
-                    >
-                        <img
-                            src={item.icon}
-                            alt=""
-                            className="size-[22px]"
-                            draggable={false}
-                        />
-                        {item.label}
-                    </button>
                 ) : (
                     <Link
                         key={item.label}
@@ -178,15 +212,12 @@ export const StudentShell = ({
     userName,
     teamSlug,
     activeTab,
+    header,
     children,
 }: StudentShellProps) => {
     const names = userName.trim().split(/\s+/).filter(Boolean);
     const greeting = `Halo, ${names[0] ?? 'Mahasiswa'}`;
-    const initials =
-        names
-            .slice(0, 2)
-            .map((name) => name[0]?.toUpperCase() ?? '')
-            .join('') || 'M';
+    const initials = getInitials(userName || 'Mahasiswa');
     const dateLabel = new Intl.DateTimeFormat('id-ID', {
         timeZone: 'Asia/Jakarta',
         weekday: 'long',
@@ -197,11 +228,19 @@ export const StudentShell = ({
 
     return (
         <PageFrame>
-            <StudentHeader
-                greeting={greeting}
-                dateLabel={dateLabel}
-                initials={initials}
-            />
+            {header ? (
+                <StudentPageHeader
+                    label={header.label}
+                    title={header.title}
+                    initials={initials}
+                />
+            ) : (
+                <StudentHeader
+                    greeting={greeting}
+                    dateLabel={dateLabel}
+                    initials={initials}
+                />
+            )}
             {children}
             <StudentBottomNav teamSlug={teamSlug} activeTab={activeTab} />
         </PageFrame>

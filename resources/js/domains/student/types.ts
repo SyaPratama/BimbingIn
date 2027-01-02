@@ -1,4 +1,6 @@
 import type {
+    DocumentReviewStatus,
+    DocumentStage,
     GuidanceMode,
     GuidanceSessionStatus,
     NoteStatus,
@@ -102,4 +104,34 @@ export type SaveNotePayload = {
     discussion_summary: string;
     next_action_plan: string;
     action: 'draft' | 'submit';
+};
+
+export type StudentDocumentVersion = {
+    id: string;
+    version_number: number;
+    original_filename: string;
+    file_size_bytes: number;
+    sha256_hash: string;
+    uploader_note: string | null;
+    reviewer_note: string | null;
+    annotated: boolean;
+    created_at: string | null;
+};
+
+export type StudentDocument = {
+    id: string;
+    supervision_id: string;
+    title: string;
+    stage: DocumentStage;
+    latest_version_number: number;
+    review_status: DocumentReviewStatus;
+    versions?: StudentDocumentVersion[];
+};
+
+export type UploadStudentDocumentPayload = {
+    supervision_id: string;
+    stage: DocumentStage;
+    title: string;
+    uploader_note?: string | null;
+    file: File;
 };

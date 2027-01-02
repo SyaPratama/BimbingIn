@@ -72,10 +72,19 @@ export const IDEMPOTENCY_CONFIG = {
 } as const;
 
 export const FILE_UPLOAD_CONFIG = {
+    MAX_FILE_SIZE: 25 * 1024 * 1024,
+    MAX_FILE_SIZE_KB: 25600,
+    MAX_FILE_SIZE_MB: 25,
+    ALLOWED_EXTENSIONS: ['pdf', 'docx'],
+    ALLOWED_MIME_TYPES: [
+        'application/pdf',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ],
+} as const;
+
+export const ANNOTATED_PDF_UPLOAD_CONFIG = {
     MAX_FILE_SIZE: 15 * 1024 * 1024,
-    MAX_FILE_SIZE_KB: 15360,
     MAX_FILE_SIZE_MB: 15,
-    ALLOWED_EXTENSIONS: ['pdf'],
     ALLOWED_MIME_TYPES: ['application/pdf'],
 } as const;
 
@@ -109,7 +118,7 @@ export const ERROR_MESSAGES = {
     SERVER_ERROR: 'Terjadi kesalahan pada server',
     NETWORK_ERROR: 'Terjadi kesalahan pada koneksi jaringan',
     UNKNOWN_ERROR: 'Terjadi kesalahan, silakan coba lagi',
-    FILE_TOO_LARGE: 'File terlalu besar, maksimal 15MB',
+    FILE_TOO_LARGE: 'File terlalu besar, maksimal 25MB',
     INVALID_FILE_TYPE: 'Tipe file tidak didukung',
 } as const;
 

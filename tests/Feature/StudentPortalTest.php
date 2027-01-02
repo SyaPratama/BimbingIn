@@ -38,6 +38,25 @@ class StudentPortalTest extends TestCase
                 'sessionId' => (string) Str::uuid(),
             ]))
             ->assertForbidden();
+
+        $this->actingAs($lecturer)
+            ->get(route('student.documents', ['current_team' => $team->slug]))
+            ->assertForbidden();
+
+        $this->actingAs($lecturer)
+            ->get(route('student.documents.upload', ['current_team' => $team->slug]))
+            ->assertForbidden();
+
+        $this->actingAs($lecturer)
+            ->get(route('student.documents.show', [
+                'current_team' => $team->slug,
+                'documentId' => (string) Str::uuid(),
+            ]))
+            ->assertForbidden();
+
+        $this->actingAs($lecturer)
+            ->get(route('student.profile', ['current_team' => $team->slug]))
+            ->assertForbidden();
     }
 
     public function test_student_can_view_schedule_page(): void
@@ -110,5 +129,124 @@ class StudentPortalTest extends TestCase
                 'sessionId' => 'not-a-uuid',
             ]))
             ->assertNotFound();
+    }
+
+    public function test_student_can_view_documents_page(): void
+    {
+        $student = User::factory()->mahasiswa()->create([
+            'name' => 'Andi Wijaya',
+        ]);
+        $team = $student->currentTeam;
+
+        $response = $this->actingAs($student)
+            ->get(route('student.documents', ['current_team' => $team->slug]));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('student/documents')
+            ->where('userName', 'Andi Wijaya')
+            ->where('teamSlug', $team->slug),
+        );
+    }
+
+    public function test_student_can_view_document_detail_page(): void
+    {
+        $student = User::factory()->mahasiswa()->create([
+            'name' => 'Andi Wijaya',
+        ]);
+        $team = $student->currentTeam;
+        $documentId = (string) Str::uuid();
+
+        $response = $this->actingAs($student)
+            ->get(route('student.documents.show', [
+                'current_team' => $team->slug,
+                'documentId' => $documentId,
+            ]));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('student/document-detail')
+            ->where('documentId', $documentId)
+            ->where('userName', 'Andi Wijaya')
+            ->where('teamSlug', $team->slug),
+        );
+    }
+
+    public function test_document_detail_page_rejects_invalid_document_id(): void
+    {
+        $student = User::factory()->mahasiswa()->create();
+        $team = $student->currentTeam;
+
+        $this->actingAs($student)
+            ->get(route('student.documents.show', [
+                'current_team' => $team->slug,
+                'documentId' => 'not-a-uuid',
+            ]))
+            ->assertNotFound();
+    }
+
+    public function test_student_can_view_document_upload_page_with_and_without_document_id(): void
+    {
+        $student = User::factory()->mahasiswa()->create([
+            'name' => 'Andi Wijaya',
+        ]);
+        $team = $student->currentTeam;
+        $documentId = (string) Str::uuid();
+
+        $this->actingAs($student)
+            ->get(route('student.documents.upload', ['current_team' => $team->slug]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('student/document-upload')
+                ->where('documentId', null)
+                ->where('userName', 'Andi Wijaya')
+                ->where('teamSlug', $team->slug),
+            );
+
+        $this->actingAs($student)
+            ->get(route('student.documents.upload', [
+                'current_team' => $team->slug,
+                'documentId' => $documentId,
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('student/document-upload')
+                ->where('documentId', $documentId),
+            );
+    }
+
+    public function test_document_upload_page_ignores_non_uuid_document_id(): void
+    {
+        $student = User::factory()->mahasiswa()->create();
+        $team = $student->currentTeam;
+
+        $this->actingAs($student)
+            ->get(route('student.documents.upload', [
+                'current_team' => $team->slug,
+                'documentId' => 'not-a-uuid',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('student/document-upload')
+                ->where('documentId', null),
+            );
+    }
+
+    public function test_student_can_view_profile_page(): void
+    {
+        $student = User::factory()->mahasiswa()->create([
+            'name' => 'Andi Wijaya',
+        ]);
+        $team = $student->currentTeam;
+
+        $response = $this->actingAs($student)
+            ->get(route('student.profile', ['current_team' => $team->slug]));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('student/profile')
+            ->where('userName', 'Andi Wijaya')
+            ->where('teamSlug', $team->slug),
+        );
     }
 }

@@ -3,13 +3,17 @@ import {
     cancelStudentSession,
     createStudentSession,
     fetchStudentAvailabilities,
+    fetchStudentDocument,
+    fetchStudentDocuments,
     fetchStudentLogbook,
     fetchStudentSession,
     fetchStudentSessions,
     fetchStudentSupervisions,
     saveStudentNote,
+    uploadStudentDocument,
     type CreateSessionPayload,
     type SaveNotePayload,
+    type UploadStudentDocumentPayload,
 } from '../services/student-portal-service';
 
 const QUERY_KEYS = {
@@ -19,6 +23,8 @@ const QUERY_KEYS = {
     AVAILABILITIES: (supervisionId: string, date: string) =>
         ['student-availabilities', supervisionId, date] as const,
     LOGBOOK: ['student-logbook'] as const,
+    DOCUMENTS: ['student-documents'] as const,
+    DOCUMENT: (id: string) => ['student-document', id] as const,
 };
 
 export const useStudentSupervisions = () =>
@@ -89,6 +95,40 @@ export const useCancelSession = (sessionId: string) => {
             });
             void queryClient.invalidateQueries({
                 queryKey: QUERY_KEYS.LOGBOOK,
+            });
+        },
+    });
+};
+
+export const useStudentDocuments = () =>
+    useQuery({
+        queryKey: QUERY_KEYS.DOCUMENTS,
+        queryFn: fetchStudentDocuments,
+    });
+
+export const useStudentDocument = (documentId: string) =>
+    useQuery({
+        queryKey: QUERY_KEYS.DOCUMENT(documentId),
+        queryFn: () => fetchStudentDocument(documentId),
+        enabled: !!documentId,
+    });
+
+export const useUploadStudentDocument = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (payload: UploadStudentDocumentPayload) =>
+            uploadStudentDocument(payload),
+        onSuccess: (document) => {
+            queryClient.setQueryData(
+                QUERY_KEYS.DOCUMENT(document.id),
+                document,
+            );
+            void queryClient.invalidateQueries({
+                queryKey: QUERY_KEYS.DOCUMENTS,
+            });
+            void queryClient.invalidateQueries({
+                queryKey: QUERY_KEYS.DOCUMENT(document.id),
             });
         },
     });

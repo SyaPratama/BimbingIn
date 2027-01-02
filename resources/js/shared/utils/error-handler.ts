@@ -43,7 +43,7 @@ const MESSAGE_BY_CODE: Partial<Record<ErrorCode, string>> = {
     [ERROR_CODES.DOCUMENT_REVISION_REQUIRED]:
         'Dokumen memerlukan permintaan revisi',
     [ERROR_CODES.DOCUMENT_FILE_INVALID]:
-        'File dokumen tidak valid atau bukan PDF',
+        'File dokumen tidak valid atau bukan PDF/DOCX',
     [ERROR_CODES.DOCUMENT_FILE_TOO_LARGE]: ERROR_MESSAGES.FILE_TOO_LARGE,
     [ERROR_CODES.DOCUMENT_PRIVATE_STORAGE_REQUIRED]:
         'Penyimpanan dokumen privat belum tersedia',
