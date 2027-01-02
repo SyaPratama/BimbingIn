@@ -11,6 +11,7 @@ use App\Models\DocumentVersion;
 use App\Models\GuidanceDocument;
 use App\Models\Supervision;
 use App\Models\User;
+use App\Notifications\PortalEventNotification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +20,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class DocumentStorageService
 {
-    private const MAX_BYTES = 15 * 1024 * 1024;
+    private const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
+
+    private const MAX_ANNOTATED_PDF_BYTES = 15 * 1024 * 1024;
 
     public function __construct(
         private readonly GuidanceDocumentStateMachine $stateMachine,
@@ -29,9 +32,9 @@ final class DocumentStorageService
     public function storeStudentUpload(User $student, string $supervisionId, DocumentStage|string $stage, string $title, UploadedFile $file, ?string $uploaderNote = null): GuidanceDocument
     {
         $stageEnum = $this->stage($stage);
-        $this->assertPdf($file);
+        $fileInfo = $this->documentFileInfo($file);
 
-        return DB::transaction(function () use ($student, $supervisionId, $stageEnum, $title, $file, $uploaderNote): GuidanceDocument {
+        return DB::transaction(function () use ($student, $supervisionId, $stageEnum, $title, $file, $fileInfo, $uploaderNote): GuidanceDocument {
             $supervision = Supervision::query()
                 ->withoutGlobalScopes()
                 ->whereKey($supervisionId)
@@ -59,7 +62,7 @@ final class DocumentStorageService
                 : 1;
             $path = $file->storeAs(
                 'guidance-documents/'.$supervision->getKey().'/'.$stageEnum->value,
-                $versionNumber.'-'.Str::uuid7().'.pdf',
+                $versionNumber.'-'.Str::uuid7().'.'.$fileInfo['extension'],
                 'private',
             );
 
@@ -67,7 +70,7 @@ final class DocumentStorageService
                 throw new DocumentDomainException(DocumentErrorCode::PrivateStorageRequired, 'The document could not be stored on the private disk.');
             }
 
-            $metadata = $this->metadata($file, $path, $versionNumber);
+            $metadata = $this->metadata($file, $path, $versionNumber, $fileInfo['mime_type'], $fileInfo['extension']);
 
             if (! $document instanceof GuidanceDocument) {
                 $document = GuidanceDocument::query()->create([
@@ -99,6 +102,14 @@ final class DocumentStorageService
                 'version_number' => $versionNumber,
                 'sha256_hash' => $metadata['sha256_hash'],
             ]);
+            $supervision->loadMissing('lecturer');
+            $supervision->lecturer->notify(new PortalEventNotification(
+                'guidance_document_uploaded',
+                'Dokumen bimbingan baru',
+                $student->name.' mengunggah dokumen '.$title.'.',
+                'guidance_document',
+                (string) $document->getKey(),
+            ));
 
             return $document->refresh();
         });
@@ -162,6 +173,14 @@ final class DocumentStorageService
                 'review_status' => $decisionStatus->value,
                 'annotated_file_path' => $values['annotated_file_path'] ?? null,
             ]);
+            $supervision->loadMissing('student');
+            $supervision->student->notify(new PortalEventNotification(
+                'guidance_document_reviewed',
+                'Status dokumen bimbingan diperbarui',
+                'Dosen memperbarui status dokumen '.$document->title.' menjadi '.$decisionStatus->value.'.',
+                'guidance_document',
+                (string) $document->getKey(),
+            ));
 
             return $document->refresh();
         });
@@ -211,6 +230,10 @@ final class DocumentStorageService
             throw new DocumentDomainException(DocumentErrorCode::AccessDenied, 'The document version is not accessible.');
         }
 
+        $this->audit->record($actor->getKey(), $document, 'document_download_url_created', null, [
+            'version_id' => $version->getKey(),
+        ]);
+
         return Storage::disk($version->storage_disk)->temporaryUrl($version->file_path, now()->addMinutes(10));
     }
 
@@ -242,12 +265,16 @@ final class DocumentStorageService
             throw new DocumentDomainException(DocumentErrorCode::AnnotationUnavailable, 'The requested document file is unavailable.');
         }
 
+        $this->audit->record($actor->getKey(), $document, $annotated ? 'document_annotation_downloaded' : 'document_version_downloaded', null, [
+            'version_id' => $version->getKey(),
+        ]);
+
         return Storage::disk($version->storage_disk)->download($path, $version->original_filename);
     }
 
     private function assertPdf(UploadedFile $file): void
     {
-        if (! $file->isValid() || $file->getSize() === false || $file->getSize() > self::MAX_BYTES) {
+        if (! $file->isValid() || $file->getSize() === false || $file->getSize() > self::MAX_ANNOTATED_PDF_BYTES) {
             throw new DocumentDomainException(DocumentErrorCode::FileTooLarge, 'The document must be a valid PDF of at most 15 MiB.');
         }
 
@@ -259,8 +286,63 @@ final class DocumentStorageService
         }
     }
 
+    /** @return array{mime_type: string, extension: string} */
+    private function documentFileInfo(UploadedFile $file): array
+    {
+        if (! $file->isValid() || $file->getSize() === false || $file->getSize() > self::MAX_DOCUMENT_BYTES) {
+            throw new DocumentDomainException(DocumentErrorCode::FileTooLarge, 'The document must be a valid PDF or DOCX file of at most 25 MiB.');
+        }
+
+        $realPath = $file->getRealPath();
+        $mime = $realPath === false ? false : (new \finfo(FILEINFO_MIME_TYPE))->file($realPath);
+
+        if ($mime === 'application/pdf') {
+            return ['mime_type' => 'application/pdf', 'extension' => 'pdf'];
+        }
+
+        if ($mime === 'application/zip' || $mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+            $this->assertDocxArchive($realPath);
+
+            return [
+                'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'extension' => 'docx',
+            ];
+        }
+
+        throw new DocumentDomainException(DocumentErrorCode::InvalidFile, 'The document must contain a real PDF or DOCX file.');
+    }
+
+    private function assertDocxArchive(string|false $path): void
+    {
+        if ($path === false || ! class_exists(\ZipArchive::class)) {
+            throw new DocumentDomainException(DocumentErrorCode::InvalidFile, 'The DOCX file could not be validated.');
+        }
+
+        $archive = new \ZipArchive;
+        if ($archive->open($path) !== true) {
+            throw new DocumentDomainException(DocumentErrorCode::InvalidFile, 'The DOCX file is not a valid Office document.');
+        }
+
+        $contentTypesIndex = $archive->locateName('[Content_Types].xml');
+        $documentIndex = $archive->locateName('word/document.xml');
+        $contentTypesInfo = $contentTypesIndex === false ? false : $archive->statIndex($contentTypesIndex);
+        $documentInfo = $documentIndex === false ? false : $archive->statIndex($documentIndex);
+        $contentTypes = false;
+        if ($contentTypesIndex !== false && is_array($contentTypesInfo) && $contentTypesInfo['size'] <= 1024 * 1024) {
+            $contentTypes = $archive->getFromIndex($contentTypesIndex);
+        }
+        $archive->close();
+
+        if (! is_string($contentTypes)
+            || ! is_array($documentInfo)
+            || $documentInfo['size'] > 100 * 1024 * 1024
+            || ! str_contains($contentTypes, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml')) {
+            throw new DocumentDomainException(DocumentErrorCode::InvalidFile, 'The DOCX file is missing required Word document content.');
+        }
+    }
+
     /** @return array<string, mixed> */
-    private function metadata(UploadedFile $file, string $path, int $versionNumber): array
+    private function metadata(UploadedFile $file, string $path, int $versionNumber, string $mimeType, string $extension): array
     {
         $realPath = $file->getRealPath();
         $size = $realPath === false ? false : filesize($realPath);
@@ -273,8 +355,8 @@ final class DocumentStorageService
             'version_number' => $versionNumber,
             'storage_disk' => 'private',
             'file_path' => $path,
-            'original_filename' => $file->getClientOriginalName(),
-            'mime_type' => 'application/pdf',
+            'original_filename' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME).'.'.$extension,
+            'mime_type' => $mimeType,
             'file_size_bytes' => $size,
             'sha256_hash' => hash_file('sha256', $realPath),
         ];

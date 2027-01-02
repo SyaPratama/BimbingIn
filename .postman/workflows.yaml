@@ -1,0 +1,6 @@
+workflows:
+  syncSpecToCollection:
+    - spec: ../openapi_spec.yaml
+      collection: ../postman/collections/BimbingIn Portal API
+      options:
+        folderStrategy: Tags

@@ -1,0 +1,14 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/student/lecturers?search=string"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  search: string
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Cari dosen pembimbing yang aktif dan terverifikasi.resources/examples
+order: 2000

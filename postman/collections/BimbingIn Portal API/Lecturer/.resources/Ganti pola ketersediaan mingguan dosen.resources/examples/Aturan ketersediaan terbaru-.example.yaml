@@ -1,0 +1,98 @@
+$kind: http-example
+name: Aturan ketersediaan terbaru.
+request:
+  url: "{{baseUrl}}/lecturer/availabilities"
+  method: PUT
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Idempotency-Key
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: |
+        Kunci UUID unik klien. Jika dikirim, server menyimpan hasil mutasi secara
+        atomik dan mengembalikan hasil yang sama untuk pengulangan request dengan
+        payload dan identitas pengguna yang sama.
+    - key: X-XSRF-TOKEN
+      value: string
+      disabled: false
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    - key: Accept
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "availabilities": [
+          {
+            "day_of_week": 5,
+            "start_time": "00:25:32.803Z",
+            "end_time": "22:28:43.124Z",
+            "max_quota": 9787,
+            "default_mode": "offline",
+            "is_active": true,
+            "default_location": "string"
+          },
+          {
+            "day_of_week": 2,
+            "start_time": "12:30:24.369Z",
+            "end_time": "13:49:02.587Z",
+            "max_quota": 7264,
+            "default_mode": "online",
+            "is_active": false,
+            "default_location": "string"
+          }
+        ]
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": [
+          {
+            "id": "92f72781-6e21-839d-74bf-785f675d0105",
+            "day_of_week": 1,
+            "start_time": "01:55:22.350Z",
+            "end_time": "18:46:14.365Z",
+            "max_quota": 9676,
+            "default_mode": "online",
+            "is_active": false,
+            "default_location": "string"
+          },
+          {
+            "id": "fabae3b2-da67-1ffc-b535-a4ee888d2c7d",
+            "day_of_week": 1,
+            "start_time": "11:12:19.891Z",
+            "end_time": "19:31:41.851Z",
+            "max_quota": 1251,
+            "default_mode": "offline",
+            "is_active": false,
+            "default_location": "string"
+          }
+        ],
+        "meta": {
+          "timestamp": "1948-04-11T09:28:56.848Z",
+          "badges": {
+            "unread_notifications": 5278,
+            "pending_schedules": 685,
+            "unverified_notes": 2433,
+            "pending_documents": 9087
+          },
+          "pagination": {
+            "current_page": 9964,
+            "per_page": 3172,
+            "total": 2957,
+            "last_page": 5663
+          },
+          "idempotency_replayed": false
+        }
+      }
+order: 1000

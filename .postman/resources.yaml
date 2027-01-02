@@ -1,0 +1,16 @@
+workspace:
+  id: 7942d853-3a47-4cd0-89fb-a7cb225c78f5
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../postman/collections/BimbingIn Portal API: 49171761-4715a0a9-7a56-4799-af82-c37eec5e4f92
+  specs:
+    ../openapi_spec.yaml: 72731a2c-7f2a-48ef-aa7b-9301568bd02d
+  environments:
+    ../postman/environments/BimbingIn Local.environment.yaml: 49171761-945cd2e9-32a1-4d9e-84d1-323a43faac35
+
+localResources:
+  specs:
+    - ../openapi_spec.yaml

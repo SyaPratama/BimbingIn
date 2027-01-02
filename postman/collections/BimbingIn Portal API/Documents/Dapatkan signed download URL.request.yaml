@@ -1,0 +1,20 @@
+$kind: http-request
+description: |
+  Mengotorisasi pemilik atau dosen pembimbing lalu mengembalikan URL aplikasi
+  bertanda tangan yang berlaku 10 menit. Endpoint tidak pernah mengembalikan
+  path bucket ou URL storage publik.
+url: "{{baseUrl}}/documents/versions/:versionId/download"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: versionId
+    value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+    disabled: false
+    description: (Required) UUID publik versi dokumen.
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Dapatkan signed download URL.resources/examples
+order: 3000

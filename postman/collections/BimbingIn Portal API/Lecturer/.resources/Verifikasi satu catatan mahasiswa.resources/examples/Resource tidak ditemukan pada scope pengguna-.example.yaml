@@ -1,0 +1,53 @@
+$kind: http-example
+name: Resource tidak ditemukan pada scope pengguna.
+request:
+  url: "{{baseUrl}}/lecturer/notes/:noteId/verify"
+  method: PATCH
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Idempotency-Key
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: |
+        (Required) Wajib untuk transaksi booking, keputusan sesi, dan verifikasi catatan.
+        Pengulangan dengan payload berbeda menghasilkan IDEMPOTENCY_KEY_REUSED.
+    - key: X-XSRF-TOKEN
+      value: string
+      disabled: false
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: noteId
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: (Required) UUID publik catatan bimbingan.
+  body:
+    type: json
+    content: |-
+      {
+        "decision": "revision_needed",
+        "lecturer_feedback": "string"
+      }
+response:
+  statusCode: 404
+  statusText: Not Found
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": false,
+        "message": "Resource tidak ditemukan.",
+        "data": {
+          "error_code": "RESOURCE_NOT_FOUND",
+          "errors": {}
+        },
+        "meta": {
+          "timestamp": "2026-12-17T09:00:00+07:00"
+        }
+      }
+order: 4000

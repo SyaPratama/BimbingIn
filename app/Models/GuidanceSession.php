@@ -29,13 +29,15 @@ use InvalidArgumentException;
  * @property int $created_by
  * @property int|null $decided_by
  * @property Carbon|null $decided_at
+ * @property Carbon|null $reminder_24h_sent_at
+ * @property Carbon|null $reminder_1h_sent_at
  * @property string|null $idempotency_key
  * @property string $idempotency_operation
  * @property-read Supervision $supervision
  * @property-read LecturerAvailability|null $availability
  * @property-read User|null $decidedBy
  */
-#[Fillable(['supervision_id', 'created_by', 'availability_id', 'topic', 'agenda_notes', 'scheduled_at', 'duration_minutes', 'mode', 'location_or_url', 'status', 'status_reason', 'decided_by', 'decided_at', 'idempotency_key', 'idempotency_operation'])]
+#[Fillable(['supervision_id', 'created_by', 'availability_id', 'topic', 'agenda_notes', 'scheduled_at', 'duration_minutes', 'mode', 'location_or_url', 'status', 'status_reason', 'decided_by', 'decided_at', 'idempotency_key', 'idempotency_operation', 'reminder_24h_sent_at', 'reminder_1h_sent_at'])]
 class GuidanceSession extends Model
 {
     /** @use HasFactory<GuidanceSessionFactory> */
@@ -115,6 +117,8 @@ class GuidanceSession extends Model
         return [
             'scheduled_at' => 'datetime',
             'decided_at' => 'datetime',
+            'reminder_24h_sent_at' => 'datetime',
+            'reminder_1h_sent_at' => 'datetime',
             'duration_minutes' => 'integer',
             'mode' => GuidanceMode::class,
             'status' => GuidanceSessionStatus::class,

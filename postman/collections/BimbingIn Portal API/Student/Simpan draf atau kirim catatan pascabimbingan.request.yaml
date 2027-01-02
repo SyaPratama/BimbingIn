@@ -1,0 +1,35 @@
+$kind: http-request
+description: Hanya sesi approved yang waktunya sudah dimulai dan belum no_show atau verified yang dapat ditulis.
+url: "{{baseUrl}}/student/sessions/:sessionId/notes"
+method: POST
+headers:
+  - key: Idempotency-Key
+    value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+    disabled: false
+    description: |
+      Kunci UUID unik klien. Jika dikirim, server menyimpan hasil mutasi secara
+      atomik dan mengembalikan hasil yang sama untuk pengulangan request dengan
+      payload dan identitas pengguna yang sama.
+  - key: Content-Type
+    value: application/json
+  - key: Accept
+    value: application/json
+pathVariables:
+  - key: sessionId
+    value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+    disabled: false
+    description: (Required) UUID publik sesi bimbingan.
+body:
+  type: json
+  content: |-
+    {
+      "discussion_summary": "string",
+      "next_action_plan": "string",
+      "action": "draft"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+examples: ./.resources/Simpan draf atau kirim catatan pascabimbingan.resources/examples
+order: 12000

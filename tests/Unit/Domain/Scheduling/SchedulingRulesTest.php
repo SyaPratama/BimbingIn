@@ -99,11 +99,11 @@ it('requires a future datetime and reason when rescheduling', function (): void 
     ))->toBeTrue();
 });
 
-it('enforces the exact two-hour student cancellation cutoff', function (): void {
+it('enforces the exact 24-hour student cancellation cutoff', function (): void {
     $rule = new StudentCancellationRule;
     $scheduledAt = new DateTimeImmutable('2026-12-21 10:00:00+07:00');
-    $exactCutoff = new DateTimeImmutable('2026-12-21 08:00:00+07:00');
-    $oneSecondLate = new DateTimeImmutable('2026-12-21 08:00:01+07:00');
+    $exactCutoff = new DateTimeImmutable('2026-12-20 10:00:00+07:00');
+    $oneSecondLate = new DateTimeImmutable('2026-12-20 10:00:01+07:00');
 
     expect($rule->isAllowed($scheduledAt, $exactCutoff))->toBeTrue()
         ->and($rule->isAllowed($scheduledAt, $oneSecondLate))->toBeFalse();
@@ -121,8 +121,8 @@ it('enforces the exact two-hour student cancellation cutoff', function (): void 
 it('allows pending cancellation and applies the cutoff only to approved sessions', function (): void {
     $rules = new SchedulingRuleService;
     $scheduledAt = new DateTimeImmutable('2026-12-21 10:00:00+07:00');
-    $beforeCutoff = new DateTimeImmutable('2026-12-21 07:59:59+07:00');
-    $insideCutoff = new DateTimeImmutable('2026-12-21 08:00:01+07:00');
+    $beforeCutoff = new DateTimeImmutable('2026-12-20 09:59:59+07:00');
+    $insideCutoff = new DateTimeImmutable('2026-12-20 10:00:01+07:00');
 
     expect($rules->isStudentCancellationAllowed(GuidanceSessionStatus::Pending, $scheduledAt, $insideCutoff))->toBeTrue()
         ->and($rules->isStudentCancellationAllowed(GuidanceSessionStatus::Approved, $scheduledAt, $beforeCutoff))->toBeTrue()

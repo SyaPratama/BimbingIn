@@ -41,6 +41,45 @@ class SchedulingApiTest extends TestCase
             ->assertJsonPath('data.0.remaining_quota', 2);
     }
 
+    public function test_lecturer_can_block_a_date_and_students_cannot_book_on_it(): void
+    {
+        [$student, $lecturer, $supervision, $date] = $this->context();
+        Carbon::setTestNow($date->copy()->subDay());
+        $created = $this->withToken($this->token($lecturer))
+            ->postJson('/api/v1/lecturer/availability-exceptions', [
+                'exception_date' => $date->toDateString(),
+                'reason' => 'University holiday',
+            ])
+            ->assertCreated();
+        $this->withToken($this->token($lecturer))
+            ->getJson('/api/v1/lecturer/availability-exceptions')
+            ->assertOk()
+            ->assertJsonPath('data.exceptions.0.id', $created->json('data.id'));
+
+        $this->forgetAuthGuards();
+        $this->withToken($this->token($student))
+            ->getJson('/api/v1/student/availabilities?supervision_id='.$supervision->getKey().'&date='.$date->toDateString())
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data', []);
+
+        $this->withToken($this->token($student))
+            ->withHeader('Idempotency-Key', 'blocked-date-booking')
+            ->postJson('/api/v1/student/sessions', $this->sessionPayload($supervision, $date))
+            ->assertConflict();
+
+        $this->assertDatabaseHas('lecturer_availability_exceptions', [
+            'lecturer_id' => $lecturer->getKey(),
+            'exception_date' => $date->toDateString().' 00:00:00',
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
     public function test_student_can_create_and_replay_a_session_without_exposing_pending_location(): void
     {
         [$student, , $supervision, $date] = $this->context();

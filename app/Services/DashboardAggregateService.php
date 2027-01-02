@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 
 final class DashboardAggregateService
 {
-    private const PASSIVE_DAYS = 14;
+    private const PASSIVE_DAYS = 30;
 
     public function __construct(private readonly PortalBadgeService $badges) {}
 
@@ -45,7 +45,11 @@ final class DashboardAggregateService
         $nearest = GuidanceSession::query()
             ->with(['supervision.lecturer'])
             ->whereIn('supervision_id', $supervisionIds)
-            ->whereIn('status', [GuidanceSessionStatus::Pending->value, GuidanceSessionStatus::Approved->value])
+            ->whereIn('status', [
+                GuidanceSessionStatus::Pending->value,
+                GuidanceSessionStatus::Approved->value,
+                GuidanceSessionStatus::Rescheduled->value,
+            ])
             ->where('scheduled_at', '>=', now())
             ->orderBy('scheduled_at')
             ->first();
@@ -78,6 +82,8 @@ final class DashboardAggregateService
                 'lecturer_name' => $supervision->lecturer->name,
                 'role_type' => $supervision->role_type->value,
                 'verified_count' => (int) $verifiedByLecturer->get($supervision->getKey(), 0),
+                'minimum_sessions' => $supervision->minimum_sessions,
+                'defense_eligible' => (int) $verifiedByLecturer->get($supervision->getKey(), 0) >= $supervision->minimum_sessions,
             ])->values()->all(),
             'latest_document' => $latestDocument instanceof GuidanceDocument ? [
                 'id' => $latestDocument->getRouteKey(),
@@ -142,7 +148,7 @@ final class DashboardAggregateService
         ];
     }
 
-    /** @return Collection<int, array{supervision_id: string, student: array{id: string|null, name: string, identity_number: string|null}, role_type: string, thesis_title: string, verified_sessions: int, last_guidance_at: string|null, is_passive: bool}> */
+    /** @return Collection<int, array{supervision_id: string, student: array{id: string|null, name: string, identity_number: string|null}, role_type: string, thesis_title: string, verified_sessions: int, minimum_sessions: int, defense_eligible: bool, last_guidance_at: string|null, is_passive: bool}> */
     public function lecturerDirectory(User $lecturer): Collection
     {
         $supervisions = Supervision::query()
@@ -175,6 +181,8 @@ final class DashboardAggregateService
                 'role_type' => $supervision->role_type->value,
                 'thesis_title' => $supervision->thesis_title,
                 'verified_sessions' => $verified,
+                'minimum_sessions' => $supervision->minimum_sessions,
+                'defense_eligible' => $verified >= $supervision->minimum_sessions,
                 'last_guidance_at' => $lastGuidanceAt?->toISOString(),
                 'is_passive' => $lastGuidanceAt === null || $lastGuidanceAt->lt(now()->subDays(self::PASSIVE_DAYS)),
             ];

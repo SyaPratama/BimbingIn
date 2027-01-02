@@ -1,0 +1,133 @@
+$kind: http-example
+name: Status sesi dan metadata keputusan diperbarui.
+request:
+  url: "{{baseUrl}}/lecturer/sessions/:sessionId/decide"
+  method: PATCH
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Idempotency-Key
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: |
+        (Required) Wajib untuk transaksi booking, keputusan sesi, dan verifikasi catatan.
+        Pengulangan dengan payload berbeda menghasilkan IDEMPOTENCY_KEY_REUSED.
+    - key: X-XSRF-TOKEN
+      value: string
+      disabled: false
+      description: Wajib untuk request SPA berbasis cookie setelah CSRF cookie diperoleh.
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: sessionId
+      value: 1c9fdd4a-ca0d-27a8-10b4-fee58adb03f6
+      disabled: false
+      description: (Required) UUID publik sesi bimbingan.
+  body:
+    type: json
+    content: |-
+      {
+        "decision": "rejected",
+        "status_reason": "string",
+        "rescheduled_at": "2013-11-10T23:28:36.568Z",
+        "duration_minutes": 3179,
+        "mode": "online",
+        "location_or_url": "string"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": {
+          "agenda_notes": "string",
+          "can_cancel": true,
+          "duration_minutes": 8561,
+          "id": "b2ef3577-e889-a0da-84ae-de963eb85c5e",
+          "lecturer": {
+            "id": "5f8363c7-afc2-fdb4-79a0-cadb6ee68ebc",
+            "name": "string",
+            "role": "admin",
+            "avatar_url": "http://VwyDNZXYLLOKErHIEYehUVmmSPvgW.bgLFSGr-YpJzhTmNPpaC+LexuVFDQsCPgOKHO8WmfyiefxoCkss"
+          },
+          "location_or_url": "string",
+          "mode": "online",
+          "scheduled_at": "1958-10-30T22:22:56.003Z",
+          "status": "pending",
+          "status_badge": {
+            "label": "string",
+            "variant": "neutral"
+          },
+          "student": {
+            "id": "cc182c26-7130-4621-0aef-a9d7e82ae157",
+            "name": "string",
+            "role": "dosen",
+            "avatar_url": "http://yXKwtrwmmkpEGwnIEiVyeFMuCVBPhCP.aijhm+lvhAjFHj61M+eOcD,z++DNGfsNrJcgFAai7pJ2lT14"
+          },
+          "supervision": {
+            "id": "5c101718-f0f2-918b-186f-e28dbd8b3b44",
+            "student": {
+              "id": "5d992bc6-7acd-6db5-1976-cc6b61629781",
+              "name": "string",
+              "role": {
+                "value": "<Error: Too many levels of nesting to fake this schema>"
+              },
+              "avatar_url": "https://vtutUwqWZTPwF.xkCa.CrmuNsHwaRZl3hN-KjB0ZkV712POFEHSmsdkwPiGoq.Fem.Ywb+6p-ytEf5,P"
+            },
+            "lecturer": {
+              "id": "a5694658-49b4-d3c4-58ae-c8886ab3fd7c",
+              "name": "string",
+              "role": {
+                "value": "<Error: Too many levels of nesting to fake this schema>"
+              },
+              "avatar_url": "https://KsfMpdVckhPlCufBSHJHLYDnoWs.ffmTaJF2mc-"
+            },
+            "role_type": "pa",
+            "guidance_type": "kerja_praktik",
+            "minimum_sessions": 29,
+            "thesis_title": "string",
+            "academic_period": "string",
+            "status": "active"
+          },
+          "supervision_id": "52af1286-084f-f7ca-04d4-af4899635367",
+          "topic": "string",
+          "status_reason": "string",
+          "decided_at": "2013-03-10T02:14:22.275Z",
+          "cancellation_deadline": "1976-08-11T23:00:08.931Z",
+          "note": {
+            "id": "213c1fbc-b8cd-3453-9fc7-7960f4d6991d",
+            "session_id": "2d61cd85-2889-bdc7-9710-a2b33ce152ef",
+            "supervision_id": "a3f3e25f-16e5-596a-3760-335b90bd91e1",
+            "discussion_summary": "string",
+            "next_action_plan": "string",
+            "verification_status": "draft",
+            "lecturer_feedback": "string",
+            "submitted_at": "2020-11-09T13:02:04.603Z",
+            "verified_at": "1992-07-09T19:55:45.374Z"
+          }
+        },
+        "meta": {
+          "timestamp": "1992-03-17T02:02:21.759Z",
+          "badges": {
+            "unread_notifications": 8888,
+            "pending_schedules": 3949,
+            "unverified_notes": 6880,
+            "pending_documents": 5874
+          },
+          "pagination": {
+            "current_page": 9265,
+            "per_page": 9395,
+            "total": 1591,
+            "last_page": 8722
+          },
+          "idempotency_replayed": false
+        }
+      }
+order: 1000

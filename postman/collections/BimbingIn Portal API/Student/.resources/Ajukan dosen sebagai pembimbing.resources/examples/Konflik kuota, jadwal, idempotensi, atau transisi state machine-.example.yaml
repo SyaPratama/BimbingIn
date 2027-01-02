@@ -1,0 +1,34 @@
+$kind: http-example
+name: Konflik kuota, jadwal, idempotensi, atau transisi state machine.
+request:
+  url: "{{baseUrl}}/student/supervision-applications"
+  method: POST
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  body:
+    type: json
+    content: "{}"
+response:
+  statusCode: 409
+  statusText: Conflict
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": false,
+        "message": "Slot jadwal sudah penuh atau bertabrakan.",
+        "data": {
+          "error_code": "SLOT_CONFLICT",
+          "errors": {}
+        },
+        "meta": {
+          "timestamp": "2026-12-17T09:00:00+07:00"
+        }
+      }
+order: 5000

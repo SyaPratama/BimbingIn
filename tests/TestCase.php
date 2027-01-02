@@ -31,4 +31,12 @@ abstract class TestCase extends BaseTestCase
             $this->markTestSkipped($message ?? "Fortify feature [{$feature}] is not enabled.");
         }
     }
+
+    /**
+     * Drop cached guard users so a test can switch bearer tokens between requests.
+     */
+    protected function forgetAuthGuards(): void
+    {
+        $this->app['auth']->forgetGuards();
+    }
 }

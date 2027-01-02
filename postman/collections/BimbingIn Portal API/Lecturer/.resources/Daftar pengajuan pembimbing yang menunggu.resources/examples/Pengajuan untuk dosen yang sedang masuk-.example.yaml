@@ -1,0 +1,87 @@
+$kind: http-example
+name: Pengajuan untuk dosen yang sedang masuk.
+request:
+  url: "{{baseUrl}}/lecturer/supervision-applications"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": {},
+        "message": "string",
+        "data": [
+          {
+            "id": "c80ac3fb-5b93-9748-1de3-390261de21fb",
+            "guidance_type": "akademik",
+            "role_type": "pembimbing_1",
+            "thesis_title": "string",
+            "reason": "string",
+            "status": "submitted",
+            "decision_reason": "string",
+            "submitted_at": "1993-03-28T22:00:02.160Z",
+            "decided_at": "2008-11-24T11:20:22.830Z",
+            "ended_at": "1976-04-14T21:29:17.075Z",
+            "supervision_id": "f2552eee-5758-b54e-4ca7-778658f653cc",
+            "student": {
+              "id": "c783fee8-9b8f-d147-ba0d-9613aa8a3e7b",
+              "name": "string"
+            },
+            "lecturer": {
+              "id": "4c05f7cb-4f25-bfa1-d6ce-dbbd915d53dc",
+              "name": "string"
+            }
+          },
+          {
+            "id": "08ffda82-16c2-a74b-693f-b4403898a395",
+            "guidance_type": "mbkm",
+            "role_type": "pembimbing_1",
+            "thesis_title": "string",
+            "reason": "string",
+            "status": "accepted",
+            "decision_reason": "string",
+            "submitted_at": "1960-11-30T14:52:49.471Z",
+            "decided_at": "1968-05-23T06:53:55.355Z",
+            "ended_at": "1968-01-06T19:35:54.789Z",
+            "supervision_id": "8d66b99d-d862-8a57-2da2-9656636d13d4",
+            "student": {
+              "id": "eb7b41c9-e2bb-a5eb-610a-90bea21878a1",
+              "name": "string"
+            },
+            "lecturer": {
+              "id": "319913e5-fd1a-288c-64d3-aef2d885070f",
+              "name": "string"
+            }
+          }
+        ],
+        "meta": {
+          "timestamp": "1949-07-31T19:21:03.396Z",
+          "badges": {
+            "unread_notifications": 2604,
+            "pending_schedules": 5680,
+            "unverified_notes": 5112,
+            "pending_documents": 450
+          },
+          "pagination": {
+            "current_page": 5159,
+            "per_page": 6804,
+            "total": 367,
+            "last_page": 9396
+          },
+          "idempotency_replayed": true
+        }
+      }
+order: 1000

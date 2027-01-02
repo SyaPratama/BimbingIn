@@ -1,0 +1,34 @@
+$kind: http-example
+name: Resource tidak ditemukan pada scope pengguna.
+request:
+  url: "{{baseUrl}}/student/supervision-applications"
+  method: POST
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: Accept
+      value: application/json
+  body:
+    type: json
+    content: "{}"
+response:
+  statusCode: 404
+  statusText: Not Found
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": false,
+        "message": "Resource tidak ditemukan.",
+        "data": {
+          "error_code": "RESOURCE_NOT_FOUND",
+          "errors": {}
+        },
+        "meta": {
+          "timestamp": "2026-12-17T09:00:00+07:00"
+        }
+      }
+order: 4000

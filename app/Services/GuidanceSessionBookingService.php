@@ -14,8 +14,10 @@ use App\Enums\GuidanceSessionStatus;
 use App\Exceptions\Domain\SchedulingDomainException;
 use App\Models\GuidanceSession;
 use App\Models\LecturerAvailability;
+use App\Models\LecturerAvailabilityException;
 use App\Models\Supervision;
 use App\Models\User;
+use App\Notifications\PortalEventNotification;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +28,7 @@ final class GuidanceSessionBookingService
         private readonly SchedulingRuleService $rules,
         private readonly GuidanceSessionStateMachine $stateMachine,
         private readonly SchedulingIdempotencyService $idempotency,
+        private readonly AuditLogService $audit,
     ) {}
 
     /** @param array<string, mixed> $input */
@@ -89,6 +92,19 @@ final class GuidanceSessionBookingService
             ]);
 
             $this->idempotency->remember($actor, 'session_create', $idempotencyKey, $payload, $session);
+            $this->audit->record($actor->getKey(), $session, 'guidance_session_booked', null, [
+                'supervision_id' => $supervision->getKey(),
+                'scheduled_at' => $scheduledAt->toISOString(),
+                'status' => GuidanceSessionStatus::Pending->value,
+            ]);
+            $supervision->loadMissing('lecturer');
+            $supervision->lecturer->notify(new PortalEventNotification(
+                'guidance_session_booked',
+                'Sesi bimbingan baru',
+                $actor->name.' mengajukan sesi "'.$session->topic.'" pada '.$scheduledAt->format('d-m-Y H:i').'.',
+                'guidance_session',
+                (string) $session->getKey(),
+            ));
 
             return $session;
         });
@@ -123,6 +139,8 @@ final class GuidanceSessionBookingService
                 ? SessionTransitionData::forReschedule($this->parseScheduledAt((string) ($input['rescheduled_at'] ?? '')), now(), $input['status_reason'] ?? null)
                 : (($input['status_reason'] ?? null) === null ? null : SessionTransitionData::withReason((string) $input['status_reason']));
             $this->stateMachine->assertTransition($guidanceSession->status, $targetStatus, $context);
+            $beforeStatus = $guidanceSession->status->value;
+            $beforeScheduledAt = $guidanceSession->scheduled_at->toISOString();
 
             $guidanceSession->forceFill([
                 'status' => $targetStatus,
@@ -156,6 +174,8 @@ final class GuidanceSessionBookingService
                 $guidanceSession->scheduled_at = $rescheduledAt;
                 $guidanceSession->duration_minutes = $duration;
                 $guidanceSession->availability_id = $availability->getKey();
+                $guidanceSession->reminder_24h_sent_at = null;
+                $guidanceSession->reminder_1h_sent_at = null;
                 if (isset($input['mode'])) {
                     $guidanceSession->mode = $input['mode'] instanceof GuidanceMode ? $input['mode'] : GuidanceMode::from((string) $input['mode']);
                 }
@@ -166,6 +186,21 @@ final class GuidanceSessionBookingService
 
             $guidanceSession->save();
             $this->idempotency->remember($actor, 'session_decide', $idempotencyKey, $payload, $guidanceSession);
+            $this->audit->record($actor->getKey(), $guidanceSession, 'guidance_session_decided', [
+                'status' => $beforeStatus,
+                'scheduled_at' => $beforeScheduledAt,
+            ], [
+                'status' => $targetStatus->value,
+                'scheduled_at' => $guidanceSession->scheduled_at->toISOString(),
+            ]);
+            $guidanceSession->supervision->loadMissing('student');
+            $guidanceSession->supervision->student->notify(new PortalEventNotification(
+                'guidance_session_decided',
+                'Status sesi bimbingan diperbarui',
+                'Sesi "'.$guidanceSession->topic.'" berstatus '.$targetStatus->value.'.',
+                'guidance_session',
+                (string) $guidanceSession->getKey(),
+            ));
 
             return $guidanceSession->refresh();
         });
@@ -197,7 +232,22 @@ final class GuidanceSessionBookingService
 
             $this->rules->assertStudentCancellationAllowed($guidanceSession->status, $guidanceSession->scheduled_at, now());
             $this->stateMachine->assertTransition($guidanceSession->status, GuidanceSessionStatus::Cancelled);
+            $beforeStatus = $guidanceSession->status->value;
             $guidanceSession->forceFill(['status' => GuidanceSessionStatus::Cancelled, 'status_reason' => $reason])->save();
+            $this->audit->record($actor->getKey(), $guidanceSession, 'guidance_session_cancelled', [
+                'status' => $beforeStatus,
+            ], [
+                'status' => GuidanceSessionStatus::Cancelled->value,
+                'reason' => $reason,
+            ]);
+            $guidanceSession->supervision->loadMissing('lecturer');
+            $guidanceSession->supervision->lecturer->notify(new PortalEventNotification(
+                'guidance_session_cancelled',
+                'Sesi bimbingan dibatalkan',
+                'Mahasiswa '.$actor->name.' membatalkan sesi "'.$guidanceSession->topic.'".',
+                'guidance_session',
+                (string) $guidanceSession->getKey(),
+            ));
 
             $guidanceSession = $guidanceSession->refresh();
             $this->idempotency->remember($actor, 'session_cancel', $idempotencyKey, $payload, $guidanceSession);
@@ -211,6 +261,10 @@ final class GuidanceSessionBookingService
         $now ??= now();
 
         return DB::transaction(function () use ($now): int {
+            if (DB::connection()->getDriverName() === 'pgsql') {
+                DB::selectOne("SELECT set_config('app.current_user_role', 'admin', true)");
+            }
+
             $sessions = GuidanceSession::query()
                 ->where('status', GuidanceSessionStatus::Pending)
                 ->where('scheduled_at', '<', $now)
@@ -270,6 +324,14 @@ final class GuidanceSessionBookingService
     {
         $localStart = $start->copy()->setTimezone($this->schedulingTimezone());
         $localEnd = $end->copy()->setTimezone($this->schedulingTimezone());
+        $isException = LecturerAvailabilityException::query()
+            ->where('lecturer_id', $supervision->lecturer_id)
+            ->whereDate('exception_date', $localStart->toDateString())
+            ->exists();
+        if ($isException) {
+            throw new SchedulingDomainException(SchedulingErrorCode::AvailabilityMismatch, 'The lecturer is unavailable on the requested date.');
+        }
+
         $availability = LecturerAvailability::query()
             ->where('lecturer_id', $supervision->lecturer_id)
             ->where('day_of_week', $localStart->dayOfWeekIso)
