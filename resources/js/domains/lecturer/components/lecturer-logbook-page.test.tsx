@@ -8,6 +8,7 @@ import type {
     LecturerStudentsData,
     LogbookEntry,
 } from '@/shared/types/api';
+import * as downloadBlob from '@/shared/utils/download-blob';
 import { LecturerLogbookPage } from './lecturer-logbook-page';
 
 const routerPost = vi.hoisted(() => vi.fn());
@@ -185,5 +186,64 @@ describe('LecturerLogbookPage', () => {
         expect(
             within(nav).getByRole('link', { name: 'Logbook' }),
         ).toHaveAttribute('aria-current', 'page');
+    });
+
+    it('filters by student and triggers PDF and Excel exports', async () => {
+        const saveSpy = vi
+            .spyOn(downloadBlob, 'saveBlobAsFile')
+            .mockImplementation(() => {});
+        const formats: string[] = [];
+        server.use(
+            http.get(
+                `${API_BASE}/api/v1/lecturer/logbook/export`,
+                ({ request }) => {
+                    const url = new URL(request.url);
+                    const format = url.searchParams.get('format') ?? 'pdf';
+                    formats.push(format);
+                    return new HttpResponse(new Blob(['export-content']), {
+                        status: 200,
+                        headers: {
+                            'Content-Type':
+                                format === 'xlsx'
+                                    ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                                    : 'application/pdf',
+                        },
+                    });
+                },
+            ),
+        );
+
+        renderPage();
+        await screen.findByRole('heading', { name: 'Logbook bimbingan' });
+
+        await userEvent.selectOptions(
+            screen.getByRole('combobox', { name: 'Filter mahasiswa' }),
+            'sup-siti',
+        );
+        const table = screen.getByRole('table', {
+            name: 'Daftar logbook bimbingan',
+        });
+        expect(within(table).getByText('Siti Rahmawati')).toBeInTheDocument();
+        expect(
+            within(table).queryByText('Ahmad Fauzi'),
+        ).not.toBeInTheDocument();
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Ekspor PDF' }),
+        );
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            'Berhasil mengekspor logbook (PDF).',
+        );
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Ekspor Excel' }),
+        );
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            'Berhasil mengekspor logbook (XLSX).',
+        );
+        expect(formats).toEqual(['pdf', 'xlsx']);
+        expect(saveSpy).toHaveBeenCalledTimes(2);
+        expect(saveSpy.mock.calls[0][1]).toBe('logbook-bimbingan.pdf');
+        expect(saveSpy.mock.calls[1][1]).toBe('logbook-bimbingan.xlsx');
+        saveSpy.mockRestore();
     });
 });

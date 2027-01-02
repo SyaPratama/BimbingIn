@@ -355,7 +355,14 @@ export const StudentDashboard = ({ userName, teamSlug }: Props) => {
     })();
 
     return (
-        <StudentShell userName={userName} teamSlug={teamSlug} activeTab="home">
+        <StudentShell
+            userName={userName}
+            teamSlug={teamSlug}
+            activeTab="home"
+            unreadNotifications={
+                data?.dashboard.badges.unread_notifications ?? 0
+            }
+        >
             {content}
         </StudentShell>
     );

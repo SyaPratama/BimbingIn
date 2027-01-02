@@ -1,5 +1,13 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     getLecturerInitials,
@@ -7,6 +15,7 @@ import {
 } from '@/domains/dashboard/utils/lecturer-dashboard-view';
 import {
     useLecturerVerification,
+    useUnlockGuidanceNote,
     useVerifyGuidanceNote,
 } from '../hooks/use-lecturer-portal';
 import { AppError, ERROR_CODES } from '@/shared/types/errors';
@@ -98,9 +107,14 @@ export const LecturerVerificationPage = ({
 }: Props) => {
     const [feedback, setFeedback] = useState('');
     const [feedbackError, setFeedbackError] = useState<string | null>(null);
+    const [unlockOpen, setUnlockOpen] = useState(false);
+    const [unlockReason, setUnlockReason] = useState('');
+    const [unlockError, setUnlockError] = useState<string | null>(null);
+    const [unlockSuccess, setUnlockSuccess] = useState<string | null>(null);
     const { data, isPending, isError, error, refetch } =
         useLecturerVerification(noteId);
     const verifyMutation = useVerifyGuidanceNote(noteId);
+    const unlockMutation = useUnlockGuidanceNote(noteId);
     const initials = getLecturerInitials(userName);
     const roleLabel = getLecturerRoleLabel(department);
     const backHref = `/${teamSlug}/lecturer/students`;
@@ -157,11 +171,35 @@ export const LecturerVerificationPage = ({
         }
 
         setFeedbackError(null);
+        setUnlockSuccess(null);
         verifyMutation.mutate({
             decision,
             feedback: trimmed || undefined,
         });
     };
+
+    const submitUnlock = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const trimmed = unlockReason.trim();
+        if (!trimmed) {
+            setUnlockError('Alasan wajib diisi untuk membuka kunci catatan.');
+            return;
+        }
+
+        setUnlockError(null);
+        try {
+            await unlockMutation.mutateAsync(trimmed);
+            setUnlockOpen(false);
+            setUnlockReason('');
+            setUnlockSuccess(
+                'Kunci catatan dibuka dan dikembalikan ke status perlu perbaikan.',
+            );
+        } catch {
+            setUnlockError('Gagal membuka kunci catatan. Coba lagi.');
+        }
+    };
+
+    const isVerified = data.entry.note?.verification_status === 'verified';
 
     return (
         <LecturerShell
@@ -256,18 +294,44 @@ export const LecturerVerificationPage = ({
                             ) : null}
                         </section>
 
+                        {unlockSuccess ? (
+                            <p
+                                role="status"
+                                className="rounded-xl border border-[#B8E3CA] bg-[#F0FAF4] px-4 py-3 text-sm leading-5 font-medium text-[#1E7A4C]"
+                            >
+                                {unlockSuccess}
+                            </p>
+                        ) : null}
+
                         {view.statusHeading ? (
                             <section
                                 aria-live="polite"
-                                className="flex flex-col gap-1.5 rounded-2xl border border-[#DCE3EC] bg-white p-5"
+                                className="flex flex-col gap-3 rounded-2xl border border-[#DCE3EC] bg-white p-5"
                             >
-                                <h2 className="type-heading-h3 text-navy-900">
-                                    {view.statusHeading}
-                                </h2>
-                                {view.statusMessage ? (
-                                    <p className="text-sm leading-5 text-[#5A6A80]">
-                                        {view.statusMessage}
-                                    </p>
+                                <div className="flex flex-col gap-1.5">
+                                    <h2 className="type-heading-h3 text-navy-900">
+                                        {view.statusHeading}
+                                    </h2>
+                                    {view.statusMessage ? (
+                                        <p className="text-sm leading-5 text-[#5A6A80]">
+                                            {view.statusMessage}
+                                        </p>
+                                    ) : null}
+                                </div>
+                                {isVerified ? (
+                                    <div>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setUnlockError(null);
+                                                setUnlockReason('');
+                                                setUnlockOpen(true);
+                                            }}
+                                            className="inline-flex h-10 items-center justify-center rounded-full border border-[#C6D3E5] bg-white px-4 text-xs font-semibold text-navy-800 hover:bg-navy-050"
+                                        >
+                                            Buka kunci catatan
+                                        </button>
+                                    </div>
                                 ) : null}
                             </section>
                         ) : null}
@@ -416,6 +480,66 @@ export const LecturerVerificationPage = ({
                     </aside>
                 </div>
             </main>
+
+            <Dialog open={unlockOpen} onOpenChange={setUnlockOpen}>
+                <DialogContent className="sm:max-w-[460px]">
+                    <DialogHeader>
+                        <DialogTitle>Buka kunci catatan</DialogTitle>
+                        <DialogDescription>
+                            Catatan akan dikembalikan ke status perlu perbaikan
+                            agar mahasiswa dapat merevisi. Alasan tercatat di
+                            audit log.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form
+                        onSubmit={(event) => void submitUnlock(event)}
+                        className="flex flex-col gap-3"
+                    >
+                        <label className="flex flex-col gap-1.5 text-xs font-semibold text-[#46566B]">
+                            Alasan membuka kunci
+                            <textarea
+                                required
+                                rows={3}
+                                maxLength={5000}
+                                value={unlockReason}
+                                onChange={(event) => {
+                                    setUnlockReason(event.target.value);
+                                    setUnlockError(null);
+                                }}
+                                placeholder="Contoh: Perlu melengkapi data pengujian pada catatan."
+                                className="w-full resize-y rounded-xl border border-[#DCE3EC] bg-white px-3.5 py-2.5 text-sm font-normal text-[#101B2D]"
+                            />
+                        </label>
+                        {unlockError ? (
+                            <p role="alert" className="text-xs text-[#B42318]">
+                                {unlockError}
+                            </p>
+                        ) : null}
+                        <DialogFooter>
+                            <button
+                                type="button"
+                                disabled={unlockMutation.isPending}
+                                onClick={() => setUnlockOpen(false)}
+                                className="inline-flex h-10 items-center justify-center rounded-full border border-[#DCE3EC] px-4 text-xs font-semibold text-navy-800"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={
+                                    unlockMutation.isPending ||
+                                    !unlockReason.trim()
+                                }
+                                className="inline-flex h-10 items-center justify-center rounded-full bg-navy-800 px-5 text-xs font-semibold text-white hover:bg-navy-700 disabled:opacity-60"
+                            >
+                                {unlockMutation.isPending
+                                    ? 'Membuka...'
+                                    : 'Konfirmasi buka kunci'}
+                            </button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </LecturerShell>
     );
 };

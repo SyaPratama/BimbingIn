@@ -6,6 +6,7 @@ use App\Domain\Scheduling\SchedulingErrorCode;
 use App\Exceptions\Domain\SchedulingDomainException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\DecideGuidanceSessionRequest;
+use App\Http\Requests\Api\V1\LecturerCancelGuidanceSessionRequest;
 use App\Http\Requests\Api\V1\StoreLecturerAvailabilityExceptionRequest;
 use App\Http\Requests\Api\V1\UpdateLecturerAvailabilitiesRequest;
 use App\Http\Resources\Api\V1\ApiResponse;
@@ -138,6 +139,34 @@ final class LecturerSchedulingController extends Controller
         $session->load(['supervision.student', 'supervision.lecturer']);
 
         return ApiResponse::success('Session decision saved.', new GuidanceSessionResource($session));
+    }
+
+    public function sessionCancel(
+        LecturerCancelGuidanceSessionRequest $request,
+        string $sessionId,
+        GuidanceSessionBookingService $booking,
+    ): JsonResponse {
+        $lecturer = $this->user($request);
+        $idempotencyKey = $request->header('Idempotency-Key');
+
+        if ($idempotencyKey === null || trim($idempotencyKey) === '') {
+            return ApiResponse::error('IDEMPOTENCY_KEY_REQUIRED', 'An Idempotency-Key header is required.', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        try {
+            $session = $booking->cancelByLecturer(
+                $lecturer,
+                $sessionId,
+                $request->string('reason')->toString(),
+                $idempotencyKey,
+            );
+        } catch (SchedulingDomainException $exception) {
+            return $this->domainError($exception);
+        }
+
+        $session->load(['supervision.student', 'supervision.lecturer']);
+
+        return ApiResponse::success('Session cancelled.', new GuidanceSessionResource($session));
     }
 
     private function user(Request $request): User

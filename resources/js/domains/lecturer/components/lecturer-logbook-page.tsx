@@ -1,13 +1,16 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
-import type { NoteStatus } from '@/shared/constants/enums';
+import { Download } from 'lucide-react';
+import type { ExportFormat, NoteStatus } from '@/shared/constants/enums';
 import type { LogbookEntry } from '@/shared/types/api';
+import { saveBlobAsFile } from '@/shared/utils/download-blob';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     getLecturerInitials,
     getLecturerRoleLabel,
 } from '@/domains/dashboard/utils/lecturer-dashboard-view';
 import { useLecturerStudentsPage } from '../hooks/use-lecturer-portal';
+import { exportLecturerLogbook } from '../services/lecturer-portal-service';
 import { formatShortDate } from '../utils/lecturer-format';
 import { LecturerShell } from './lecturer-shell';
 
@@ -115,8 +118,14 @@ export const LecturerLogbookPage = ({
     teamSlug,
 }: Props) => {
     const [filter, setFilter] = useState<LogbookFilter>('semua');
+    const [studentFilter, setStudentFilter] = useState('semua');
     const [search, setSearch] = useState('');
     const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+    const [exportingFormat, setExportingFormat] = useState<ExportFormat | null>(
+        null,
+    );
+    const [exportError, setExportError] = useState<string | null>(null);
+    const [exportStatus, setExportStatus] = useState<string | null>(null);
     const { data, isPending, isError, refetch } = useLecturerStudentsPage();
     const initials = getLecturerInitials(userName);
     const roleLabel = getLecturerRoleLabel(department);
@@ -177,6 +186,8 @@ export const LecturerLogbookPage = ({
     const filteredEntries = entries.filter((entry) => {
         const statusMatches =
             filter === 'semua' || entry.note.verification_status === filter;
+        const studentMatches =
+            studentFilter === 'semua' || entry.supervision_id === studentFilter;
         const student =
             studentsBySupervision.get(entry.supervision_id)?.name ?? '';
         const searchMatches =
@@ -185,9 +196,32 @@ export const LecturerLogbookPage = ({
                 .toLocaleLowerCase('id-ID')
                 .includes(normalizedSearch);
 
-        return statusMatches && searchMatches;
+        return statusMatches && studentMatches && searchMatches;
     });
     const visibleEntries = filteredEntries.slice(0, visibleCount);
+
+    const handleExport = async (format: ExportFormat) => {
+        setExportingFormat(format);
+        setExportError(null);
+        setExportStatus(null);
+        try {
+            const blob = await exportLecturerLogbook(format);
+            const filename =
+                format === 'xlsx'
+                    ? 'logbook-bimbingan.xlsx'
+                    : 'logbook-bimbingan.pdf';
+            saveBlobAsFile(blob, filename);
+            setExportStatus(
+                `Berhasil mengekspor logbook (${format.toUpperCase()}).`,
+            );
+        } catch {
+            setExportError(
+                `Gagal mengekspor logbook (${format.toUpperCase()}). Periksa koneksi lalu coba lagi.`,
+            );
+        } finally {
+            setExportingFormat(null);
+        }
+    };
 
     return (
         <LecturerShell
@@ -199,21 +233,64 @@ export const LecturerLogbookPage = ({
             verificationBadge={pendingCount}
         >
             <main className="flex min-w-0 flex-1 flex-col gap-6 px-4 pt-5 pb-10 lg:px-10 lg:pt-8">
-                <header className="flex flex-col gap-1">
-                    <p className="text-xs leading-4 font-semibold tracking-[0.002em] text-navy-700">
-                        {todayLabel()}
-                    </p>
-                    <h1 className="type-heading-h1 text-navy-900">
-                        Logbook bimbingan
-                    </h1>
-                    <p className="text-sm leading-5 text-[#46566B]">
-                        {entries.length} catatan · {pendingCount} menunggu
-                        verifikasi
-                    </p>
+                <header className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="flex flex-col gap-1">
+                        <p className="text-xs leading-4 font-semibold tracking-[0.002em] text-navy-700">
+                            {todayLabel()}
+                        </p>
+                        <h1 className="type-heading-h1 text-navy-900">
+                            Logbook bimbingan
+                        </h1>
+                        <p className="text-sm leading-5 text-[#46566B]">
+                            {entries.length} catatan · {pendingCount} menunggu
+                            verifikasi
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            disabled={exportingFormat !== null}
+                            onClick={() => void handleExport('pdf')}
+                            className="inline-flex h-10 items-center gap-2 rounded-full bg-navy-800 px-4 text-xs leading-4 font-semibold text-white hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            <Download aria-hidden="true" className="size-3.5" />
+                            {exportingFormat === 'pdf'
+                                ? 'Mengekspor...'
+                                : 'Ekspor PDF'}
+                        </button>
+                        <button
+                            type="button"
+                            disabled={exportingFormat !== null}
+                            onClick={() => void handleExport('xlsx')}
+                            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#BFCBDD] bg-white px-4 text-xs leading-4 font-semibold text-navy-800 hover:bg-navy-050 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            <Download aria-hidden="true" className="size-3.5" />
+                            {exportingFormat === 'xlsx'
+                                ? 'Mengekspor...'
+                                : 'Ekspor Excel'}
+                        </button>
+                    </div>
                 </header>
 
+                {exportStatus ? (
+                    <p
+                        role="status"
+                        className="rounded-xl border border-[#B8E3CA] bg-[#F0FAF4] px-4 py-3 text-sm leading-5 font-medium text-[#1E7A4C]"
+                    >
+                        {exportStatus}
+                    </p>
+                ) : null}
+                {exportError ? (
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-[#F3C4C0] bg-[#FDF3F2] px-4 py-3 text-sm leading-5 font-medium text-[#B42318]"
+                    >
+                        {exportError}
+                    </p>
+                ) : null}
+
                 <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-                    <label className="relative block w-full shrink-0 xl:max-w-[340px]">
+                    <label className="relative block w-full shrink-0 xl:max-w-[300px]">
                         <span className="sr-only">
                             Cari mahasiswa atau topik
                         </span>
@@ -227,6 +304,27 @@ export const LecturerLogbookPage = ({
                             placeholder="Cari mahasiswa atau topik"
                             className="h-12 w-full rounded-xl border border-[#DCE3EC] bg-white px-4 text-sm leading-5 text-[#101B2D] placeholder:text-[#5A6A80] focus-visible:border-navy-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
                         />
+                    </label>
+                    <label className="block w-full shrink-0 xl:w-[220px]">
+                        <span className="sr-only">Filter mahasiswa</span>
+                        <select
+                            value={studentFilter}
+                            onChange={(event) => {
+                                setStudentFilter(event.target.value);
+                                setVisibleCount(PAGE_SIZE);
+                            }}
+                            className="h-12 w-full rounded-xl border border-[#DCE3EC] bg-white px-3.5 text-sm leading-5 text-[#101B2D] focus-visible:border-navy-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+                        >
+                            <option value="semua">Semua mahasiswa</option>
+                            {data.students.map((item) => (
+                                <option
+                                    key={item.supervision_id}
+                                    value={item.supervision_id}
+                                >
+                                    {item.student.name}
+                                </option>
+                            ))}
+                        </select>
                     </label>
                     <div
                         role="tablist"

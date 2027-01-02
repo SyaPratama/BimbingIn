@@ -89,8 +89,8 @@ describe('StudentProfile page', () => {
             screen.getByRole('heading', { level: 1, name: 'Profil' }),
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('img', { name: 'Notifikasi' }),
-        ).toBeInTheDocument();
+            screen.getByRole('button', { name: 'Notifikasi' }),
+        ).toBeEnabled();
 
         const card = screen.getByRole('region', {
             name: 'Kartu mahasiswa',

@@ -81,6 +81,9 @@ const renderPage = () =>
             department="Informatika"
             email="budi.santoso@uty.ac.id"
             identityNumber="05123401"
+            expertise="Kecerdasan Buatan"
+            supervisionQuota={12}
+            minimumSessions={8}
             teamSlug="tim-riset"
         />,
     );
@@ -91,7 +94,23 @@ describe('LecturerProfilePage', () => {
         serveProfileData();
     });
 
-    it('shows account details and local quota preferences', async () => {
+    it('shows account details, counts all active students toward quota, and saves via API', async () => {
+        let receivedPayload: unknown = null;
+        server.use(
+            http.patch(
+                `${API_BASE}/api/v1/lecturer/profile`,
+                async ({ request }) => {
+                    receivedPayload = await request.json();
+                    return respond({
+                        id: 'lecturer-uuid',
+                        name: 'Dr. Budi Santoso',
+                        department: 'Informatika',
+                        ...(receivedPayload as Record<string, unknown>),
+                    });
+                },
+            ),
+        );
+
         renderPage();
 
         expect(
@@ -103,14 +122,21 @@ describe('LecturerProfilePage', () => {
         expect(screen.getByText('05123401')).toBeInTheDocument();
         expect(screen.getByText('budi.santoso@uty.ac.id')).toBeInTheDocument();
         expect(
-            await screen.findByText('2 dari 12 · 10 slot tersisa'),
+            screen.getByText('H-1 dan 1 jam sebelum sesi'),
         ).toBeInTheDocument();
+        // Semua 3 mahasiswa aktif (termasuk 1 pasif) memakan kuota dosen
         expect(
-            screen.getByText(
-                'Prototipe lokal: preferensi notifikasi dan pengaturan kuota belum tersimpan ke server.',
-            ),
+            await screen.findByText('3 dari 12 · 9 slot tersisa'),
         ).toBeInTheDocument();
+        expect(screen.queryByText(/Prototipe lokal/)).not.toBeInTheDocument();
 
+        await userEvent.clear(
+            screen.getByRole('textbox', { name: 'Bidang keahlian' }),
+        );
+        await userEvent.type(
+            screen.getByRole('textbox', { name: 'Bidang keahlian' }),
+            'Sistem Informasi',
+        );
         await userEvent.clear(
             screen.getByRole('spinbutton', { name: 'Kuota maksimal' }),
         );
@@ -118,19 +144,39 @@ describe('LecturerProfilePage', () => {
             screen.getByRole('spinbutton', { name: 'Kuota maksimal' }),
             '15',
         );
+        await userEvent.clear(
+            screen.getByRole('spinbutton', {
+                name: 'Minimal sesi terverifikasi',
+            }),
+        );
+        await userEvent.type(
+            screen.getByRole('spinbutton', {
+                name: 'Minimal sesi terverifikasi',
+            }),
+            '10',
+        );
         await userEvent.click(
             screen.getByRole('button', { name: 'Simpan kuota' }),
         );
+
         expect(await screen.findByRole('status')).toHaveTextContent(
-            'Perubahan disimpan untuk prototipe ini saja.',
+            'Profil, bidang keahlian, dan kuota bimbingan berhasil disimpan.',
         );
+        expect(receivedPayload).toEqual({
+            expertise: 'Sistem Informasi',
+            supervision_quota: 15,
+            minimum_sessions: 10,
+        });
         expect(
-            screen.getByText('2 dari 15 · 13 slot tersisa'),
+            screen.getByText('3 dari 15 · 12 slot tersisa'),
         ).toBeInTheDocument();
 
         expect(
             screen.getByRole('button', { name: 'Buka notifikasi' }),
-        ).toBeDisabled();
+        ).toBeEnabled();
+        expect(
+            screen.getByRole('link', { name: 'Keamanan & 2FA' }),
+        ).toHaveAttribute('href', '/settings/security');
         expect(
             screen.getByRole('link', { name: 'Buka profil dosen' }),
         ).toHaveAttribute('href', '/tim-riset/lecturer/profile');

@@ -6,6 +6,7 @@ import {
     ChevronLeft,
     ChevronRight,
     Clock3,
+    Settings2,
     X,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,8 +14,10 @@ import {
     getLecturerInitials,
     getLecturerRoleLabel,
 } from '@/domains/dashboard/utils/lecturer-dashboard-view';
+import type { GuidanceMode } from '@/shared/constants/enums';
 import type { LogbookEntry, SessionDecisionRequest } from '@/shared/types/api';
 import {
+    useCancelLecturerSession,
     useDecideLecturerSession,
     useLecturerSchedule,
 } from '../hooks/use-lecturer-portal';
@@ -23,6 +26,7 @@ import {
     formatShortDate,
     formatTime,
 } from '../utils/lecturer-format';
+import { LecturerAvailabilityDialog } from './lecturer-availability-dialog';
 import { LecturerShell } from './lecturer-shell';
 
 type Props = {
@@ -33,9 +37,10 @@ type Props = {
 
 type DecisionResult = {
     session: LogbookEntry;
-    decision: 'approved' | 'rejected';
+    decision: SessionDecisionRequest['decision'] | 'cancelled';
     studentName: string;
     durationMinutes: number | null;
+    scheduledAt: string;
 };
 
 const WIB = 'Asia/Jakarta';
@@ -173,9 +178,13 @@ const LoadingState = () => (
 const SessionRow = ({
     entry,
     studentName,
+    onMarkNoShow,
+    onCancelSession,
 }: {
     entry: LogbookEntry;
     studentName: string;
+    onMarkNoShow: (entry: LogbookEntry) => void;
+    onCancelSession: (entry: LogbookEntry) => void;
 }) => (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#DCE3EC] py-4 first:border-t-0">
         <div className="w-14 shrink-0">
@@ -193,20 +202,46 @@ const SessionRow = ({
                 {formatLongDate(entry.scheduled_at)}
             </p>
         </div>
-        <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs leading-4 font-medium ${
-                entry.session_status === 'pending'
-                    ? 'bg-[#E8EEF7] text-navy-800'
-                    : 'bg-[#E5F4EC] text-[#137444]'
-            }`}
-        >
-            {entry.session_status === 'pending' ? (
-                <Clock3 aria-hidden="true" className="size-3.5" />
-            ) : (
-                <CalendarDays aria-hidden="true" className="size-3.5" />
-            )}
-            {entry.session_status === 'pending' ? 'Diajukan' : 'Dijadwalkan'}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+            <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs leading-4 font-medium ${
+                    entry.session_status === 'pending'
+                        ? 'bg-[#E8EEF7] text-navy-800'
+                        : 'bg-[#E5F4EC] text-[#137444]'
+                }`}
+            >
+                {entry.session_status === 'pending' ? (
+                    <Clock3 aria-hidden="true" className="size-3.5" />
+                ) : (
+                    <CalendarDays aria-hidden="true" className="size-3.5" />
+                )}
+                {entry.session_status === 'pending'
+                    ? 'Diajukan'
+                    : entry.session_status === 'rescheduled'
+                      ? 'Dijadwalkan ulang'
+                      : 'Dijadwalkan'}
+            </span>
+            {entry.session_status === 'approved' ? (
+                <>
+                    <button
+                        type="button"
+                        aria-label={`Tandai tidak hadir ${studentName}`}
+                        onClick={() => onMarkNoShow(entry)}
+                        className="rounded-full border border-[#DCE3EC] px-3 py-1 text-xs font-semibold text-[#8A5200] hover:bg-[#FFF3D6]"
+                    >
+                        Tidak hadir
+                    </button>
+                    <button
+                        type="button"
+                        aria-label={`Batalkan sesi ${studentName}`}
+                        onClick={() => onCancelSession(entry)}
+                        className="rounded-full border border-[#F3C4C0] px-3 py-1 text-xs font-semibold text-[#B42318] hover:bg-[#FDF3F2]"
+                    >
+                        Batalkan
+                    </button>
+                </>
+            ) : null}
+        </div>
     </li>
 );
 
@@ -219,18 +254,59 @@ const ScheduleResult = ({
     teamSlug: string;
     onReturn: () => void;
 }) => {
-    const accepted = result.decision === 'approved';
+    const isPositive =
+        result.decision === 'approved' || result.decision === 'rescheduled';
+    const badge =
+        result.decision === 'approved'
+            ? 'TERKONFIRMASI'
+            : result.decision === 'rescheduled'
+              ? 'DIJADWALKAN ULANG'
+              : result.decision === 'no_show'
+                ? 'TIDAK HADIR'
+                : result.decision === 'cancelled'
+                  ? 'DIBATALKAN'
+                  : 'DITOLAK';
+    const heading =
+        result.decision === 'approved'
+            ? 'Permintaan jadwal diterima'
+            : result.decision === 'rescheduled'
+              ? 'Jadwal diusulkan ulang'
+              : result.decision === 'no_show'
+                ? 'Kehadiran dicatat: tidak hadir'
+                : result.decision === 'cancelled'
+                  ? 'Sesi bimbingan dibatalkan'
+                  : 'Permintaan jadwal ditolak';
+    const description =
+        result.decision === 'approved'
+            ? `Jadwal ${result.studentName} dikonfirmasi. Mahasiswa menerima notifikasi dan sesi muncul di daftar jadwal bimbingan.`
+            : result.decision === 'rescheduled'
+              ? `Usulan jadwal ulang untuk ${result.studentName} tersimpan dan notifikasi telah dikirim kepada mahasiswa.`
+              : result.decision === 'no_show'
+                ? `Sesi ${result.studentName} ditandai tidak hadir beserta alasannya.`
+                : result.decision === 'cancelled'
+                  ? `Sesi ${result.studentName} telah dibatalkan beserta alasannya dan mahasiswa telah diberi notifikasi.`
+                  : `Permintaan ${result.studentName} ditolak dan slot dilepas. Mahasiswa menerima notifikasi untuk memilih jadwal lain.`;
+    const statusLabel =
+        result.decision === 'approved'
+            ? 'Dijadwalkan'
+            : result.decision === 'rescheduled'
+              ? 'Dijadwalkan ulang'
+              : result.decision === 'no_show'
+                ? 'Tidak hadir'
+                : result.decision === 'cancelled'
+                  ? 'Dibatalkan'
+                  : 'Ditolak';
 
     return (
         <section className="mx-auto w-full max-w-[760px] rounded-2xl border border-[#DCE3EC] bg-white p-6 sm:p-8">
             <span
                 className={`mb-4 flex size-16 items-center justify-center rounded-full ${
-                    accepted
+                    isPositive
                         ? 'bg-[#EFF4FA] text-[#214B82]'
                         : 'bg-[#FCE9E8] text-[#B42318]'
                 }`}
             >
-                {accepted ? (
+                {isPositive ? (
                     <Check aria-hidden="true" className="size-8" />
                 ) : (
                     <X aria-hidden="true" className="size-8" />
@@ -238,18 +314,16 @@ const ScheduleResult = ({
             </span>
             <p
                 className={`text-xs leading-4 font-semibold tracking-[0.002em] ${
-                    accepted ? 'text-navy-700' : 'text-[#B42318]'
+                    isPositive ? 'text-navy-700' : 'text-[#B42318]'
                 }`}
             >
-                {accepted ? 'TERKONFIRMASI' : 'DITOLAK'}
+                {badge}
             </p>
             <h2 className="mt-3 text-2xl leading-8 font-bold text-[#101B2D] sm:text-[32px] sm:leading-10">
-                Permintaan jadwal {accepted ? 'diterima' : 'ditolak'}
+                {heading}
             </h2>
             <p className="mt-4 text-base leading-6 text-[#46566B]">
-                {accepted
-                    ? `Jadwal ${result.studentName} dikonfirmasi. Mahasiswa menerima notifikasi dan sesi muncul di daftar jadwal bimbingan.`
-                    : `Permintaan ${result.studentName} ditolak dan slot dilepas. Mahasiswa menerima notifikasi untuk memilih jadwal lain.`}
+                {description}
             </p>
             <dl className="mt-4 grid gap-3 rounded-xl border border-[#DCE3EC] bg-[#F5F7FA] p-4 sm:grid-cols-[170px_minmax(0,1fr)]">
                 <dt className="text-xs leading-4 text-[#5A6A80]">Mahasiswa</dt>
@@ -259,7 +333,7 @@ const ScheduleResult = ({
                 <dt className="text-xs leading-4 text-[#5A6A80]">Sesi</dt>
                 <dd className="text-sm leading-5 font-semibold text-[#101B2D]">
                     {formatDecisionSession(
-                        result.session.scheduled_at,
+                        result.scheduledAt,
                         result.durationMinutes,
                     )}
                 </dd>
@@ -269,7 +343,7 @@ const ScheduleResult = ({
                 </dd>
                 <dt className="text-xs leading-4 text-[#5A6A80]">Status</dt>
                 <dd className="text-sm leading-5 font-semibold text-[#101B2D]">
-                    {accepted ? 'Dijadwalkan' : 'Ditolak'}
+                    {statusLabel}
                 </dd>
             </dl>
             <div className="mt-4 flex flex-wrap justify-center gap-3">
@@ -298,10 +372,25 @@ export const LecturerSchedulePage = ({
 }: Props) => {
     const { data, isPending, isError, refetch } = useLecturerSchedule();
     const decisionMutation = useDecideLecturerSession();
+    const cancelMutation = useCancelLecturerSession();
     const [weekOffset, setWeekOffset] = useState(0);
     const [selectedDay, setSelectedDay] = useState(todayKey);
     const [rejecting, setRejecting] = useState<LogbookEntry | null>(null);
     const [rejectReason, setRejectReason] = useState('');
+    const [rescheduling, setRescheduling] = useState<LogbookEntry | null>(null);
+    const [rescheduleAt, setRescheduleAt] = useState('');
+    const [rescheduleDuration, setRescheduleDuration] = useState('30');
+    const [rescheduleMode, setRescheduleMode] =
+        useState<GuidanceMode>('offline');
+    const [rescheduleLocation, setRescheduleLocation] = useState('');
+    const [rescheduleReason, setRescheduleReason] = useState('');
+    const [markingNoShow, setMarkingNoShow] = useState<LogbookEntry | null>(
+        null,
+    );
+    const [noShowReason, setNoShowReason] = useState('');
+    const [cancelling, setCancelling] = useState<LogbookEntry | null>(null);
+    const [cancelReason, setCancelReason] = useState('');
+    const [availabilityOpen, setAvailabilityOpen] = useState(false);
     const [result, setResult] = useState<DecisionResult | null>(null);
     const days = getWeekDays(weekOffset);
     const initials = getLecturerInitials(userName);
@@ -392,26 +481,37 @@ export const LecturerSchedulePage = ({
     const decide = (
         session: LogbookEntry,
         decision: SessionDecisionRequest['decision'],
-        statusReason?: string,
+        options: {
+            statusReason?: string;
+            rescheduledAt?: string;
+            durationMinutes?: number;
+            mode?: GuidanceMode;
+            locationOrUrl?: string;
+        } = {},
     ) => {
         decisionMutation.mutate(
             {
                 sessionId: session.session_id,
                 decision,
-                statusReason,
+                ...options,
             },
             {
                 onSuccess: (updatedSession) => {
                     setResult({
                         session,
-                        decision:
-                            decision === 'approved' ? 'approved' : 'rejected',
+                        decision,
                         studentName: studentName(session),
                         durationMinutes:
                             updatedSession.duration_minutes ?? null,
+                        scheduledAt:
+                            updatedSession.scheduled_at ?? session.scheduled_at,
                     });
                     setRejecting(null);
                     setRejectReason('');
+                    setRescheduling(null);
+                    setRescheduleReason('');
+                    setMarkingNoShow(null);
+                    setNoShowReason('');
                 },
             },
         );
@@ -448,7 +548,18 @@ export const LecturerSchedulePage = ({
                             {pendingRequests.length} permintaan menunggu
                         </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setAvailabilityOpen(true)}
+                            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#BFCBDD] bg-white px-4 text-xs font-semibold text-navy-800 hover:bg-navy-050 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+                        >
+                            <Settings2
+                                aria-hidden="true"
+                                className="size-3.5"
+                            />
+                            Atur slot & libur
+                        </button>
                         <button
                             type="button"
                             onClick={() => moveWeek(-1)}
@@ -564,6 +675,20 @@ export const LecturerSchedulePage = ({
                                                     studentName={studentName(
                                                         entry,
                                                     )}
+                                                    onMarkNoShow={(target) => {
+                                                        setMarkingNoShow(
+                                                            target,
+                                                        );
+                                                        setNoShowReason('');
+                                                        decisionMutation.reset();
+                                                    }}
+                                                    onCancelSession={(
+                                                        target,
+                                                    ) => {
+                                                        setCancelling(target);
+                                                        setCancelReason('');
+                                                        cancelMutation.reset();
+                                                    }}
                                                 />
                                             ))}
                                         </ul>
@@ -723,7 +848,7 @@ export const LecturerSchedulePage = ({
                                                     <p className="mt-1 text-xs leading-4 text-[#46566B]">
                                                         {entry.topic}
                                                     </p>
-                                                    <div className="mt-3 flex justify-end gap-2">
+                                                    <div className="mt-3 flex flex-wrap justify-end gap-2">
                                                         <button
                                                             type="button"
                                                             disabled={
@@ -741,6 +866,36 @@ export const LecturerSchedulePage = ({
                                                             className="inline-flex h-10 items-center justify-center rounded-full border border-[#DCE3EC] px-4 text-xs leading-4 font-medium text-[#46566B] hover:bg-[#F5F7FA] disabled:opacity-50"
                                                         >
                                                             Tolak
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            disabled={
+                                                                decisionMutation.isPending
+                                                            }
+                                                            onClick={() => {
+                                                                setRescheduling(
+                                                                    entry,
+                                                                );
+                                                                setRescheduleAt(
+                                                                    '',
+                                                                );
+                                                                setRescheduleDuration(
+                                                                    '30',
+                                                                );
+                                                                setRescheduleMode(
+                                                                    'offline',
+                                                                );
+                                                                setRescheduleLocation(
+                                                                    '',
+                                                                );
+                                                                setRescheduleReason(
+                                                                    '',
+                                                                );
+                                                                decisionMutation.reset();
+                                                            }}
+                                                            className="inline-flex h-10 items-center justify-center rounded-full border border-[#BFCBDD] px-4 text-xs leading-4 font-semibold text-navy-800 hover:bg-navy-050 disabled:opacity-50"
+                                                        >
+                                                            Usul ulang
                                                         </button>
                                                         <button
                                                             type="button"
@@ -836,11 +991,9 @@ export const LecturerSchedulePage = ({
                             <button
                                 type="button"
                                 onClick={() =>
-                                    decide(
-                                        rejecting,
-                                        'rejected',
-                                        rejectReason.trim(),
-                                    )
+                                    decide(rejecting, 'rejected', {
+                                        statusReason: rejectReason.trim(),
+                                    })
                                 }
                                 disabled={
                                     !rejectReason.trim() ||
@@ -856,6 +1009,345 @@ export const LecturerSchedulePage = ({
                     </section>
                 </div>
             ) : null}
+
+            {rescheduling ? (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#101B2D]/40 p-4"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            setRescheduling(null);
+                        }
+                    }}
+                >
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="reschedule-session-title"
+                        className="w-full max-w-lg rounded-2xl border border-[#DCE3EC] bg-white p-6 shadow-xl"
+                    >
+                        <h2
+                            id="reschedule-session-title"
+                            className="text-lg leading-6 font-semibold text-navy-900"
+                        >
+                            Usulkan jadwal ulang
+                        </h2>
+                        <p className="mt-2 text-sm leading-5 text-[#46566B]">
+                            Usulkan waktu pengganti dan alasan untuk{' '}
+                            {studentName(rescheduling)}.
+                        </p>
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                            <label className="flex flex-col gap-1 text-xs font-semibold text-[#46566B]">
+                                Waktu baru (WIB)
+                                <input
+                                    type="datetime-local"
+                                    value={rescheduleAt}
+                                    onChange={(event) =>
+                                        setRescheduleAt(event.target.value)
+                                    }
+                                    className="h-10 rounded-lg border border-[#BFCBDD] px-3 text-sm font-normal text-[#101B2D]"
+                                />
+                            </label>
+                            <label className="flex flex-col gap-1 text-xs font-semibold text-[#46566B]">
+                                Durasi (menit)
+                                <input
+                                    type="number"
+                                    min="15"
+                                    max="180"
+                                    value={rescheduleDuration}
+                                    onChange={(event) =>
+                                        setRescheduleDuration(
+                                            event.target.value,
+                                        )
+                                    }
+                                    className="h-10 rounded-lg border border-[#BFCBDD] px-3 text-sm font-normal text-[#101B2D]"
+                                />
+                            </label>
+                            <label className="flex flex-col gap-1 text-xs font-semibold text-[#46566B]">
+                                Mode
+                                <select
+                                    value={rescheduleMode}
+                                    onChange={(event) =>
+                                        setRescheduleMode(
+                                            event.target.value as GuidanceMode,
+                                        )
+                                    }
+                                    className="h-10 rounded-lg border border-[#BFCBDD] bg-white px-3 text-sm font-normal text-[#101B2D]"
+                                >
+                                    <option value="offline">Tatap muka</option>
+                                    <option value="online">Daring</option>
+                                </select>
+                            </label>
+                            <label className="flex flex-col gap-1 text-xs font-semibold text-[#46566B]">
+                                Lokasi / tautan
+                                <input
+                                    type="text"
+                                    maxLength={500}
+                                    placeholder="Ruang 101 atau tautan Meet"
+                                    value={rescheduleLocation}
+                                    onChange={(event) =>
+                                        setRescheduleLocation(
+                                            event.target.value,
+                                        )
+                                    }
+                                    className="h-10 rounded-lg border border-[#BFCBDD] px-3 text-sm font-normal text-[#101B2D]"
+                                />
+                            </label>
+                        </div>
+                        <label
+                            htmlFor="reschedule-session-reason"
+                            className="mt-3 block text-sm font-medium text-[#101B2D]"
+                        >
+                            Alasan penjadwalan ulang
+                        </label>
+                        <textarea
+                            id="reschedule-session-reason"
+                            value={rescheduleReason}
+                            onChange={(event) =>
+                                setRescheduleReason(event.target.value)
+                            }
+                            maxLength={1000}
+                            rows={3}
+                            className="mt-1.5 w-full resize-y rounded-xl border border-[#BFCBDD] px-3 py-2 text-sm leading-5 text-[#101B2D] focus:border-navy-700 focus:ring-2 focus:ring-navy-100 focus:outline-none"
+                        />
+                        {decisionMutation.isError ? (
+                            <p
+                                role="alert"
+                                className="mt-2 text-sm text-[#B42318]"
+                            >
+                                Keputusan belum tersimpan. Periksa slot dan coba
+                                lagi.
+                            </p>
+                        ) : null}
+                        <div className="mt-4 flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setRescheduling(null)}
+                                disabled={decisionMutation.isPending}
+                                className="inline-flex h-10 items-center justify-center rounded-full border border-[#DCE3EC] px-5 text-sm font-medium text-[#46566B] disabled:opacity-50"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                disabled={
+                                    !rescheduleAt ||
+                                    !rescheduleReason.trim() ||
+                                    decisionMutation.isPending
+                                }
+                                onClick={() =>
+                                    decide(rescheduling, 'rescheduled', {
+                                        statusReason: rescheduleReason.trim(),
+                                        rescheduledAt:
+                                            rescheduleAt.length === 16
+                                                ? `${rescheduleAt}:00+07:00`
+                                                : rescheduleAt,
+                                        durationMinutes:
+                                            Number(rescheduleDuration) || 30,
+                                        mode: rescheduleMode,
+                                        ...(rescheduleLocation.trim()
+                                            ? {
+                                                  locationOrUrl:
+                                                      rescheduleLocation.trim(),
+                                              }
+                                            : {}),
+                                    })
+                                }
+                                className="inline-flex h-10 items-center justify-center rounded-full bg-navy-800 px-5 text-sm font-semibold text-white disabled:opacity-50"
+                            >
+                                {decisionMutation.isPending
+                                    ? 'Menyimpan…'
+                                    : 'Kirim usulan'}
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            ) : null}
+
+            {markingNoShow ? (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#101B2D]/40 p-4"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            setMarkingNoShow(null);
+                        }
+                    }}
+                >
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="noshow-session-title"
+                        className="w-full max-w-lg rounded-2xl border border-[#DCE3EC] bg-white p-6 shadow-xl"
+                    >
+                        <h2
+                            id="noshow-session-title"
+                            className="text-lg leading-6 font-semibold text-navy-900"
+                        >
+                            Catat tidak hadir
+                        </h2>
+                        <p className="mt-2 text-sm leading-5 text-[#46566B]">
+                            Catat alasan ketidakhadiran untuk{' '}
+                            {studentName(markingNoShow)}.
+                        </p>
+                        <label
+                            htmlFor="noshow-session-reason"
+                            className="mt-4 block text-sm font-medium text-[#101B2D]"
+                        >
+                            Alasan ketidakhadiran
+                        </label>
+                        <textarea
+                            id="noshow-session-reason"
+                            value={noShowReason}
+                            onChange={(event) =>
+                                setNoShowReason(event.target.value)
+                            }
+                            maxLength={1000}
+                            rows={3}
+                            className="mt-2 w-full resize-y rounded-xl border border-[#BFCBDD] px-3 py-2 text-sm leading-5 text-[#101B2D]"
+                        />
+                        {decisionMutation.isError ? (
+                            <p
+                                role="alert"
+                                className="mt-2 text-sm text-[#B42318]"
+                            >
+                                Kehadiran belum tersimpan. Coba lagi.
+                            </p>
+                        ) : null}
+                        <div className="mt-4 flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setMarkingNoShow(null)}
+                                disabled={decisionMutation.isPending}
+                                className="inline-flex h-10 items-center justify-center rounded-full border border-[#DCE3EC] px-5 text-sm font-medium text-[#46566B] disabled:opacity-50"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                disabled={
+                                    !noShowReason.trim() ||
+                                    decisionMutation.isPending
+                                }
+                                onClick={() =>
+                                    decide(markingNoShow, 'no_show', {
+                                        statusReason: noShowReason.trim(),
+                                    })
+                                }
+                                className="inline-flex h-10 items-center justify-center rounded-full bg-[#B42318] px-5 text-sm font-semibold text-white disabled:opacity-50"
+                            >
+                                {decisionMutation.isPending
+                                    ? 'Menyimpan…'
+                                    : 'Simpan ketidakhadiran'}
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            ) : null}
+
+            {cancelling ? (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#101B2D]/40 p-4"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            setCancelling(null);
+                        }
+                    }}
+                >
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="cancel-session-title"
+                        className="w-full max-w-lg rounded-2xl border border-[#DCE3EC] bg-white p-6 shadow-xl"
+                    >
+                        <h2
+                            id="cancel-session-title"
+                            className="text-lg leading-6 font-semibold text-navy-900"
+                        >
+                            Batalkan sesi bimbingan
+                        </h2>
+                        <p className="mt-2 text-sm leading-5 text-[#46566B]">
+                            Berikan alasan pembatalan untuk{' '}
+                            {studentName(cancelling)}.
+                        </p>
+                        <label
+                            htmlFor="cancel-session-reason"
+                            className="mt-4 block text-sm font-medium text-[#101B2D]"
+                        >
+                            Alasan pembatalan
+                        </label>
+                        <textarea
+                            id="cancel-session-reason"
+                            value={cancelReason}
+                            onChange={(event) =>
+                                setCancelReason(event.target.value)
+                            }
+                            maxLength={1000}
+                            rows={3}
+                            className="mt-2 w-full resize-y rounded-xl border border-[#BFCBDD] px-3 py-2 text-sm leading-5 text-[#101B2D]"
+                        />
+                        {cancelMutation.isError ? (
+                            <p
+                                role="alert"
+                                className="mt-2 text-sm text-[#B42318]"
+                            >
+                                Sesi belum dapat dibatalkan. Coba lagi.
+                            </p>
+                        ) : null}
+                        <div className="mt-4 flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setCancelling(null)}
+                                disabled={cancelMutation.isPending}
+                                className="inline-flex h-10 items-center justify-center rounded-full border border-[#DCE3EC] px-5 text-sm font-medium text-[#46566B] disabled:opacity-50"
+                            >
+                                Kembali
+                            </button>
+                            <button
+                                type="button"
+                                disabled={
+                                    !cancelReason.trim() ||
+                                    cancelMutation.isPending
+                                }
+                                onClick={() => {
+                                    cancelMutation.mutate(
+                                        {
+                                            sessionId: cancelling.session_id,
+                                            reason: cancelReason.trim(),
+                                        },
+                                        {
+                                            onSuccess: (updatedSession) => {
+                                                setResult({
+                                                    session: cancelling,
+                                                    decision: 'cancelled',
+                                                    studentName:
+                                                        studentName(cancelling),
+                                                    durationMinutes:
+                                                        updatedSession.duration_minutes ??
+                                                        null,
+                                                    scheduledAt:
+                                                        updatedSession.scheduled_at ??
+                                                        cancelling.scheduled_at,
+                                                });
+                                                setCancelling(null);
+                                                setCancelReason('');
+                                            },
+                                        },
+                                    );
+                                }}
+                                className="inline-flex h-10 items-center justify-center rounded-full bg-[#B42318] px-5 text-sm font-semibold text-white disabled:opacity-50"
+                            >
+                                {cancelMutation.isPending
+                                    ? 'Membatalkan…'
+                                    : 'Batalkan sesi'}
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            ) : null}
+
+            <LecturerAvailabilityDialog
+                open={availabilityOpen}
+                onOpenChange={setAvailabilityOpen}
+            />
         </LecturerShell>
     );
 };

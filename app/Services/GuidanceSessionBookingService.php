@@ -256,6 +256,73 @@ final class GuidanceSessionBookingService
         });
     }
 
+    public function cancelByLecturer(User $lecturer, GuidanceSession|string $session, string $reason, string $idempotencyKey): GuidanceSession
+    {
+        return DB::transaction(function () use ($lecturer, $session, $reason, $idempotencyKey): GuidanceSession {
+            $actor = $this->lockUser($lecturer);
+            $sessionId = $session instanceof GuidanceSession ? $session->getKey() : $session;
+            $trimmedReason = trim($reason);
+
+            if ($trimmedReason === '') {
+                throw new SchedulingDomainException(
+                    SchedulingErrorCode::InvalidStateTransition,
+                    'A reason is required when cancelling a session.',
+                );
+            }
+
+            $payload = ['session_id' => $sessionId, 'reason' => $trimmedReason];
+            $this->idempotency->assertKey($idempotencyKey);
+            $existing = $this->idempotency->assertReusable(
+                $this->idempotency->find($actor, 'session_cancel_lecturer', $idempotencyKey, true),
+                $payload,
+            );
+
+            if ($existing instanceof GuidanceSession) {
+                return $existing;
+            }
+
+            $guidanceSession = $this->lockSession($sessionId);
+            $guidanceSession->load('supervision');
+
+            if ($guidanceSession->supervision->lecturer_id !== $actor->getKey()) {
+                throw new SchedulingDomainException(
+                    SchedulingErrorCode::InvalidStateTransition,
+                    'The session does not belong to this lecturer.',
+                );
+            }
+
+            $this->stateMachine->assertTransition($guidanceSession->status, GuidanceSessionStatus::Cancelled);
+            $beforeStatus = $guidanceSession->status->value;
+            $guidanceSession->forceFill([
+                'status' => GuidanceSessionStatus::Cancelled,
+                'status_reason' => $trimmedReason,
+                'decided_by' => $actor->getKey(),
+                'decided_at' => now(),
+            ])->save();
+
+            $this->audit->record($actor->getKey(), $guidanceSession, 'guidance_session_cancelled_by_lecturer', [
+                'status' => $beforeStatus,
+            ], [
+                'status' => GuidanceSessionStatus::Cancelled->value,
+                'reason' => $trimmedReason,
+            ]);
+
+            $guidanceSession->supervision->loadMissing('student');
+            $guidanceSession->supervision->student->notify(new PortalEventNotification(
+                'guidance_session_cancelled',
+                'Sesi bimbingan dibatalkan dosen',
+                'Dosen '.$actor->name.' membatalkan sesi "'.$guidanceSession->topic.'". Alasan: '.$trimmedReason,
+                'guidance_session',
+                (string) $guidanceSession->getKey(),
+            ));
+
+            $guidanceSession = $guidanceSession->refresh();
+            $this->idempotency->remember($actor, 'session_cancel_lecturer', $idempotencyKey, $payload, $guidanceSession);
+
+            return $guidanceSession;
+        });
+    }
+
     public function expirePending(?DateTimeInterface $now = null): int
     {
         $now ??= now();

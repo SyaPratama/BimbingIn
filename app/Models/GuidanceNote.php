@@ -50,7 +50,24 @@ class GuidanceNote extends Model
 
         static::updating(function (self $note): void {
             if ($note->getRawOriginal('verification_status') === VerificationStatus::Verified->value) {
-                throw new LogicException('A verified guidance note is immutable.');
+                $dirtyKeys = array_keys($note->getDirty());
+                $allowedUnlockKeys = [
+                    'verification_status',
+                    'lecturer_feedback',
+                    'verified_at',
+                    'verified_by',
+                    'updated_at',
+                ];
+                $isAuthorizedUnlock = $note->verification_status === VerificationStatus::RevisionNeeded
+                    && $note->verified_at === null
+                    && $note->verified_by === null
+                    && is_string($note->lecturer_feedback)
+                    && trim($note->lecturer_feedback) !== ''
+                    && array_diff($dirtyKeys, $allowedUnlockKeys) === [];
+
+                if (! $isAuthorizedUnlock) {
+                    throw new LogicException('A verified guidance note is immutable.');
+                }
             }
         });
 

@@ -105,9 +105,10 @@ final class DocumentsController extends Controller
     public function downloadVersion(Request $request, string $versionId, DocumentStorageService $documents): StreamedResponse|JsonResponse
     {
         $actor = $this->user($request);
+        $annotated = $request->query('variant') === 'annotated';
 
         try {
-            return $documents->download($actor, $versionId);
+            return $documents->download($actor, $versionId, $annotated);
         } catch (DocumentDomainException $exception) {
             return $this->domainError($exception);
         }

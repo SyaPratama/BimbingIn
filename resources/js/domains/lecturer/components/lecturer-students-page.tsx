@@ -1,14 +1,26 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Settings2 } from 'lucide-react';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     getLecturerInitials,
     getLecturerRoleLabel,
 } from '@/domains/dashboard/utils/lecturer-dashboard-view';
-import { useLecturerStudentsPage } from '../hooks/use-lecturer-portal';
+import {
+    useLecturerStudentsPage,
+    useUpdateSupervisionMinimumSessions,
+} from '../hooks/use-lecturer-portal';
 import {
     buildLecturerStudentsView,
+    type LecturerStudentRow,
     type LecturerStudentTab,
 } from '../utils/lecturer-students-view';
 import { LecturerShell } from './lecturer-shell';
@@ -163,7 +175,13 @@ export const LecturerStudentsPage = ({
         student: string;
         scheduledAt: string;
     } | null>(null);
+    const [editingMinimum, setEditingMinimum] =
+        useState<LecturerStudentRow | null>(null);
+    const [minimumInput, setMinimumInput] = useState('8');
+    const [minimumError, setMinimumError] = useState<string | null>(null);
+    const [minimumStatus, setMinimumStatus] = useState<string | null>(null);
     const { data, isPending, isError, refetch } = useLecturerStudentsPage();
+    const updateMinimumMutation = useUpdateSupervisionMinimumSessions();
     const initials = getLecturerInitials(userName);
     const roleLabel = getLecturerRoleLabel(department);
 
@@ -215,6 +233,42 @@ export const LecturerStudentsPage = ({
             student: row.studentName,
             scheduledAt: session.scheduledAt,
         });
+    };
+
+    const openMinimumDialog = (row: LecturerStudentRow) => {
+        setEditingMinimum(row);
+        setMinimumInput(String(row.minimumSessions ?? 8));
+        setMinimumError(null);
+        setMinimumStatus(null);
+    };
+
+    const submitMinimumSessions = async (
+        event: React.FormEvent<HTMLFormElement>,
+    ) => {
+        event.preventDefault();
+        if (!editingMinimum) {
+            return;
+        }
+
+        const parsed = Number(minimumInput);
+        if (!Number.isInteger(parsed) || parsed < 1 || parsed > 100) {
+            setMinimumError('Minimal sesi harus antara 1 sampai 100.');
+            return;
+        }
+
+        setMinimumError(null);
+        try {
+            await updateMinimumMutation.mutateAsync({
+                supervisionId: editingMinimum.supervisionId,
+                minimumSessions: parsed,
+            });
+            setMinimumStatus(
+                `Minimal sesi untuk ${editingMinimum.studentName} diperbarui menjadi ${parsed} sesi.`,
+            );
+            setEditingMinimum(null);
+        } catch {
+            setMinimumError('Gagal menyimpan minimal sesi. Coba lagi.');
+        }
     };
 
     if (reminderResult) {
@@ -312,6 +366,15 @@ export const LecturerStudentsPage = ({
                         </div>
                     </div>
 
+                    {minimumStatus ? (
+                        <p
+                            role="status"
+                            className="rounded-xl border border-[#B8E3CA] bg-[#F0FAF4] px-4 py-3 text-sm leading-5 font-medium text-[#1E7A4C]"
+                        >
+                            {minimumStatus}
+                        </p>
+                    ) : null}
+
                     {isEmpty ? (
                         <div className="rounded-2xl border border-[#DCE3EC] bg-white p-6">
                             <p className="text-sm leading-5 font-medium text-[#5A6A80]">
@@ -402,6 +465,20 @@ export const LecturerStudentsPage = ({
                                                     <p className="mt-2 text-xs leading-4 font-medium tracking-[0.002em] text-[#46566B]">
                                                         {row.progressLabel}
                                                     </p>
+                                                    {row.defenseEligible !==
+                                                    null ? (
+                                                        <p
+                                                            className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] leading-4 font-semibold ${
+                                                                row.defenseEligible
+                                                                    ? 'bg-[#E7F6EE] text-[#1E7A4C]'
+                                                                    : 'bg-[#F0F4FA] text-[#46566B]'
+                                                            }`}
+                                                        >
+                                                            {row.defenseEligible
+                                                                ? 'Layak sidang'
+                                                                : 'Belum layak sidang'}
+                                                        </p>
+                                                    ) : null}
                                                 </div>
                                             </td>
                                             <td className="px-4 py-4 align-top">
@@ -412,30 +489,50 @@ export const LecturerStudentsPage = ({
                                                 </span>
                                             </td>
                                             <td className="px-4 py-4 text-right align-top">
-                                                {row.pendingNoteId ? (
-                                                    <Link
-                                                        href={`/${teamSlug}/lecturer/verification/${row.pendingNoteId}`}
-                                                        aria-label={`Tinjau catatan ${row.studentName}`}
-                                                        className="inline-flex shrink-0 items-center justify-center rounded-full bg-gold-500 px-4 py-2.5 text-xs leading-4 font-semibold tracking-[0.002em] text-navy-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
-                                                    >
-                                                        Tinjau catatan
-                                                    </Link>
-                                                ) : row.missingNoteSession ? (
+                                                <div className="flex flex-col items-end gap-2">
+                                                    {row.pendingNoteId ? (
+                                                        <Link
+                                                            href={`/${teamSlug}/lecturer/verification/${row.pendingNoteId}`}
+                                                            aria-label={`Tinjau catatan ${row.studentName}`}
+                                                            className="inline-flex shrink-0 items-center justify-center rounded-full bg-gold-500 px-4 py-2.5 text-xs leading-4 font-semibold tracking-[0.002em] text-navy-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+                                                        >
+                                                            Tinjau catatan
+                                                        </Link>
+                                                    ) : row.missingNoteSession ? (
+                                                        <button
+                                                            type="button"
+                                                            aria-label={`Kirim pengingat kepada ${row.studentName}`}
+                                                            onClick={() =>
+                                                                sendReminder(
+                                                                    row,
+                                                                )
+                                                            }
+                                                            className="inline-flex shrink-0 items-center justify-center rounded-full border border-[#BFCBDD] bg-white px-4 py-2.5 text-xs leading-4 font-semibold tracking-[0.002em] text-navy-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+                                                        >
+                                                            Kirim pengingat
+                                                        </button>
+                                                    ) : (
+                                                        <span className="text-xs leading-4 font-medium tracking-[0.002em] text-[#8A97A8]">
+                                                            Belum ada catatan
+                                                        </span>
+                                                    )}
                                                     <button
                                                         type="button"
-                                                        aria-label={`Kirim pengingat kepada ${row.studentName}`}
+                                                        aria-label={`Atur minimal sesi ${row.studentName}`}
                                                         onClick={() =>
-                                                            sendReminder(row)
+                                                            openMinimumDialog(
+                                                                row,
+                                                            )
                                                         }
-                                                        className="inline-flex shrink-0 items-center justify-center rounded-full border border-[#BFCBDD] bg-white px-4 py-2.5 text-xs leading-4 font-semibold tracking-[0.002em] text-navy-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+                                                        className="inline-flex items-center gap-1 text-xs leading-4 font-semibold text-[#174D94] hover:underline"
                                                     >
-                                                        Kirim pengingat
+                                                        <Settings2
+                                                            aria-hidden="true"
+                                                            className="size-3"
+                                                        />
+                                                        Atur minimal sesi
                                                     </button>
-                                                ) : (
-                                                    <span className="text-xs leading-4 font-medium tracking-[0.002em] text-[#8A97A8]">
-                                                        Belum ada catatan
-                                                    </span>
-                                                )}
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
@@ -445,6 +542,69 @@ export const LecturerStudentsPage = ({
                     )}
                 </div>
             </main>
+
+            <Dialog
+                open={editingMinimum !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setEditingMinimum(null);
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-[420px]">
+                    <DialogHeader>
+                        <DialogTitle>Atur minimal sesi</DialogTitle>
+                        <DialogDescription>
+                            Tentukan jumlah minimal sesi terverifikasi untuk{' '}
+                            {editingMinimum?.studentName ?? 'mahasiswa ini'}.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form
+                        onSubmit={(event) => void submitMinimumSessions(event)}
+                        className="flex flex-col gap-3"
+                    >
+                        <label className="flex flex-col gap-1.5 text-xs font-semibold text-[#46566B]">
+                            Minimal sesi terverifikasi
+                            <input
+                                type="number"
+                                min="1"
+                                max="100"
+                                required
+                                value={minimumInput}
+                                onChange={(event) => {
+                                    setMinimumInput(event.target.value);
+                                    setMinimumError(null);
+                                }}
+                                className="h-11 w-full rounded-xl border border-[#DCE3EC] bg-white px-3.5 text-sm font-normal text-[#101B2D] focus-visible:border-navy-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+                            />
+                        </label>
+                        {minimumError ? (
+                            <p role="alert" className="text-xs text-[#B42318]">
+                                {minimumError}
+                            </p>
+                        ) : null}
+                        <DialogFooter>
+                            <button
+                                type="button"
+                                disabled={updateMinimumMutation.isPending}
+                                onClick={() => setEditingMinimum(null)}
+                                className="inline-flex h-10 items-center justify-center rounded-full border border-[#DCE3EC] px-4 text-xs font-semibold text-navy-800"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={updateMinimumMutation.isPending}
+                                className="inline-flex h-10 items-center justify-center rounded-full bg-navy-800 px-5 text-xs font-semibold text-white hover:bg-navy-700 disabled:opacity-60"
+                            >
+                                {updateMinimumMutation.isPending
+                                    ? 'Menyimpan...'
+                                    : 'Simpan'}
+                            </button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </LecturerShell>
     );
 };

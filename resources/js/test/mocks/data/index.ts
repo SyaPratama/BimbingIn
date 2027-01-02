@@ -7,6 +7,7 @@ import type {
     LecturerDashboard,
     LecturerStudentsData,
     LogbookEntry,
+    PortalNotification,
     SessionCard,
     SessionDetail,
     StudentDashboard,
@@ -337,6 +338,39 @@ export const mockExportData: ExportData = {
         expires_at: '2026-12-26T12:00:00+07:00',
     },
 };
+
+export const mockNotifications: PortalNotification[] = [
+    {
+        id: 'notif-1111-1111-4111-8111-111111111111',
+        event: 'guidance_note_submitted',
+        title: 'Catatan bimbingan menunggu verifikasi',
+        message: 'John Doe mengirim catatan bimbingan untuk diverifikasi.',
+        resource_type: 'guidance_note',
+        resource_id: mockIds.note,
+        read_at: null,
+        created_at: '2026-12-26T09:00:00+07:00',
+    },
+    {
+        id: 'notif-2222-2222-4222-8222-222222222222',
+        event: 'guidance_document_uploaded',
+        title: 'Dokumen bimbingan baru',
+        message: 'John Doe mengunggah dokumen Proposal Skripsi.',
+        resource_type: 'guidance_document',
+        resource_id: mockIds.document,
+        read_at: null,
+        created_at: '2026-12-25T15:00:00+07:00',
+    },
+    {
+        id: 'notif-3333-3333-4333-8333-333333333333',
+        event: 'guidance_session_decided',
+        title: 'Status sesi bimbingan diperbarui',
+        message: 'Sesi "Bimbingan BAB I" berstatus approved.',
+        resource_type: 'guidance_session',
+        resource_id: mockIds.session,
+        read_at: '2026-12-24T12:00:00+07:00',
+        created_at: '2026-12-24T10:00:00+07:00',
+    },
+];
 
 export const mockDashboardStats = {
     student: {

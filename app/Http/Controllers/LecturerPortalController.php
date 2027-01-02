@@ -48,6 +48,9 @@ class LecturerPortalController extends Controller
         return $this->render($request, 'lecturer/profile', [
             'email' => $user->email,
             'identityNumber' => $user->identity_number,
+            'expertise' => $user->expertise,
+            'supervisionQuota' => $user->supervision_quota,
+            'minimumSessions' => $user->minimum_sessions,
         ]);
     }
 

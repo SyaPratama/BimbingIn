@@ -35,15 +35,21 @@ export const reviewLecturerDocument = async ({
     documentId,
     decision,
     reviewerNote,
+    annotatedFile,
 }: {
     documentId: string;
     decision: DocumentReviewDecision;
     reviewerNote?: string;
+    annotatedFile?: File | null;
 }): Promise<DocumentSummary> => {
     const formData = new FormData();
     formData.append('decision', decision);
-    if (reviewerNote) {
-        formData.append('reviewer_note', reviewerNote);
+    const trimmedNote = reviewerNote?.trim();
+    if (trimmedNote) {
+        formData.append('reviewer_note', trimmedNote);
+    }
+    if (annotatedFile) {
+        formData.append('annotated_file', annotatedFile);
     }
 
     const response = await httpClient.post<DocumentResponse, FormData>(
@@ -57,11 +63,18 @@ export const reviewLecturerDocument = async ({
     return response.data;
 };
 
-export const downloadLecturerDocument = (versionId: string) =>
+export const downloadLecturerDocument = (
+    versionId: string,
+    variant: 'original' | 'annotated' = 'original',
+) =>
     httpClient.get<Blob>(
         API_ENDPOINTS.DOCUMENTS.VERSION_DOWNLOAD.replace(
             ':versionId',
             versionId,
         ),
-        { responseType: 'blob' },
+        {
+            params:
+                variant === 'annotated' ? { variant: 'annotated' } : undefined,
+            responseType: 'blob',
+        },
     );

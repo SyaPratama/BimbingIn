@@ -63,6 +63,86 @@ class SupervisionApplicationApiTest extends TestCase
         ]);
     }
 
+    public function test_lecturer_application_index_returns_submitted_and_active_accepted_applications(): void
+    {
+        $lecturer = User::factory()->dosen()->create(['supervision_quota' => 3]);
+        $submitted = $this->submitApplication(
+            User::factory()->mahasiswa()->create(),
+            $lecturer,
+        );
+        $accepted = $this->submitApplication(
+            User::factory()->mahasiswa()->create(),
+            $lecturer,
+            'pembimbing_2',
+        );
+        $rejected = $this->submitApplication(
+            User::factory()->mahasiswa()->create(),
+            $lecturer,
+            'pa',
+        );
+        $token = $lecturer->createToken('lecturer')->plainTextToken;
+
+        $this->forgetAuthGuards();
+        $this->withToken($token)
+            ->patchJson('/api/v1/lecturer/supervision-applications/'.$accepted->getKey().'/decision', [
+                'decision' => 'accepted',
+            ])
+            ->assertOk();
+        $this->withToken($token)
+            ->patchJson('/api/v1/lecturer/supervision-applications/'.$rejected->getKey().'/decision', [
+                'decision' => 'rejected',
+                'decision_reason' => 'Topik tidak sesuai.',
+            ])
+            ->assertOk();
+
+        $this->withToken($token)
+            ->getJson('/api/v1/lecturer/supervision-applications')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonFragment([
+                'id' => (string) $submitted->getKey(),
+                'status' => 'submitted',
+            ])
+            ->assertJsonFragment([
+                'id' => (string) $accepted->getKey(),
+                'status' => 'accepted',
+            ])
+            ->assertJsonMissing([
+                'id' => (string) $rejected->getKey(),
+            ]);
+    }
+
+    public function test_lecturer_can_end_an_active_supervision_with_a_reason(): void
+    {
+        $student = User::factory()->mahasiswa()->create();
+        $lecturer = User::factory()->dosen()->create();
+        $application = $this->submitApplication($student, $lecturer);
+        $token = $lecturer->createToken('lecturer')->plainTextToken;
+
+        $this->forgetAuthGuards();
+        $this->withToken($token)
+            ->patchJson('/api/v1/lecturer/supervision-applications/'.$application->getKey().'/decision', [
+                'decision' => 'accepted',
+            ])
+            ->assertOk();
+
+        $application->refresh();
+        $this->withToken($token)
+            ->patchJson('/api/v1/lecturer/supervision-applications/'.$application->getKey().'/end', [
+                'reason' => 'The student requested another supervisor.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'terminated')
+            ->assertJsonPath('data.decision_reason', 'The student requested another supervisor.')
+            ->assertJsonPath('data.ended_at', fn (string $value): bool => $value !== '');
+
+        $this->assertDatabaseHas('supervisions', [
+            'id' => $application->supervision_id,
+            'status' => 'terminated',
+            'active_assignment' => null,
+        ]);
+    }
+
     public function test_rejection_requires_a_reason_and_releases_the_open_role(): void
     {
         $student = User::factory()->mahasiswa()->create();
