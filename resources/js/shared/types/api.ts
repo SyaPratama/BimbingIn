@@ -134,16 +134,13 @@ export type DownloadLink = {
 
 export type DocumentVersion = {
     id: string;
-    document_id: string;
     version_number: number;
     original_filename: string;
-    mime_type: 'application/pdf';
     file_size_bytes: number;
-    sha256_hash: string;
-    uploader_note?: string | null;
-    reviewer_note?: string | null;
-    uploaded_at: string;
-    downloads: DownloadLink[];
+    uploader_note: string | null;
+    reviewer_note: string | null;
+    annotated: boolean;
+    created_at: string | null;
 };
 
 export type DocumentSummary = {

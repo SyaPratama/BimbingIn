@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
+import { Check } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     getLecturerInitials,
@@ -63,6 +64,93 @@ const ErrorState = ({ onRetry }: { onRetry: () => void }) => (
     </main>
 );
 
+const reminderDate = (value: string) =>
+    new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    }).format(new Date(value));
+
+const ReminderSentScreen = ({
+    student,
+    scheduledAt,
+    summaryLabel,
+    teamSlug,
+    onReturn,
+}: {
+    student: string;
+    scheduledAt: string;
+    summaryLabel: string;
+    teamSlug: string;
+    onReturn: () => void;
+}) => (
+    <main className="flex min-w-0 flex-1 flex-col gap-6 px-4 pt-5 pb-10 lg:px-10 lg:pt-8">
+        <header className="flex flex-col gap-1">
+            <p className="text-xs leading-4 font-semibold tracking-[0.002em] text-navy-700">
+                MAHASISWA BIMBINGAN
+            </p>
+            <h1 className="type-heading-h1 text-navy-900">
+                Mahasiswa bimbingan
+            </h1>
+            <p className="text-sm leading-5 text-[#46566B]">{summaryLabel}</p>
+        </header>
+        <section className="mx-auto flex w-full max-w-[760px] flex-col rounded-2xl border border-[#DCE3EC] bg-white p-6 sm:p-8">
+            <span className="mb-4 flex size-16 items-center justify-center rounded-full bg-[#EFF4FA] text-[#214B82]">
+                <Check aria-hidden="true" className="size-8" />
+            </span>
+            <p className="text-xs leading-4 font-semibold tracking-[0.002em] text-navy-700">
+                PENGINGAT TERKIRIM · SIMULASI
+            </p>
+            <h2 className="mt-3 text-2xl leading-8 font-bold text-[#101B2D] sm:text-[32px] sm:leading-10">
+                Pengingat terkirim
+            </h2>
+            <p className="mt-4 text-base leading-6 text-[#46566B]">
+                Simulasi pengingat untuk {student} agar melengkapi catatan sesi.
+                Pada alur produksi, pengingat akan dikirim melalui aplikasi dan
+                email kampus.
+            </p>
+            <dl className="mt-4 grid gap-3 rounded-xl border border-[#DCE3EC] bg-[#F5F7FA] p-4 sm:grid-cols-[170px_minmax(0,1fr)]">
+                <dt className="text-xs leading-4 text-[#5A6A80]">Mahasiswa</dt>
+                <dd className="text-sm leading-5 font-semibold text-[#101B2D]">
+                    {student}
+                </dd>
+                <dt className="text-xs leading-4 text-[#5A6A80]">Sesi</dt>
+                <dd className="text-sm leading-5 font-semibold text-[#101B2D]">
+                    {reminderDate(scheduledAt)}
+                </dd>
+                <dt className="text-xs leading-4 text-[#5A6A80]">Status</dt>
+                <dd className="text-sm leading-5 font-semibold text-[#101B2D]">
+                    Menunggu catatan
+                </dd>
+                <dt className="text-xs leading-4 text-[#5A6A80]">Pengingat</dt>
+                <dd className="text-sm leading-5 font-semibold text-[#101B2D]">
+                    Terkirim hari ini · simulasi
+                </dd>
+            </dl>
+            <p className="mt-4 rounded-xl border border-[#EADDA8] bg-gold-100 px-4 py-3 text-xs leading-4 font-medium text-navy-800">
+                Mode prototipe: notifikasi dan email belum dikirim.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+                <button
+                    type="button"
+                    onClick={onReturn}
+                    className="inline-flex h-12 min-w-52 items-center justify-center rounded-full bg-navy-800 px-6 text-sm font-semibold text-white"
+                >
+                    Kembali ke mahasiswa
+                </button>
+                <Link
+                    href={`/${teamSlug}/dashboard`}
+                    className="inline-flex h-12 min-w-48 items-center justify-center rounded-full border border-[#BFCBDD] px-6 text-sm font-semibold text-navy-800"
+                >
+                    Buka dashboard
+                </Link>
+            </div>
+        </section>
+    </main>
+);
+
 export const LecturerStudentsPage = ({
     userName,
     department = null,
@@ -71,6 +159,10 @@ export const LecturerStudentsPage = ({
 }: Props) => {
     const [tab, setTab] = useState<LecturerStudentTab>(initialTab);
     const [search, setSearch] = useState('');
+    const [reminderResult, setReminderResult] = useState<{
+        student: string;
+        scheduledAt: string;
+    } | null>(null);
     const { data, isPending, isError, refetch } = useLecturerStudentsPage();
     const initials = getLecturerInitials(userName);
     const roleLabel = getLecturerRoleLabel(department);
@@ -112,6 +204,39 @@ export const LecturerStudentsPage = ({
     const hasNoStudents =
         view.tabs.find((item) => item.key === 'semua')?.count === 0;
     const isEmpty = view.rows.length === 0;
+    const summaryLabel = `${view.tabs.find((item) => item.key === 'semua')?.count ?? 0} mahasiswa · ${view.tabs.find((item) => item.key === 'aktif')?.count ?? 0} aktif · ${view.tabs.find((item) => item.key === 'perlu-perhatian')?.count ?? 0} perlu perhatian`;
+    const sendReminder = (row: (typeof view.rows)[number]) => {
+        const session = row.missingNoteSession;
+        if (!session) {
+            return;
+        }
+
+        setReminderResult({
+            student: row.studentName,
+            scheduledAt: session.scheduledAt,
+        });
+    };
+
+    if (reminderResult) {
+        return (
+            <LecturerShell
+                userName={userName}
+                initials={initials}
+                roleLabel={roleLabel}
+                teamSlug={teamSlug}
+                activeItem="mahasiswa"
+                verificationBadge={view.pendingNotesCount}
+            >
+                <ReminderSentScreen
+                    student={reminderResult.student}
+                    scheduledAt={reminderResult.scheduledAt}
+                    summaryLabel={summaryLabel}
+                    teamSlug={teamSlug}
+                    onReturn={() => setReminderResult(null)}
+                />
+            </LecturerShell>
+        );
+    }
 
     return (
         <LecturerShell
@@ -295,6 +420,17 @@ export const LecturerStudentsPage = ({
                                                     >
                                                         Tinjau catatan
                                                     </Link>
+                                                ) : row.missingNoteSession ? (
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`Kirim pengingat kepada ${row.studentName}`}
+                                                        onClick={() =>
+                                                            sendReminder(row)
+                                                        }
+                                                        className="inline-flex shrink-0 items-center justify-center rounded-full border border-[#BFCBDD] bg-white px-4 py-2.5 text-xs leading-4 font-semibold tracking-[0.002em] text-navy-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+                                                    >
+                                                        Kirim pengingat
+                                                    </button>
                                                 ) : (
                                                     <span className="text-xs leading-4 font-medium tracking-[0.002em] text-[#8A97A8]">
                                                         Belum ada catatan

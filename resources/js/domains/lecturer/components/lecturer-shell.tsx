@@ -4,12 +4,21 @@ import logoMark from '@/assets/dashboard/lecturer/logo-mark.png';
 import navBookIcon from '@/assets/dashboard/lecturer/nav-book.svg';
 import navCalendarIcon from '@/assets/dashboard/lecturer/nav-calendar.svg';
 import navDocumentIcon from '@/assets/dashboard/lecturer/nav-document.svg';
+import navApplicationsIcon from '@/assets/dashboard/lecturer/nav-applications.svg';
 import navHomeIcon from '@/assets/dashboard/lecturer/nav-home.svg';
 import navSignoutIcon from '@/assets/dashboard/lecturer/nav-signout.svg';
 import navStudentsIcon from '@/assets/dashboard/lecturer/nav-students.svg';
 import navVerifyIcon from '@/assets/dashboard/lecturer/nav-verify.svg';
 
-export type LecturerShellActiveItem = 'beranda' | 'mahasiswa' | 'verifikasi';
+export type LecturerShellActiveItem =
+    | 'beranda'
+    | 'pengajuan'
+    | 'mahasiswa'
+    | 'jadwal'
+    | 'verifikasi'
+    | 'logbook'
+    | 'dokumen'
+    | 'profil';
 
 type Props = {
     userName: string;
@@ -20,8 +29,6 @@ type Props = {
     verificationBadge?: number | null;
     children: React.ReactNode;
 };
-
-const ACTIONS_UNAVAILABLE = 'Halaman ini belum tersedia';
 
 const signOut = () => router.post(logout.url());
 
@@ -61,6 +68,12 @@ const navItems = (teamSlug: string) =>
             href: `/${teamSlug}/dashboard`,
         },
         {
+            key: 'pengajuan',
+            label: 'Pengajuan',
+            icon: navApplicationsIcon,
+            href: `/${teamSlug}/lecturer/applications`,
+        },
+        {
             key: 'mahasiswa',
             label: 'Mahasiswa',
             icon: navStudentsIcon,
@@ -70,6 +83,7 @@ const navItems = (teamSlug: string) =>
             key: 'jadwal',
             label: 'Jadwal',
             icon: navCalendarIcon,
+            href: `/${teamSlug}/lecturer/schedule`,
         },
         {
             key: 'verifikasi',
@@ -81,11 +95,13 @@ const navItems = (teamSlug: string) =>
             key: 'logbook',
             label: 'Logbook',
             icon: navBookIcon,
+            href: `/${teamSlug}/lecturer/logbook`,
         },
         {
             key: 'dokumen',
             label: 'Dokumen',
             icon: navDocumentIcon,
+            href: `/${teamSlug}/lecturer/documents`,
         },
     ] as const;
 
@@ -112,35 +128,13 @@ const Sidebar = ({
             className="mt-2.5 flex flex-col gap-0.5"
         >
             {navItems(teamSlug).map((item) => {
-                const hasHref = 'href' in item;
-                const active = hasHref && activeItem === item.key;
+                const active = activeItem === item.key;
                 const badge =
                     item.key === 'verifikasi' ? verificationBadge : null;
                 const label =
                     badge !== null && badge !== undefined
                         ? `${item.label} ${badge}`
                         : item.label;
-
-                if (!hasHref) {
-                    return (
-                        <button
-                            key={item.key}
-                            type="button"
-                            disabled
-                            title={ACTIONS_UNAVAILABLE}
-                            aria-label={item.label}
-                            className="flex w-full cursor-not-allowed items-center gap-2.5 rounded-xl py-[11px] pr-3 pl-3.5 text-left text-sm leading-5 font-normal text-navy-100"
-                        >
-                            <img
-                                src={item.icon}
-                                alt=""
-                                className="size-5 shrink-0"
-                                draggable={false}
-                            />
-                            <span className="flex-1">{item.label}</span>
-                        </button>
-                    );
-                }
 
                 return (
                     <Link
@@ -174,7 +168,11 @@ const Sidebar = ({
         </nav>
         <div className="min-h-6 flex-1" />
         <div className="h-px w-full bg-navy-600" />
-        <div className="flex items-center gap-2.5 pt-3.5 pb-1.5">
+        <Link
+            href={`/${teamSlug}/lecturer/profile`}
+            aria-label="Buka profil dosen"
+            className="flex items-center gap-2.5 pt-3.5 pb-1.5 focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+        >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-navy-100 text-sm leading-5 font-semibold text-navy-800">
                 {initials}
             </span>
@@ -186,7 +184,7 @@ const Sidebar = ({
                     {roleLabel}
                 </p>
             </div>
-        </div>
+        </Link>
         <button
             type="button"
             onClick={signOut}

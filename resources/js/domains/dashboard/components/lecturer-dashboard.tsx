@@ -8,6 +8,7 @@ import chevronRightIcon from '@/assets/dashboard/lecturer/chevron-right.svg';
 import chipScheduledIcon from '@/assets/dashboard/lecturer/chip-scheduled.svg';
 import chipWarningIcon from '@/assets/dashboard/lecturer/chip-warning.svg';
 import verifiedCheckIcon from '@/assets/dashboard/lecturer/verified-check.svg';
+import type { LogbookEntry } from '@/shared/types/api';
 import { useLecturerDashboard } from '../hooks/use-lecturer-dashboard';
 import {
     buildLecturerDashboardView,
@@ -182,57 +183,92 @@ const VerificationBanner = ({
 
 const AgendaSection = ({
     agenda,
+    logbook,
+    teamSlug,
 }: {
     agenda: LecturerDashboardView['agenda'];
+    logbook: LogbookEntry[] | null;
+    teamSlug: string;
 }) => (
     <section aria-label="Jadwal hari ini" className="flex flex-col gap-6">
         <SectionHeading title="Jadwal hari ini">
-            <TextAction label="Buka kalender" />
+            <TextAction
+                label="Buka kalender"
+                href={`/${teamSlug}/lecturer/schedule`}
+            />
         </SectionHeading>
         <div className="overflow-hidden rounded-2xl border border-[#DCE3EC] bg-white">
             {agenda.length === 0 ? (
                 <CardMessage>Belum ada jadwal bimbingan hari ini.</CardMessage>
             ) : (
-                agenda.map((item, index) => (
-                    <div key={item.id}>
-                        {index > 0 ? (
-                            <div className="h-px w-full bg-[#DCE3EC]" />
-                        ) : null}
-                        <div className="flex flex-col gap-3 p-[18px] md:flex-row md:items-center md:gap-4">
-                            <div className="flex w-[52px] shrink-0 flex-col">
-                                <p className="type-heading-h3 text-navy-900">
-                                    {item.timeLabel}
-                                </p>
-                                <p className="text-xs leading-4 font-medium tracking-[0.002em] text-[#5A6A80]">
-                                    WIB
-                                </p>
-                            </div>
-                            <div className="hidden h-10 w-px shrink-0 bg-[#DCE3EC] md:block" />
-                            <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                                <p className="text-base leading-6 font-semibold text-[#101B2D]">
-                                    {item.studentName}
-                                </p>
-                                <p className="text-xs leading-4 font-medium tracking-[0.002em] text-[#46566B]">
-                                    {item.topic}
-                                </p>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-3 md:justify-end">
-                                <StatusChip
-                                    tone={item.chipTone}
-                                    label={item.chipLabel}
-                                />
-                                <button
-                                    type="button"
-                                    disabled
-                                    title="Halaman detail sesi belum tersedia"
-                                    className="inline-flex shrink-0 cursor-not-allowed items-center justify-center rounded-full px-3.5 py-4 text-xs leading-4 font-semibold tracking-[0.002em] text-navy-700"
-                                >
-                                    Lihat detail
-                                </button>
+                agenda.map((item, index) => {
+                    const awaitingNote =
+                        logbook?.some(
+                            (entry) =>
+                                entry.session_id === item.id &&
+                                entry.session_status === 'completed' &&
+                                entry.note === null,
+                        ) ?? false;
+
+                    return (
+                        <div key={item.id}>
+                            {index > 0 ? (
+                                <div className="h-px w-full bg-[#DCE3EC]" />
+                            ) : null}
+                            <div className="flex flex-col gap-3 p-[18px] md:flex-row md:items-center md:gap-4">
+                                <div className="flex w-[52px] shrink-0 flex-col">
+                                    <p className="type-heading-h3 text-navy-900">
+                                        {item.timeLabel}
+                                    </p>
+                                    <p className="text-xs leading-4 font-medium tracking-[0.002em] text-[#5A6A80]">
+                                        WIB
+                                    </p>
+                                </div>
+                                <div className="hidden h-10 w-px shrink-0 bg-[#DCE3EC] md:block" />
+                                <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                                    <p className="text-base leading-6 font-semibold text-[#101B2D]">
+                                        {item.studentName}
+                                    </p>
+                                    <p className="text-xs leading-4 font-medium tracking-[0.002em] text-[#46566B]">
+                                        {item.topic}
+                                    </p>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-3 md:justify-end">
+                                    <StatusChip
+                                        tone={
+                                            awaitingNote
+                                                ? 'warning'
+                                                : item.chipTone
+                                        }
+                                        label={
+                                            awaitingNote
+                                                ? 'Menunggu catatan'
+                                                : item.chipLabel
+                                        }
+                                    />
+                                    {awaitingNote ? (
+                                        <Link
+                                            href={`/${teamSlug}/lecturer/session-notes/${item.id}`}
+                                            aria-label={`Isi catatan untuk ${item.studentName}`}
+                                            className="inline-flex shrink-0 items-center justify-center rounded-full bg-navy-800 px-4 py-3.5 text-xs leading-4 font-semibold tracking-[0.002em] text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+                                        >
+                                            Isi catatan
+                                        </Link>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            disabled
+                                            title="Halaman detail sesi belum tersedia"
+                                            className="inline-flex shrink-0 cursor-not-allowed items-center justify-center rounded-full px-3.5 py-4 text-xs leading-4 font-semibold tracking-[0.002em] text-navy-700"
+                                        >
+                                            Lihat detail
+                                        </button>
+                                    )}
+                                </div>
                             </div>
                         </div>
-                    </div>
-                ))
+                    );
+                })
             )}
         </div>
     </section>
@@ -399,12 +435,17 @@ const AttentionSection = ({
 
 const VerifiedSection = ({
     verified,
+    teamSlug,
 }: {
     verified: LecturerDashboardView['verified'];
+    teamSlug: string;
 }) => (
     <section aria-label="Baru diverifikasi" className="flex flex-col gap-6">
         <SectionHeading title="Baru diverifikasi">
-            <TextAction label="Logbook" />
+            <TextAction
+                label="Logbook"
+                href={`/${teamSlug}/lecturer/logbook`}
+            />
         </SectionHeading>
         <div className="overflow-hidden rounded-2xl border border-[#DCE3EC] bg-white">
             {!verified.loaded ? (
@@ -565,7 +606,11 @@ export const LecturerDashboard = ({
                 ) : null}
                 <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_392px]">
                     <div className="flex min-w-0 flex-col gap-6">
-                        <AgendaSection agenda={view.agenda} />
+                        <AgendaSection
+                            agenda={view.agenda}
+                            logbook={data.logbook}
+                            teamSlug={teamSlug}
+                        />
                         <ScheduleRequests
                             pendingSessions={data.dashboard.pending_sessions}
                             label={view.pendingSessionsLabel}
@@ -574,7 +619,10 @@ export const LecturerDashboard = ({
                     <div className="flex min-w-0 flex-col gap-6">
                         <QueueSection queue={view.queue} teamSlug={teamSlug} />
                         <AttentionSection attention={view.attention} />
-                        <VerifiedSection verified={view.verified} />
+                        <VerifiedSection
+                            verified={view.verified}
+                            teamSlug={teamSlug}
+                        />
                     </div>
                 </div>
             </main>

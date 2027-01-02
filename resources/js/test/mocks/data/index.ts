@@ -2,7 +2,6 @@ import type {
     AvailabilityRule,
     AvailabilitySlot,
     DocumentSummary,
-    DownloadLink,
     ExportData,
     GuidanceNote,
     LecturerDashboard,
@@ -194,13 +193,6 @@ export const mockAvailabilityRules: AvailabilityRule[] = [
     },
 ];
 
-const mockDownload: DownloadLink = {
-    version_id: mockIds.version,
-    variant: 'original',
-    url: `/api/v1/documents/versions/${mockIds.version}/download`,
-    expires_at: '2026-12-26T12:00:00+07:00',
-};
-
 export const mockDocuments: DocumentSummary[] = [
     {
         id: mockIds.document,
@@ -212,16 +204,13 @@ export const mockDocuments: DocumentSummary[] = [
         versions: [
             {
                 id: mockIds.version,
-                document_id: mockIds.document,
                 version_number: 2,
                 original_filename: 'proposal-skripsi-v2.pdf',
-                mime_type: 'application/pdf',
                 file_size_bytes: 1048576,
-                sha256_hash: 'a'.repeat(64),
                 uploader_note: 'Perbaikan rumusan masalah',
                 reviewer_note: null,
-                uploaded_at: '2026-12-24T10:00:00+07:00',
-                downloads: [mockDownload],
+                annotated: false,
+                created_at: '2026-12-24T10:00:00+07:00',
             },
         ],
     },
@@ -235,23 +224,13 @@ export const mockDocuments: DocumentSummary[] = [
         versions: [
             {
                 id: mockIds.otherVersion,
-                document_id: mockIds.otherDocument,
                 version_number: 1,
                 original_filename: 'bab-1-pendahuluan.pdf',
-                mime_type: 'application/pdf',
                 file_size_bytes: 524288,
-                sha256_hash: 'b'.repeat(64),
                 uploader_note: null,
                 reviewer_note: null,
-                uploaded_at: '2026-12-25T09:00:00+07:00',
-                downloads: [
-                    {
-                        version_id: mockIds.otherVersion,
-                        variant: 'original',
-                        url: `/api/v1/documents/versions/${mockIds.otherVersion}/download`,
-                        expires_at: '2026-12-26T12:00:00+07:00',
-                    },
-                ],
+                annotated: false,
+                created_at: '2026-12-25T09:00:00+07:00',
             },
         ],
     },

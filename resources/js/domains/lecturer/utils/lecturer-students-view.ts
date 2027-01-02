@@ -35,6 +35,7 @@ export type LecturerStudentRow = {
     isPassive: boolean;
     hasPendingNote: boolean;
     pendingNoteId: string | null;
+    missingNoteSession: { sessionId: string; scheduledAt: string } | null;
     statusLabel: string;
     statusTone: LecturerStudentStatusTone;
 };
@@ -87,6 +88,22 @@ const pendingNoteFor = (
     );
 };
 
+const completedSessionWithoutNoteFor = (
+    supervisionId: string,
+    logbook: LogbookEntry[] | null,
+) =>
+    logbook
+        ?.filter(
+            (entry) =>
+                entry.supervision_id === supervisionId &&
+                entry.session_status === 'completed' &&
+                entry.note === null,
+        )
+        .sort(
+            (left, right) =>
+                Date.parse(right.scheduled_at) - Date.parse(left.scheduled_at),
+        )[0] ?? null;
+
 const totalSessionsFor = (
     student: LecturerStudent,
     logbook: LogbookEntry[] | null,
@@ -106,6 +123,10 @@ const buildRow = (
     logbook: LogbookEntry[] | null,
 ): LecturerStudentRow => {
     const pendingNoteId = pendingNoteFor(student.supervision_id, logbook);
+    const missingNoteSession = completedSessionWithoutNoteFor(
+        student.supervision_id,
+        logbook,
+    );
     const totalSessions = totalSessionsFor(student, logbook);
     const progressPercent =
         totalSessions > 0
@@ -133,6 +154,12 @@ const buildRow = (
         isPassive,
         hasPendingNote: pendingNoteId !== null,
         pendingNoteId,
+        missingNoteSession: missingNoteSession
+            ? {
+                  sessionId: missingNoteSession.session_id,
+                  scheduledAt: missingNoteSession.scheduled_at,
+              }
+            : null,
         statusLabel: isPassive
             ? 'Perlu perhatian'
             : pendingNoteId

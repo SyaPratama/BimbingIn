@@ -275,8 +275,8 @@ describe('LecturerDashboard', () => {
             expect(button).toBeDisabled();
         }
         expect(
-            within(agenda).getByRole('button', { name: 'Buka kalender' }),
-        ).toBeDisabled();
+            within(agenda).getByRole('link', { name: 'Buka kalender' }),
+        ).toHaveAttribute('href', '/tim-riset/lecturer/schedule');
 
         const requests = screen.getByRole('region', {
             name: 'Permintaan jadwal baru',
@@ -324,8 +324,8 @@ describe('LecturerDashboard', () => {
             within(verified).getByText('Sesi 8 Des · diverifikasi 9 Des'),
         ).toBeInTheDocument();
         expect(
-            within(verified).getByRole('button', { name: 'Logbook' }),
-        ).toBeDisabled();
+            within(verified).getByRole('link', { name: 'Logbook' }),
+        ).toHaveAttribute('href', '/tim-riset/lecturer/logbook');
 
         const nav = screen.getByRole('navigation', {
             name: 'Navigasi utama',
@@ -339,12 +339,62 @@ describe('LecturerDashboard', () => {
         expect(
             within(nav).getByRole('link', { name: 'Verifikasi 2' }),
         ).toHaveAttribute('href', '/tim-riset/lecturer/verification');
-        for (const name of ['Jadwal', 'Logbook', 'Dokumen']) {
-            expect(within(nav).getByRole('button', { name })).toBeDisabled();
-        }
+        expect(
+            within(nav).getByRole('link', { name: 'Logbook' }),
+        ).toHaveAttribute('href', '/tim-riset/lecturer/logbook');
+        expect(
+            within(nav).getByRole('link', { name: 'Jadwal' }),
+        ).toHaveAttribute('href', '/tim-riset/lecturer/schedule');
+        expect(
+            within(nav).getByRole('link', { name: 'Dokumen' }),
+        ).toHaveAttribute('href', '/tim-riset/lecturer/documents');
 
         await userEvent.click(screen.getByRole('button', { name: 'Keluar' }));
         expect(routerPost).toHaveBeenCalledWith('/logout');
+    });
+
+    it('links a completed session without a note to the note-entry screen', async () => {
+        serveLecturer(
+            {
+                ...baseDashboard(),
+                today_agenda: [
+                    {
+                        id: 'session-note',
+                        student_name: 'Ahmad Fauzi',
+                        topic: 'Revisi Bab 3',
+                        scheduled_at: '2026-12-14T09:00:00+07:00',
+                        status: 'completed',
+                    },
+                ],
+            },
+            [
+                ...baseLogbook(),
+                {
+                    session_id: 'session-note',
+                    supervision_id: 'supervision-1',
+                    topic: 'Revisi Bab 3',
+                    scheduled_at: '2026-12-14T09:00:00+07:00',
+                    session_status: 'completed',
+                    note: null,
+                },
+            ],
+        );
+        renderDashboard();
+
+        const agenda = await screen.findByRole('region', {
+            name: 'Jadwal hari ini',
+        });
+        expect(
+            within(agenda).getByText('Menunggu catatan'),
+        ).toBeInTheDocument();
+        expect(
+            within(agenda).getByRole('link', {
+                name: 'Isi catatan untuk Ahmad Fauzi',
+            }),
+        ).toHaveAttribute(
+            'href',
+            '/tim-riset/lecturer/session-notes/session-note',
+        );
     });
 
     it('shows a loading state while the dashboard request is pending', async () => {
