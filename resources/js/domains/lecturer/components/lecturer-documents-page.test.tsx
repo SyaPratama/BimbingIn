@@ -165,6 +165,13 @@ describe('LecturerDocumentsPage', () => {
             http.get(`${API_BASE}${API_ENDPOINTS.LECTURER.DOCUMENTS}`, () =>
                 respond([approvedDocument]),
             ),
+            http.get(
+                `${API_BASE}${API_ENDPOINTS.DOCUMENTS.VERSION_DOWNLOAD}`,
+                () =>
+                    new HttpResponse(new Blob(['pdf content']), {
+                        status: 200,
+                    }),
+            ),
         );
         renderPage();
 
