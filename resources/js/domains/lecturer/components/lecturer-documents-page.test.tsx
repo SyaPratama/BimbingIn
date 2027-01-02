@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_ENDPOINTS } from '@/shared/constants/api';
 import type { DocumentSummary } from '@/shared/types/api';
 import { server } from '@/test/setup';
-import { mockDocuments } from '@/test/mocks/data';
+import { mockDocuments, mockIds } from '@/test/mocks/data';
 import { renderWithProviders, screen, within } from '@/test/utils/render';
 import { LecturerDocumentsPage } from './lecturer-documents-page';
 
@@ -151,12 +151,10 @@ describe('LecturerDocumentsPage', () => {
     it('downloads an approved document and shows the completion screen', async () => {
         const approvedDocument: DocumentSummary = {
             ...mockDocuments[0],
-            id: 'approved-document',
             review_status: 'approved',
             versions: [
                 {
                     ...mockDocuments[0].versions![0],
-                    id: 'approved-version',
                     original_filename: 'proposal-skripsi-v2.pdf',
                 },
             ],
@@ -164,13 +162,6 @@ describe('LecturerDocumentsPage', () => {
         server.use(
             http.get(`${API_BASE}${API_ENDPOINTS.LECTURER.DOCUMENTS}`, () =>
                 respond([approvedDocument]),
-            ),
-            http.get(
-                `${API_BASE}${API_ENDPOINTS.DOCUMENTS.VERSION_DOWNLOAD}`,
-                () =>
-                    new HttpResponse(new Blob(['pdf content']), {
-                        status: 200,
-                    }),
             ),
         );
         renderPage();
