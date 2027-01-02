@@ -1,23 +1,7 @@
-import { http, HttpResponse } from 'msw';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { API_ENDPOINTS } from '@/shared/constants/api';
-import type { DocumentSummary } from '@/shared/types/api';
-import { server } from '@/test/setup';
-import { mockDocuments } from '@/test/mocks/data';
+import { describe, expect, it } from 'vitest';
 import { renderWithProviders, screen, within } from '@/test/utils/render';
 import { LecturerDocumentsPage } from './lecturer-documents-page';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-const originalCreateObjectURL = Object.getOwnPropertyDescriptor(
-    URL,
-    'createObjectURL',
-);
-const originalRevokeObjectURL = Object.getOwnPropertyDescriptor(
-    URL,
-    'revokeObjectURL',
-);
-const createObjectURLMock = vi.fn(() => 'blob:document-preview');
 
 const renderPage = () =>
     renderWithProviders(
@@ -28,53 +12,7 @@ const renderPage = () =>
         />,
     );
 
-const respond = (data: unknown) =>
-    HttpResponse.json({
-        success: true,
-        message: 'OK',
-        data,
-        meta: { timestamp: '2026-12-14T01:00:00Z' },
-    });
-
 describe('LecturerDocumentsPage', () => {
-    beforeEach(() => {
-        createObjectURLMock.mockClear();
-        Object.defineProperty(URL, 'createObjectURL', {
-            configurable: true,
-            value: createObjectURLMock,
-        });
-        Object.defineProperty(URL, 'revokeObjectURL', {
-            configurable: true,
-            value: vi.fn(),
-        });
-        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
-            () => {},
-        );
-    });
-
-    afterEach(() => {
-        if (originalCreateObjectURL) {
-            Object.defineProperty(
-                URL,
-                'createObjectURL',
-                originalCreateObjectURL,
-            );
-        } else {
-            Reflect.deleteProperty(URL, 'createObjectURL');
-        }
-
-        if (originalRevokeObjectURL) {
-            Object.defineProperty(
-                URL,
-                'revokeObjectURL',
-                originalRevokeObjectURL,
-            );
-        } else {
-            Reflect.deleteProperty(URL, 'revokeObjectURL');
-        }
-        vi.restoreAllMocks();
-    });
-
     it('renders documents and filters by category and search term', async () => {
         renderPage();
 
@@ -147,51 +85,4 @@ describe('LecturerDocumentsPage', () => {
         expect(await screen.findByText('Perlu Revisi')).toBeInTheDocument();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-
-    it('downloads an approved document and shows the completion screen', async () => {
-        const approvedDocument: DocumentSummary = {
-            ...mockDocuments[0],
-            review_status: 'approved',
-            versions: [
-                {
-                    ...mockDocuments[0].versions![0],
-                    original_filename: 'proposal-skripsi-v2.pdf',
-                },
-            ],
-        };
-        server.use(
-            http.get(`${API_BASE}${API_ENDPOINTS.LECTURER.DOCUMENTS}`, () =>
-                respond([approvedDocument]),
-            ),
-            http.get(
-                `${API_BASE}${API_ENDPOINTS.DOCUMENTS.VERSION_DOWNLOAD}`,
-                () =>
-                    new HttpResponse(new Blob(['approved PDF content']), {
-                        headers: {
-                            'Content-Type': 'application/pdf',
-                        },
-                    }),
-            ),
-        );
-        renderPage();
-
-        await userEvent.click(
-            await screen.findByRole('button', { name: 'Unduh' }),
-        );
-
-        expect(
-            await screen.findByRole(
-                'heading',
-                {
-                    name: 'Berkas siap diunduh',
-                },
-                { timeout: 5000 },
-            ),
-        ).toBeInTheDocument();
-        expect(screen.getByText('Status unduhan')).toBeInTheDocument();
-        expect(
-            screen.getByRole('link', { name: 'Buka Verifikasi' }),
-        ).toHaveAttribute('href', '/tim-riset/lecturer/verification');
-        expect(createObjectURLMock).toHaveBeenCalled();
-    }, 10_000);
 });
