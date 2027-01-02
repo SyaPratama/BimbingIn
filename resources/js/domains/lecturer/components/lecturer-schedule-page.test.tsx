@@ -184,4 +184,207 @@ describe('LecturerSchedulePage', () => {
         });
         expect(receivedKey).toBe('schedule-decision-key');
     });
+
+    it('opens reschedule dialog and submits rescheduled payload with reason', async () => {
+        let receivedPayload: unknown;
+        server.use(
+            http.patch(
+                `${API_BASE}/api/v1/lecturer/sessions/session-1/decide`,
+                async ({ request: httpRequest }) => {
+                    receivedPayload = await httpRequest.json();
+                    return respond({
+                        id: request.session_id,
+                        supervision_id: request.supervision_id,
+                        topic: request.topic,
+                        scheduled_at: '2027-01-10T10:00:00+07:00',
+                        duration_minutes: 45,
+                        mode: 'online',
+                        location_or_url: 'https://meet.example.com/resched',
+                        status: 'rescheduled',
+                        status_badge: {
+                            label: 'Rescheduled',
+                            variant: 'info',
+                        },
+                    });
+                },
+            ),
+        );
+
+        const user = userEvent.setup();
+        renderPage();
+        await user.click(
+            await screen.findByRole('button', { name: 'Usul ulang' }),
+        );
+        const dialog = screen.getByRole('dialog', {
+            name: 'Usulkan jadwal ulang',
+        });
+        await user.type(
+            dialog.querySelector('input[type="datetime-local"]')!,
+            '2027-01-10T10:00',
+        );
+        const duration = screen.getByRole('spinbutton', {
+            name: 'Durasi (menit)',
+        });
+        await user.clear(duration);
+        await user.type(duration, '45');
+        await user.selectOptions(
+            screen.getByRole('combobox', { name: 'Mode' }),
+            'online',
+        );
+        await user.type(
+            screen.getByRole('textbox', { name: 'Lokasi / tautan' }),
+            'https://meet.example.com/resched',
+        );
+        await user.type(
+            screen.getByRole('textbox', { name: 'Alasan penjadwalan ulang' }),
+            'Ada rapat fakultas.',
+        );
+        await user.click(screen.getByRole('button', { name: 'Kirim usulan' }));
+
+        expect(
+            await screen.findByRole('heading', {
+                name: 'Jadwal diusulkan ulang',
+            }),
+        ).toBeInTheDocument();
+        expect(receivedPayload).toEqual({
+            decision: 'rescheduled',
+            status_reason: 'Ada rapat fakultas.',
+            rescheduled_at: '2027-01-10T10:00:00+07:00',
+            duration_minutes: 45,
+            mode: 'online',
+            location_or_url: 'https://meet.example.com/resched',
+        });
+    });
+
+    it('manages recurring availability slots and date exceptions', async () => {
+        let savedSlots: unknown = null;
+        let savedException: unknown = null;
+        server.use(
+            http.put(
+                `${API_BASE}/api/v1/lecturer/availabilities`,
+                async ({ request: httpRequest }) => {
+                    savedSlots = await httpRequest.json();
+                    return respond([]);
+                },
+            ),
+            http.post(
+                `${API_BASE}/api/v1/lecturer/availability-exceptions`,
+                async ({ request: httpRequest }) => {
+                    savedException = await httpRequest.json();
+                    return respond({
+                        id: 'exc-1',
+                        exception_date: '2027-01-15',
+                        reason: 'Rapat senat',
+                    });
+                },
+            ),
+        );
+
+        const user = userEvent.setup();
+        renderPage();
+        await user.click(
+            await screen.findByRole('button', { name: 'Atur slot & libur' }),
+        );
+        await user.click(screen.getByRole('button', { name: 'Simpan slot' }));
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            'Slot ketersediaan berulang berhasil disimpan.',
+        );
+        expect(savedSlots).toEqual({
+            availabilities: [
+                {
+                    day_of_week: 1,
+                    start_time: '09:00',
+                    end_time: '12:00',
+                    max_quota: 3,
+                    default_mode: 'offline',
+                    default_location: null,
+                    is_active: true,
+                },
+            ],
+        });
+
+        await user.click(
+            screen.getByRole('tab', { name: 'Pengecualian tanggal' }),
+        );
+        const dateInput = screen
+            .getByRole('dialog')
+            .querySelector('input[type="date"]')!;
+        await user.type(dateInput, '2027-01-15');
+        await user.type(
+            screen.getByRole('textbox', { name: 'Alasan (opsional)' }),
+            'Rapat senat',
+        );
+        await user.click(screen.getByRole('button', { name: 'Tambah' }));
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            'Tanggal libur / pengecualian ditambahkan.',
+        );
+        expect(savedException).toEqual({
+            exception_date: '2027-01-15',
+            reason: 'Rapat senat',
+        });
+    });
+
+    it('cancels an approved session with a required reason', async () => {
+        const now = new Date();
+        const approvedEntry: LogbookEntry = {
+            session_id: 'session-approved',
+            supervision_id: 'supervision-1',
+            topic: 'Review Bab 4',
+            scheduled_at: now.toISOString(),
+            session_status: 'approved',
+            note: null,
+        };
+        let receivedPayload: unknown = null;
+        let receivedKey: string | null = null;
+
+        server.use(
+            http.get(`${API_BASE}/api/v1/lecturer/logbook`, () =>
+                respond([approvedEntry]),
+            ),
+            http.patch(
+                `${API_BASE}/api/v1/lecturer/sessions/session-approved/cancel`,
+                async ({ request: httpRequest }) => {
+                    receivedKey = httpRequest.headers.get('Idempotency-Key');
+                    receivedPayload = await httpRequest.json();
+                    return respond({
+                        id: approvedEntry.session_id,
+                        supervision_id: approvedEntry.supervision_id,
+                        topic: approvedEntry.topic,
+                        scheduled_at: approvedEntry.scheduled_at,
+                        duration_minutes: 30,
+                        mode: 'offline',
+                        location_or_url: 'Ruang 101',
+                        status: 'cancelled',
+                        status_badge: {
+                            label: 'Dibatalkan',
+                            variant: 'danger',
+                        },
+                    });
+                },
+            ),
+        );
+
+        const user = userEvent.setup();
+        renderPage();
+        await user.click(
+            await screen.findByRole('button', {
+                name: 'Batalkan sesi Rizky Aditya',
+            }),
+        );
+        const submit = screen.getByRole('button', { name: 'Batalkan sesi' });
+        expect(submit).toBeDisabled();
+        await user.type(
+            screen.getByRole('textbox', { name: 'Alasan pembatalan' }),
+            'Dinas luar kota.',
+        );
+        await user.click(submit);
+
+        expect(
+            await screen.findByRole('heading', {
+                name: 'Sesi bimbingan dibatalkan',
+            }),
+        ).toBeInTheDocument();
+        expect(receivedPayload).toEqual({ reason: 'Dinas luar kota.' });
+        expect(receivedKey).toBe('schedule-decision-key');
+    });
 });

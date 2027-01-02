@@ -8,6 +8,7 @@ use App\Exceptions\Domain\SchedulingDomainException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\BatchVerifyGuidanceNotesRequest;
 use App\Http\Requests\Api\V1\SaveGuidanceNoteRequest;
+use App\Http\Requests\Api\V1\UnlockGuidanceNoteRequest;
 use App\Http\Requests\Api\V1\VerifyGuidanceNoteRequest;
 use App\Http\Resources\Api\V1\ApiResponse;
 use App\Http\Resources\Api\V1\GuidanceLogbookResource;
@@ -66,6 +67,29 @@ final class NotesController extends Controller
         }
 
         return ApiResponse::success('Guidance note verified.', new GuidanceNoteResource($note));
+    }
+
+    public function lecturerUnlock(UnlockGuidanceNoteRequest $request, string $noteId, NoteVerificationService $notes): JsonResponse
+    {
+        $lecturer = $this->user($request);
+        $idempotencyKey = $request->header('Idempotency-Key');
+
+        if ($idempotencyKey === null || trim($idempotencyKey) === '') {
+            return ApiResponse::error('IDEMPOTENCY_KEY_REQUIRED', 'An Idempotency-Key header is required.', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        try {
+            $note = $notes->unlockNote(
+                $lecturer,
+                $noteId,
+                $request->string('reason')->toString(),
+                $idempotencyKey,
+            );
+        } catch (SchedulingDomainException $exception) {
+            return $this->domainError($exception);
+        }
+
+        return ApiResponse::success('Guidance note unlocked.', new GuidanceNoteResource($note));
     }
 
     public function lecturerBatchVerify(BatchVerifyGuidanceNotesRequest $request, NoteVerificationService $notes): JsonResponse

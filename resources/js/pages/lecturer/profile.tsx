@@ -6,6 +6,9 @@ type Props = {
     department?: string | null;
     email: string;
     identityNumber: string | null;
+    expertise?: string | null;
+    supervisionQuota?: number;
+    minimumSessions?: number;
     teamSlug: string;
 };
 
@@ -14,6 +17,9 @@ export default function LecturerProfile({
     department = null,
     email,
     identityNumber,
+    expertise = null,
+    supervisionQuota = 8,
+    minimumSessions = 8,
     teamSlug,
 }: Props) {
     return (
@@ -24,6 +30,9 @@ export default function LecturerProfile({
                 department={department}
                 email={email}
                 identityNumber={identityNumber}
+                expertise={expertise}
+                supervisionQuota={supervisionQuota}
+                minimumSessions={minimumSessions}
                 teamSlug={teamSlug}
             />
         </>

@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LecturerShell } from '@/domains/lecturer/components/lecturer-shell';
+import { NotificationsButton } from '@/domains/notifications/components/notifications-dialog';
 import attentionAlertIcon from '@/assets/dashboard/lecturer/attention-alert.svg';
 import bannerAlertIcon from '@/assets/dashboard/lecturer/banner-alert.svg';
 import bellIcon from '@/assets/dashboard/lecturer/bell.svg';
@@ -46,28 +47,11 @@ const LecturerHeader = ({ view }: { view: LecturerDashboardView }) => {
                     {view.summary}
                 </p>
             </div>
-            <button
-                type="button"
-                disabled
-                title="Halaman notifikasi belum tersedia"
-                aria-label={bellLabel}
-                className="relative inline-flex size-12 shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-[#DCE3EC] bg-white"
-            >
-                <img
-                    src={bellIcon}
-                    alt=""
-                    className="size-5"
-                    draggable={false}
-                />
-                {view.unreadNotifications > 0 ? (
-                    <span
-                        aria-hidden="true"
-                        className="absolute -top-1 -right-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-gold-500 px-[7px] py-[2px] text-xs leading-4 font-semibold tracking-[0.002em] text-navy-900"
-                    >
-                        {view.unreadNotifications}
-                    </span>
-                ) : null}
-            </button>
+            <NotificationsButton
+                unreadCount={view.unreadNotifications}
+                label={bellLabel}
+                iconSrc={bellIcon}
+            />
             <span
                 aria-hidden="true"
                 className="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy-100 text-sm leading-5 font-semibold text-navy-800"
@@ -276,26 +260,118 @@ const AgendaSection = ({
 
 const ScheduleRequests = ({
     pendingSessions,
-    label,
+    requests,
+    teamSlug,
 }: {
     pendingSessions: number;
-    label: string;
+    requests: LecturerDashboardView['scheduleRequests'];
+    teamSlug: string;
 }) => (
     <section
         aria-label="Permintaan jadwal baru"
         className="flex flex-col gap-6"
     >
         <SectionHeading title="Permintaan jadwal baru">
-            <p className="shrink-0 text-xs leading-4 font-semibold tracking-[0.002em] text-navy-700">
-                {label}
-            </p>
+            <span className="shrink-0 text-xs leading-4 font-semibold tracking-[0.002em] text-navy-700">
+                {pendingSessions} menunggu
+            </span>
         </SectionHeading>
-        <div className="rounded-2xl border border-[#DCE3EC] bg-white">
-            <CardMessage>
-                {pendingSessions > 0
-                    ? 'Daftar permintaan jadwal belum tersedia.'
-                    : 'Tidak ada permintaan jadwal baru.'}
-            </CardMessage>
+        <div className="overflow-hidden rounded-2xl border border-[#DCE3EC] bg-white">
+            {pendingSessions === 0 ? (
+                <CardMessage>Tidak ada permintaan jadwal baru.</CardMessage>
+            ) : !requests.loaded ? (
+                <CardMessage>
+                    Data permintaan jadwal belum dapat dimuat.
+                </CardMessage>
+            ) : requests.items.length === 0 ? (
+                <CardMessage>Detail permintaan belum tersedia.</CardMessage>
+            ) : (
+                requests.items.map((item, index) => (
+                    <div key={item.sessionId}>
+                        {index > 0 ? (
+                            <div className="h-px w-full bg-[#DCE3EC]" />
+                        ) : null}
+                        <div className="flex items-center gap-3 p-3.5">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-navy-100 text-sm font-semibold text-navy-800">
+                                {getLecturerInitials(item.studentName)}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm leading-5 font-semibold text-[#101B2D]">
+                                    {item.studentName}
+                                </p>
+                                <p className="truncate text-xs leading-4 text-[#5A6A80]">
+                                    {item.topic} · {item.dateLabel}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                ))
+            )}
+            {requests.loaded && requests.items.length > 0 ? (
+                <div className="border-t border-[#DCE3EC] px-3.5 py-3">
+                    <Link
+                        href={`/${teamSlug}/lecturer/schedule`}
+                        className="text-xs leading-4 font-semibold text-navy-700 underline-offset-2 hover:underline"
+                    >
+                        Buka kalender
+                    </Link>
+                </div>
+            ) : null}
+        </div>
+    </section>
+);
+
+const ApplicationsSection = ({
+    applications,
+    teamSlug,
+}: {
+    applications: LecturerDashboardView['applications'];
+    teamSlug: string;
+}) => (
+    <section
+        aria-label="Pengajuan pembimbing masuk"
+        className="flex flex-col gap-6"
+    >
+        <SectionHeading title="Pengajuan pembimbing">
+            <div className="flex items-center gap-3">
+                <span className="text-xs leading-4 font-semibold text-navy-700">
+                    {applications.loaded
+                        ? `${applications.count} masuk`
+                        : 'Memuat...'}
+                </span>
+                <TextAction
+                    label="Lihat semua"
+                    href={`/${teamSlug}/lecturer/applications`}
+                />
+            </div>
+        </SectionHeading>
+        <div className="overflow-hidden rounded-2xl border border-[#DCE3EC] bg-white">
+            {!applications.loaded ? (
+                <CardMessage>Pengajuan belum dapat dimuat.</CardMessage>
+            ) : applications.items.length === 0 ? (
+                <CardMessage>Tidak ada pengajuan baru.</CardMessage>
+            ) : (
+                applications.items.map((item, index) => (
+                    <div key={item.id}>
+                        {index > 0 ? (
+                            <div className="h-px w-full bg-[#DCE3EC]" />
+                        ) : null}
+                        <div className="flex items-center gap-3 p-3.5">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-navy-100 text-sm font-semibold text-navy-800">
+                                {getLecturerInitials(item.studentName)}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm leading-5 font-semibold text-[#101B2D]">
+                                    {item.studentName}
+                                </p>
+                                <p className="truncate text-xs leading-4 text-[#5A6A80]">
+                                    {item.title} · {item.detailLabel}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                ))
+            )}
         </div>
     </section>
 );
@@ -583,6 +659,7 @@ export const LecturerDashboard = ({
         dashboard: data.dashboard,
         logbook: data.logbook,
         students: data.students,
+        applications: data.applications,
         userName,
         department,
     });
@@ -613,7 +690,12 @@ export const LecturerDashboard = ({
                         />
                         <ScheduleRequests
                             pendingSessions={data.dashboard.pending_sessions}
-                            label={view.pendingSessionsLabel}
+                            requests={view.scheduleRequests}
+                            teamSlug={teamSlug}
+                        />
+                        <ApplicationsSection
+                            applications={view.applications}
+                            teamSlug={teamSlug}
                         />
                     </div>
                     <div className="flex min-w-0 flex-col gap-6">

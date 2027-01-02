@@ -209,6 +209,45 @@ class NotesApiTest extends TestCase
         $this->assertNotSame($session->getKey(), $otherSession->getKey());
     }
 
+    public function test_lecturer_can_unlock_a_verified_note_with_reason_and_reopen_completed_session(): void
+    {
+        [$student, $lecturer, $session] = $this->context();
+        $note = $this->submittedNote($session);
+        $token = $this->token($lecturer);
+
+        $this->withToken($token)
+            ->withHeader('Idempotency-Key', 'verify-before-unlock')
+            ->patchJson('/api/v1/lecturer/notes/'.$note->getKey().'/verify', ['decision' => 'verified'])
+            ->assertOk();
+        $this->assertSame(GuidanceSessionStatus::Completed, $session->refresh()->status);
+
+        $this->withToken($token)
+            ->withHeader('Idempotency-Key', 'unlock-no-reason')
+            ->patchJson('/api/v1/lecturer/notes/'.$note->getKey().'/unlock', ['reason' => ''])
+            ->assertStatus(422);
+
+        $unlocked = $this->withToken($token)
+            ->withHeader('Idempotency-Key', 'unlock-with-reason')
+            ->patchJson('/api/v1/lecturer/notes/'.$note->getKey().'/unlock', [
+                'reason' => 'Perlu melengkapi hasil uji.',
+            ]);
+
+        $unlocked->assertOk()
+            ->assertJsonPath('data.verification_status', 'revision_needed')
+            ->assertJsonPath('data.lecturer_feedback', 'Perlu melengkapi hasil uji.')
+            ->assertJsonPath('data.verified_at', null);
+        $this->assertSame(GuidanceSessionStatus::Approved, $session->refresh()->status);
+        $this->assertDatabaseHas('audit_logs', [
+            'auditable_id' => $note->getKey(),
+            'action' => 'note_unlocked',
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'auditable_id' => $session->getKey(),
+            'action' => 'session_reopened_after_note_unlock',
+        ]);
+        $this->assertSame(2, $student->notifications()->count());
+    }
+
     /** @return array{0: User, 1: User, 2: GuidanceSession} */
     private function context(): array
     {

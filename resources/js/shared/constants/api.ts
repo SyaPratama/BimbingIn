@@ -18,11 +18,24 @@ export const API_ENDPOINTS = {
     },
     LECTURER: {
         DASHBOARD: '/api/v1/lecturer/dashboard',
+        PROFILE: '/api/v1/lecturer/profile',
+        SUPERVISION_APPLICATIONS: '/api/v1/lecturer/supervision-applications',
+        SUPERVISION_APPLICATION_DECISION:
+            '/api/v1/lecturer/supervision-applications/:applicationId/decision',
+        SUPERVISION_APPLICATION_END:
+            '/api/v1/lecturer/supervision-applications/:applicationId/end',
         SUPERVISIONS: '/api/v1/lecturer/supervisions',
+        SUPERVISION_MINIMUM_SESSIONS:
+            '/api/v1/lecturer/supervisions/:supervisionId/minimum-sessions',
         STUDENTS: '/api/v1/lecturer/students',
         AVAILABILITIES: '/api/v1/lecturer/availabilities',
+        AVAILABILITY_EXCEPTIONS: '/api/v1/lecturer/availability-exceptions',
+        AVAILABILITY_EXCEPTION_DELETE:
+            '/api/v1/lecturer/availability-exceptions/:exceptionId',
         SESSION_DECIDE: '/api/v1/lecturer/sessions/:sessionId/decide',
+        SESSION_CANCEL: '/api/v1/lecturer/sessions/:sessionId/cancel',
         NOTE_VERIFY: '/api/v1/lecturer/notes/:noteId/verify',
+        NOTE_UNLOCK: '/api/v1/lecturer/notes/:noteId/unlock',
         LOGBOOK: '/api/v1/lecturer/logbook',
         LOGBOOK_BATCH_VERIFY: '/api/v1/lecturer/logbook/batch-verify',
         LOGBOOK_EXPORT: '/api/v1/lecturer/logbook/export',
@@ -33,6 +46,11 @@ export const API_ENDPOINTS = {
         DETAIL: '/api/v1/documents/:documentId',
         VERSION_URL: '/api/v1/documents/versions/:versionId/url',
         VERSION_DOWNLOAD: '/api/v1/documents/versions/:versionId/download',
+    },
+    NOTIFICATIONS: {
+        INDEX: '/api/v1/notifications',
+        MARK_READ: '/api/v1/notifications/:notificationId/read',
+        MARK_ALL_READ: '/api/v1/notifications/read-all',
     },
 } as const;
 
@@ -62,7 +80,15 @@ export const IDEMPOTENCY_CONFIG = {
         },
         {
             method: 'PATCH',
+            path: '/api/v1/lecturer/sessions/:sessionId/cancel',
+        },
+        {
+            method: 'PATCH',
             path: '/api/v1/lecturer/notes/:noteId/verify',
+        },
+        {
+            method: 'PATCH',
+            path: '/api/v1/lecturer/notes/:noteId/unlock',
         },
         {
             method: 'POST',

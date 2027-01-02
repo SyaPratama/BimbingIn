@@ -296,6 +296,133 @@ final class NoteVerificationService
     }
 
     /**
+     * Unlock a verified note with a recorded reason so the student can revise
+     * and resubmit it. Reopens a completed session back to approved if needed.
+     */
+    public function unlockNote(
+        User $lecturer,
+        GuidanceNote|string $note,
+        string $reason,
+        string $idempotencyKey,
+    ): GuidanceNote {
+        return DB::transaction(function () use ($lecturer, $note, $reason, $idempotencyKey): GuidanceNote {
+            $this->idempotency->assertKey($idempotencyKey);
+            $trimmedReason = trim($reason);
+            if ($trimmedReason === '') {
+                throw new SchedulingDomainException(
+                    SchedulingErrorCode::NoteFeedbackRequired,
+                    'A reason is required to unlock a verified guidance note.',
+                );
+            }
+
+            $actor = $this->lockUser($lecturer);
+            $noteId = $this->resolveKey($note);
+            $payload = [
+                'note_id' => $noteId,
+                'action' => 'unlock',
+                'reason' => $trimmedReason,
+            ];
+
+            $existing = $this->idempotency->find($actor, 'note_unlock', $idempotencyKey, true);
+            if ($existing !== null) {
+                $this->assertIdempotencyPayload($existing->request_hash, $payload);
+                $replayed = $this->noteQuery()
+                    ->where('session_id', $existing->guidance_session_id)
+                    ->first();
+
+                if (! $replayed instanceof GuidanceNote) {
+                    throw new SchedulingDomainException(
+                        SchedulingErrorCode::ResourceNotFound,
+                        'The idempotent guidance note result was not found.',
+                    );
+                }
+
+                return $replayed;
+            }
+
+            $unlockedNote = $this->noteQuery()->whereKey($noteId)->first();
+            if (! $unlockedNote instanceof GuidanceNote) {
+                throw new SchedulingDomainException(
+                    SchedulingErrorCode::ResourceNotFound,
+                    'The guidance note was not found.',
+                );
+            }
+
+            $guidanceSession = $this->lockSession((string) $unlockedNote->session_id);
+            $supervision = $this->lockSupervision($guidanceSession);
+            $lockedNote = $this->noteQuery()->whereKey($noteId)->lockForUpdate()->first();
+            if (! $lockedNote instanceof GuidanceNote) {
+                throw new SchedulingDomainException(
+                    SchedulingErrorCode::ResourceNotFound,
+                    'The guidance note was not found.',
+                );
+            }
+
+            $this->assertLecturerOwnsSupervision($actor, $supervision);
+
+            if ($this->noteStatus($lockedNote) !== VerificationStatus::Verified) {
+                throw new SchedulingDomainException(
+                    SchedulingErrorCode::InvalidStateTransition,
+                    'Only a verified guidance note can be unlocked.',
+                );
+            }
+
+            $before = $this->noteSnapshot($lockedNote);
+            $lockedNote->forceFill([
+                'verification_status' => VerificationStatus::RevisionNeeded,
+                'lecturer_feedback' => $trimmedReason,
+                'verified_at' => null,
+                'verified_by' => null,
+            ])->save();
+            $lockedNote = $lockedNote->refresh();
+
+            $this->audit->record(
+                $actor->getKey(),
+                $lockedNote,
+                'note_unlocked',
+                $before,
+                [
+                    ...$this->noteSnapshot($lockedNote),
+                    'unlock_reason' => $trimmedReason,
+                ],
+            );
+
+            if ($guidanceSession->status === GuidanceSessionStatus::Completed) {
+                $sessionBefore = ['status' => $guidanceSession->status->value];
+                $guidanceSession->forceFill([
+                    'status' => GuidanceSessionStatus::Approved,
+                ])->save();
+                $this->audit->record(
+                    $actor->getKey(),
+                    $guidanceSession,
+                    'session_reopened_after_note_unlock',
+                    $sessionBefore,
+                    ['status' => GuidanceSessionStatus::Approved->value, 'reason' => $trimmedReason],
+                );
+            }
+
+            $supervision->loadMissing('student');
+            $supervision->student->notify(new PortalEventNotification(
+                'guidance_note_unlocked',
+                'Catatan bimbingan dibuka kembali',
+                'Dosen membuka kunci catatan bimbingan untuk diperbaiki. Alasan: '.$trimmedReason,
+                'guidance_note',
+                (string) $lockedNote->getKey(),
+            ));
+
+            $this->idempotency->remember(
+                $actor,
+                'note_unlock',
+                $idempotencyKey,
+                $payload,
+                $guidanceSession,
+            );
+
+            return $lockedNote;
+        });
+    }
+
+    /**
      * Convenience form accepting the decision in the input payload.
      *
      * @param  array<string, mixed>  $input

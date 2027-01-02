@@ -59,7 +59,9 @@ Route::prefix('v1')->group(function (): void {
             Route::post('lecturer/availability-exceptions', [LecturerSchedulingController::class, 'availabilityExceptionStore']);
             Route::delete('lecturer/availability-exceptions/{exceptionId}', [LecturerSchedulingController::class, 'availabilityExceptionDestroy']);
             Route::patch('lecturer/sessions/{sessionId}/decide', [LecturerSchedulingController::class, 'sessionDecide']);
+            Route::patch('lecturer/sessions/{sessionId}/cancel', [LecturerSchedulingController::class, 'sessionCancel']);
             Route::patch('lecturer/notes/{noteId}/verify', [NotesController::class, 'lecturerVerify']);
+            Route::patch('lecturer/notes/{noteId}/unlock', [NotesController::class, 'lecturerUnlock']);
             Route::get('lecturer/logbook', [NotesController::class, 'lecturerLogbook']);
             Route::post('lecturer/logbook/batch-verify', [NotesController::class, 'lecturerBatchVerify']);
             Route::get('lecturer/logbook/export', [NotesController::class, 'lecturerLogbookExport']);

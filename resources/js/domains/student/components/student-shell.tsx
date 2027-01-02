@@ -12,6 +12,7 @@ import {
     schedule as scheduleRoute,
 } from '@/routes/student';
 import { dashboard as dashboardRoute } from '@/routes';
+import { NotificationsButton } from '@/domains/notifications/components/notifications-dialog';
 import { getInitials } from '../utils/student-document-view';
 
 type StudentTab = 'home' | 'schedule' | 'logbook' | 'documents' | 'profile';
@@ -34,6 +35,7 @@ type StudentShellProps = {
     teamSlug: string;
     activeTab: StudentTab;
     header?: StudentShellHeader;
+    unreadNotifications?: number;
     children: React.ReactNode;
 };
 
@@ -52,10 +54,12 @@ const StudentHeader = ({
     greeting,
     dateLabel,
     initials,
+    unreadNotifications = 0,
 }: {
     greeting: string;
     dateLabel: string;
     initials: string;
+    unreadNotifications?: number;
 }) => (
     <header className="flex h-16 items-center gap-3 px-4 py-2 lg:h-auto lg:gap-4 lg:px-0 lg:py-2">
         <div className="min-w-0 flex-1">
@@ -66,18 +70,11 @@ const StudentHeader = ({
                 {greeting}
             </h1>
         </div>
-        <span
-            role="img"
-            aria-label="Notifikasi"
-            className="inline-flex shrink-0"
-        >
-            <img
-                src={bellButtonIcon}
-                alt=""
-                className="size-11"
-                draggable={false}
-            />
-        </span>
+        <NotificationsButton
+            unreadCount={unreadNotifications}
+            iconSrc={bellButtonIcon}
+            className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 [&>img]:size-11"
+        />
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy-800 text-sm leading-5 font-semibold text-white">
             {initials}
         </span>
@@ -88,10 +85,12 @@ const StudentPageHeader = ({
     label,
     title,
     initials,
+    unreadNotifications = 0,
 }: {
     label: string;
     title: string;
     initials: string;
+    unreadNotifications?: number;
 }) => (
     <header className="flex items-center gap-3 px-2 pt-2 pb-1 lg:px-0 lg:pt-0">
         <div className="min-w-0 flex-1">
@@ -102,18 +101,11 @@ const StudentPageHeader = ({
                 {title}
             </h1>
         </div>
-        <span
-            role="img"
-            aria-label="Notifikasi"
-            className="inline-flex shrink-0"
-        >
-            <img
-                src={bellButtonIcon}
-                alt=""
-                className="size-11"
-                draggable={false}
-            />
-        </span>
+        <NotificationsButton
+            unreadCount={unreadNotifications}
+            iconSrc={bellButtonIcon}
+            className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 [&>img]:size-11"
+        />
         <span
             aria-hidden="true"
             className="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy-100 text-sm leading-5 font-semibold text-navy-800"
@@ -213,6 +205,7 @@ export const StudentShell = ({
     teamSlug,
     activeTab,
     header,
+    unreadNotifications = 0,
     children,
 }: StudentShellProps) => {
     const names = userName.trim().split(/\s+/).filter(Boolean);
@@ -233,12 +226,14 @@ export const StudentShell = ({
                     label={header.label}
                     title={header.title}
                     initials={initials}
+                    unreadNotifications={unreadNotifications}
                 />
             ) : (
                 <StudentHeader
                     greeting={greeting}
                     dateLabel={dateLabel}
                     initials={initials}
+                    unreadNotifications={unreadNotifications}
                 />
             )}
             {children}

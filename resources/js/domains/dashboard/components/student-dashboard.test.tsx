@@ -97,8 +97,8 @@ describe('StudentDashboard', () => {
 
         expect(await screen.findByText('Revisi BAB I')).toBeInTheDocument();
         expect(
-            screen.getByRole('img', { name: 'Notifikasi' }),
-        ).toBeInTheDocument();
+            screen.getByRole('button', { name: '2 notifikasi belum dibaca' }),
+        ).toBeEnabled();
         expect(screen.getByText(/10\.00 WIB/)).toBeInTheDocument();
         expect(screen.getByText('Dijadwalkan')).toBeInTheDocument();
         expect(

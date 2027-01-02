@@ -2499,6 +2499,12 @@ paths:
         - SanctumSpaCookie: []
       parameters:
         - $ref: '#/components/parameters/VersionIdPath'
+        - in: query
+          name: variant
+          required: false
+          schema:
+            type: string
+            enum: [original, annotated]
       responses:
         '200':
           description: URL download privat sementara.
@@ -2703,6 +2709,50 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /lecturer/sessions/{sessionId}/cancel:
+    patch:
+      operationId: lecturerCancelSession
+      summary: Batalkan sesi terjadwal oleh dosen
+      description: Membatalkan sesi pending atau approved milik dosen dengan alasan wajib dan Idempotency-Key.
+      tags: [Lecturer]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - $ref: '#/components/parameters/SessionIdPath'
+        - $ref: '#/components/parameters/RequiredIdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  maxLength: 1000
+      responses:
+        '200':
+          description: Sesi berhasil dibatalkan oleh dosen.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /lecturer/notes/{noteId}/verify:
     patch:
       operationId: lecturerVerifyNote
@@ -2725,6 +2775,50 @@ paths:
       responses:
         '200':
           description: Status verifikasi catatan diperbarui.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /lecturer/notes/{noteId}/unlock:
+    patch:
+      operationId: lecturerUnlockNote
+      summary: Buka kunci catatan terverifikasi
+      description: Membuka kembali catatan verified menjadi revision_needed dengan alasan tercatat pada audit log.
+      tags: [Lecturer]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      parameters:
+        - $ref: '#/components/parameters/NoteIdPath'
+        - $ref: '#/components/parameters/RequiredIdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  maxLength: 5000
+      responses:
+        '200':
+          description: Kunci catatan berhasil dibuka.
           content:
             application/json:
               schema:

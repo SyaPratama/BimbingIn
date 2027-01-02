@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type {
     LecturerDashboard,
     LecturerStudent,
+    LecturerSupervisionApplication,
     LogbookEntry,
 } from '@/shared/types/api';
 import { buildLecturerDashboardView } from './lecturer-dashboard-view';
@@ -65,6 +66,22 @@ const noteEntry = (
 });
 
 const buildLogbook = (): LogbookEntry[] => [
+    {
+        session_id: 'session-request',
+        supervision_id: 'sup-2',
+        topic: 'Diskusi proposal',
+        scheduled_at: '2026-12-14T15:00:00+07:00',
+        session_status: 'pending',
+        note: null,
+    },
+    {
+        session_id: 'session-request-2',
+        supervision_id: 'sup-1',
+        topic: 'Revisi Bab 2',
+        scheduled_at: '2026-12-15T09:00:00+07:00',
+        session_status: 'pending',
+        note: null,
+    },
     noteEntry(
         'session-b',
         'sup-2',
@@ -105,6 +122,22 @@ const buildLogbook = (): LogbookEntry[] => [
         '2026-12-02T09:00:00+07:00',
         '2026-12-01T10:00:00+07:00',
     ),
+];
+
+const buildApplications = (): LecturerSupervisionApplication[] => [
+    {
+        id: 'application-1',
+        student: {
+            id: 'student-6',
+            name: 'Fajar Pratama',
+        },
+        guidance_type: 'skripsi',
+        role_type: 'pembimbing_1',
+        thesis_title: 'Sistem Informasi Bimbingan',
+        reason: null,
+        status: 'submitted',
+        submitted_at: '2026-12-13T09:00:00+07:00',
+    },
 ];
 
 const buildStudents = (): LecturerStudent[] => [
@@ -179,11 +212,13 @@ const buildView = (
     dashboard: LecturerDashboard = buildDashboard(),
     logbook: LogbookEntry[] | null = buildLogbook(),
     students: LecturerStudent[] | null = buildStudents(),
+    applications: LecturerSupervisionApplication[] | null = buildApplications(),
 ) =>
     buildLecturerDashboardView({
         dashboard,
         logbook,
         students,
+        applications,
         userName: 'Dr. Budi Santoso',
         department: 'Informatika',
         now,
@@ -257,6 +292,40 @@ describe('buildLecturerDashboardView', () => {
                 chipTone: 'scheduled',
             },
         ]);
+    });
+
+    it('maps pending sessions and incoming applications for dashboard sections', () => {
+        const view = buildView();
+
+        expect(view.scheduleRequests).toEqual({
+            loaded: true,
+            items: [
+                {
+                    sessionId: 'session-request',
+                    studentName: 'Siti Rahmawati',
+                    topic: 'Diskusi proposal',
+                    dateLabel: '14 Des · 15.00',
+                },
+                {
+                    sessionId: 'session-request-2',
+                    studentName: 'Ahmad Fauzi',
+                    topic: 'Revisi Bab 2',
+                    dateLabel: '15 Des · 09.00',
+                },
+            ],
+        });
+        expect(view.applications).toEqual({
+            loaded: true,
+            count: 1,
+            items: [
+                {
+                    id: 'application-1',
+                    studentName: 'Fajar Pratama',
+                    title: 'Sistem Informasi Bimbingan',
+                    detailLabel: 'skripsi · Pembimbing 1',
+                },
+            ],
+        });
     });
 
     it.each([

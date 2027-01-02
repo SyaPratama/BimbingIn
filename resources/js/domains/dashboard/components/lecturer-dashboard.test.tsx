@@ -6,6 +6,7 @@ import { renderWithProviders, screen, within } from '@/test/utils/render';
 import type {
     LecturerDashboard,
     LecturerStudent,
+    LecturerSupervisionApplication,
     LecturerStudentsData,
     LogbookEntry,
 } from '@/shared/types/api';
@@ -140,6 +141,22 @@ const noteEntry = (
 });
 
 const baseLogbook = (): LogbookEntry[] => [
+    {
+        session_id: 'session-request-1',
+        supervision_id: 'supervision-2',
+        topic: 'Diskusi proposal',
+        scheduled_at: '2026-12-14T15:00:00+07:00',
+        session_status: 'pending',
+        note: null,
+    },
+    {
+        session_id: 'session-request-2',
+        supervision_id: 'supervision-1',
+        topic: 'Revisi Bab 2',
+        scheduled_at: '2026-12-15T09:00:00+07:00',
+        session_status: 'pending',
+        note: null,
+    },
     noteEntry(
         'session-b',
         'supervision-2',
@@ -174,10 +191,27 @@ const baseLogbook = (): LogbookEntry[] => [
     ),
 ];
 
+const baseApplications = (): LecturerSupervisionApplication[] => [
+    {
+        id: 'application-1',
+        student: {
+            id: 'student-new',
+            name: 'Fajar Pratama',
+        },
+        guidance_type: 'skripsi',
+        role_type: 'pembimbing_1',
+        thesis_title: 'Sistem Informasi Bimbingan',
+        reason: null,
+        status: 'submitted',
+        submitted_at: '2026-12-13T09:00:00+07:00',
+    },
+];
+
 const serveLecturer = (
     dashboard: LecturerDashboard = baseDashboard(),
     logbook: LogbookEntry[] | null = baseLogbook(),
     students: LecturerStudent[] | null = baseStudents().students,
+    applications: LecturerSupervisionApplication[] | null = baseApplications(),
 ) => {
     server.use(
         http.get(`${API_BASE}/api/v1/lecturer/dashboard`, () =>
@@ -194,6 +228,14 @@ const serveLecturer = (
         http.get(`${API_BASE}/api/v1/lecturer/students`, () =>
             students
                 ? respond({ students, total: students.length })
+                : HttpResponse.json(
+                      { success: false, message: 'Not found' },
+                      { status: 404 },
+                  ),
+        ),
+        http.get(`${API_BASE}/api/v1/lecturer/supervision-applications`, () =>
+            applications
+                ? respond(applications)
                 : HttpResponse.json(
                       { success: false, message: 'Not found' },
                       { status: 404 },
@@ -237,7 +279,7 @@ describe('LecturerDashboard', () => {
             screen.getByRole('button', {
                 name: '3 notifikasi belum dibaca',
             }),
-        ).toBeDisabled();
+        ).toBeEnabled();
 
         const banner = screen.getByRole('region', {
             name: 'Catatan menunggu verifikasi',
@@ -283,10 +325,29 @@ describe('LecturerDashboard', () => {
         });
         expect(within(requests).getByText('2 menunggu')).toBeInTheDocument();
         expect(
-            within(requests).getByText(
-                'Daftar permintaan jadwal belum tersedia.',
+            within(requests).getByText('Siti Rahmawati'),
+        ).toBeInTheDocument();
+        expect(
+            within(requests).getByText('Diskusi proposal · 14 Des · 15.00'),
+        ).toBeInTheDocument();
+        expect(
+            within(requests).getByRole('link', { name: 'Buka kalender' }),
+        ).toHaveAttribute('href', '/tim-riset/lecturer/schedule');
+
+        const applications = screen.getByRole('region', {
+            name: 'Pengajuan pembimbing masuk',
+        });
+        expect(
+            within(applications).getByText('Fajar Pratama'),
+        ).toBeInTheDocument();
+        expect(
+            within(applications).getByText(
+                'Sistem Informasi Bimbingan · skripsi · Pembimbing 1',
             ),
         ).toBeInTheDocument();
+        expect(
+            within(applications).getByRole('link', { name: 'Lihat semua' }),
+        ).toHaveAttribute('href', '/tim-riset/lecturer/applications');
 
         const queue = screen.getByRole('region', {
             name: 'Antrean verifikasi',
@@ -527,6 +588,7 @@ describe('LecturerDashboard', () => {
             },
             [],
             [],
+            [],
         );
         renderDashboard();
 
@@ -535,6 +597,9 @@ describe('LecturerDashboard', () => {
         ).toBeInTheDocument();
         expect(
             screen.getByText('Tidak ada permintaan jadwal baru.'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText('Tidak ada pengajuan baru.'),
         ).toBeInTheDocument();
         expect(
             screen.getByRole('region', { name: 'Antrean verifikasi' }),
@@ -549,7 +614,7 @@ describe('LecturerDashboard', () => {
             screen.getByRole('button', {
                 name: 'Tidak ada notifikasi belum dibaca',
             }),
-        ).toBeDisabled();
+        ).toBeEnabled();
         expect(
             screen.queryByRole('region', {
                 name: 'Catatan menunggu verifikasi',

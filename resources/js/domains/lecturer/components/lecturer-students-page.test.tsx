@@ -419,4 +419,54 @@ describe('LecturerStudentsPage', () => {
         ).toBeNull();
         expect(screen.getByText('3 mahasiswa')).toBeInTheDocument();
     });
+
+    it('displays defense eligibility and updates minimum sessions via API', async () => {
+        let receivedPayload: unknown = null;
+        serveStudents({
+            students: [
+                makeStudent({
+                    supervision_id: 'sup-eligible',
+                    name: 'Bima Sakti',
+                    identity_number: '5210419099',
+                    verified_sessions: 8,
+                    minimum_sessions: 8,
+                    defense_eligible: true,
+                }),
+            ],
+            total: 1,
+        });
+        server.use(
+            http.patch(
+                `${API_BASE}/api/v1/lecturer/supervisions/sup-eligible/minimum-sessions`,
+                async ({ request }) => {
+                    receivedPayload = await request.json();
+                    return respond({
+                        id: 'sup-eligible',
+                        minimum_sessions: 10,
+                    });
+                },
+            ),
+        );
+
+        renderPage();
+        expect(await screen.findByText('Layak sidang')).toBeInTheDocument();
+        expect(screen.getByText('100% · 8 dari 8 sesi')).toBeInTheDocument();
+
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: 'Atur minimal sesi Bima Sakti',
+            }),
+        );
+        const input = screen.getByRole('spinbutton', {
+            name: 'Minimal sesi terverifikasi',
+        });
+        await userEvent.clear(input);
+        await userEvent.type(input, '10');
+        await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            'Minimal sesi untuk Bima Sakti diperbarui menjadi 10 sesi.',
+        );
+        expect(receivedPayload).toEqual({ minimum_sessions: 10 });
+    });
 });

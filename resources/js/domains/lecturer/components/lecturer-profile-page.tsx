@@ -1,12 +1,17 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Bell, LogOut } from 'lucide-react';
+import { LogOut, ShieldCheck } from 'lucide-react';
 import { logout } from '@/routes';
 import {
     getLecturerInitials,
     getLecturerRoleLabel,
 } from '@/domains/dashboard/utils/lecturer-dashboard-view';
-import { useLecturerStudentsPage } from '../hooks/use-lecturer-portal';
+import { NotificationsButton } from '@/domains/notifications/components/notifications-dialog';
+import { AppError } from '@/shared/types/errors';
+import {
+    useLecturerStudentsPage,
+    useUpdateLecturerProfile,
+} from '../hooks/use-lecturer-portal';
 import { LecturerShell } from './lecturer-shell';
 
 type Props = {
@@ -14,26 +19,24 @@ type Props = {
     department?: string | null;
     email: string;
     identityNumber: string | null;
+    expertise?: string | null;
+    supervisionQuota?: number;
+    minimumSessions?: number;
     teamSlug: string;
 };
-
-const PrototypeNotice = () => (
-    <p className="rounded-xl border border-[#EADDA8] bg-gold-100 px-4 py-3 text-xs leading-4 font-medium text-navy-800">
-        Prototipe lokal: preferensi notifikasi dan pengaturan kuota belum
-        tersimpan ke server.
-    </p>
-);
 
 const ProfileCard = ({
     userName,
     department,
     email,
     identityNumber,
+    expertise,
 }: {
     userName: string;
     department: string | null;
     email: string;
     identityNumber: string | null;
+    expertise: string;
 }) => (
     <section
         aria-label="Informasi profil dosen"
@@ -64,17 +67,11 @@ const ProfileCard = ({
                 </dd>
             </div>
             <div>
-                <dt className="text-xs leading-4 text-[#5A6A80]">Ruang</dt>
-                <dd className="mt-1 text-sm leading-5 text-[#101B2D]">
-                    Belum diatur
-                </dd>
-            </div>
-            <div>
                 <dt className="text-xs leading-4 text-[#5A6A80]">
-                    Jam konsultasi
+                    Bidang keahlian
                 </dt>
                 <dd className="mt-1 text-sm leading-5 text-[#101B2D]">
-                    Belum diatur
+                    {expertise.trim() || 'Belum diisi'}
                 </dd>
             </div>
         </dl>
@@ -95,21 +92,75 @@ export const LecturerProfilePage = ({
     department = null,
     email,
     identityNumber,
+    expertise: initialExpertise = null,
+    supervisionQuota: initialQuota = 8,
+    minimumSessions: initialMinimumSessions = 8,
     teamSlug,
 }: Props) => {
-    const [maxQuota, setMaxQuota] = useState('12');
-    const [minimumVerifiedSessions, setMinimumVerifiedSessions] = useState('8');
-    const [saved, setSaved] = useState(false);
+    const [expertise, setExpertise] = useState(initialExpertise ?? '');
+    const [maxQuota, setMaxQuota] = useState(String(initialQuota));
+    const [minimumVerifiedSessions, setMinimumVerifiedSessions] = useState(
+        String(initialMinimumSessions),
+    );
+    const [savedMessage, setSavedMessage] = useState<string | null>(null);
+    const [saveError, setSaveError] = useState<string | null>(null);
     const { data, isPending, isError, refetch } = useLecturerStudentsPage();
+    const updateProfileMutation = useUpdateLecturerProfile();
     const initials = getLecturerInitials(userName);
     const roleLabel = getLecturerRoleLabel(department);
-    const activeStudents =
-        data?.students.filter((student) => !student.is_passive).length ?? null;
+    // Semua bimbingan aktif (termasuk mahasiswa pasif) tetap memakan kuota dosen.
+    const activeStudents = data?.students.length ?? null;
     const quotaNumber = Number(maxQuota);
     const remainingSlots =
         activeStudents !== null && Number.isFinite(quotaNumber)
             ? Math.max(0, quotaNumber - activeStudents)
             : null;
+
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setSavedMessage(null);
+        setSaveError(null);
+
+        const parsedQuota = Number(maxQuota);
+        const parsedMinimum = Number(minimumVerifiedSessions);
+
+        if (!Number.isInteger(parsedQuota) || parsedQuota < 1) {
+            setSaveError(
+                'Kuota maksimal harus berupa bilangan bulat minimal 1.',
+            );
+            return;
+        }
+        if (
+            !Number.isInteger(parsedMinimum) ||
+            parsedMinimum < 1 ||
+            parsedMinimum > 100
+        ) {
+            setSaveError(
+                'Minimal sesi terverifikasi harus antara 1 sampai 100.',
+            );
+            return;
+        }
+
+        try {
+            const updated = await updateProfileMutation.mutateAsync({
+                expertise: expertise.trim() || null,
+                supervision_quota: parsedQuota,
+                minimum_sessions: parsedMinimum,
+            });
+            setExpertise(updated.expertise ?? '');
+            setMaxQuota(String(updated.supervision_quota));
+            setMinimumVerifiedSessions(String(updated.minimum_sessions));
+            setSavedMessage(
+                'Profil, bidang keahlian, dan kuota bimbingan berhasil disimpan.',
+            );
+        } catch (error) {
+            setSaveError(
+                error instanceof AppError && error.message
+                    ? error.message
+                    : 'Gagal menyimpan perubahan. Periksa koneksi lalu coba lagi.',
+            );
+        }
+    };
 
     return (
         <LecturerShell
@@ -128,7 +179,7 @@ export const LecturerProfilePage = ({
                         Profil dosen
                     </h1>
                     <p className="text-sm leading-5 text-[#46566B]">
-                        Informasi akun dan preferensi ruang kerja.
+                        Informasi akun, bidang keahlian, dan kuota bimbingan.
                     </p>
                 </header>
 
@@ -138,10 +189,9 @@ export const LecturerProfilePage = ({
                         department={department}
                         email={email}
                         identityNumber={identityNumber}
+                        expertise={expertise}
                     />
                     <div className="flex min-w-0 flex-col gap-4">
-                        <PrototypeNotice />
-
                         <section
                             aria-label="Preferensi notifikasi"
                             className="flex flex-col gap-4 rounded-2xl border border-[#DCE3EC] bg-white p-6"
@@ -160,7 +210,7 @@ export const LecturerProfilePage = ({
                                 />
                                 <PreferenceRow
                                     label="Pengingat jadwal"
-                                    value="30 menit sebelum sesi"
+                                    value="H-1 dan 1 jam sebelum sesi"
                                 />
                             </dl>
                         </section>
@@ -171,12 +221,13 @@ export const LecturerProfilePage = ({
                         >
                             <div>
                                 <h2 className="text-base leading-6 font-semibold text-[#101B2D]">
-                                    Kuota bimbingan
+                                    Keahlian & kuota bimbingan
                                 </h2>
                                 <p className="mt-2 text-sm leading-5 text-[#46566B]">
-                                    Atur batas mahasiswa bimbingan aktif dan
-                                    jumlah sesi terverifikasi minimal untuk
-                                    syarat sidang.
+                                    Perbarui bidang keahlian yang tampil di
+                                    pencarian dosen, batas mahasiswa bimbingan
+                                    aktif, dan minimal sesi terverifikasi
+                                    default untuk syarat sidang.
                                 </p>
                             </div>
                             <p className="text-xs leading-4 text-[#46566B]">
@@ -207,12 +258,24 @@ export const LecturerProfilePage = ({
                                 </div>
                             ) : null}
                             <form
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    setSaved(true);
-                                }}
+                                onSubmit={(event) => void handleSubmit(event)}
                                 className="flex flex-col gap-3"
                             >
+                                <label className="flex flex-col gap-1.5 text-xs leading-4 font-semibold text-[#46566B]">
+                                    Bidang keahlian
+                                    <textarea
+                                        rows={2}
+                                        maxLength={2000}
+                                        value={expertise}
+                                        placeholder="Contoh: Kecerdasan Buatan, Sistem Informasi, Rekayasa Perangkat Lunak"
+                                        onChange={(event) => {
+                                            setExpertise(event.target.value);
+                                            setSavedMessage(null);
+                                            setSaveError(null);
+                                        }}
+                                        className="w-full resize-y rounded-xl border border-[#DCE3EC] bg-white px-3.5 py-3 text-sm leading-5 font-normal text-[#101B2D] focus-visible:border-navy-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+                                    />
+                                </label>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <label className="flex flex-col gap-1.5 text-xs leading-4 font-semibold text-[#46566B]">
                                         Kuota maksimal
@@ -223,7 +286,8 @@ export const LecturerProfilePage = ({
                                             value={maxQuota}
                                             onChange={(event) => {
                                                 setMaxQuota(event.target.value);
-                                                setSaved(false);
+                                                setSavedMessage(null);
+                                                setSaveError(null);
                                             }}
                                             className="h-[52px] w-full rounded-xl border border-[#DCE3EC] bg-white px-3.5 text-sm leading-5 font-normal text-[#101B2D] focus-visible:border-navy-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
                                         />
@@ -233,13 +297,15 @@ export const LecturerProfilePage = ({
                                         <input
                                             type="number"
                                             min="1"
+                                            max="100"
                                             required
                                             value={minimumVerifiedSessions}
                                             onChange={(event) => {
                                                 setMinimumVerifiedSessions(
                                                     event.target.value,
                                                 );
-                                                setSaved(false);
+                                                setSavedMessage(null);
+                                                setSaveError(null);
                                             }}
                                             className="h-[52px] w-full rounded-xl border border-[#DCE3EC] bg-white px-3.5 text-sm leading-5 font-normal text-[#101B2D] focus-visible:border-navy-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
                                         />
@@ -248,22 +314,34 @@ export const LecturerProfilePage = ({
                                 <div className="flex flex-wrap items-center gap-3">
                                     <button
                                         type="submit"
-                                        className="inline-flex h-12 min-w-[180px] items-center justify-center rounded-full bg-navy-800 px-6 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+                                        disabled={
+                                            updateProfileMutation.isPending
+                                        }
+                                        className="inline-flex h-12 min-w-[180px] items-center justify-center rounded-full bg-navy-800 px-6 text-sm font-semibold text-white hover:bg-navy-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 disabled:cursor-not-allowed disabled:opacity-60"
                                     >
-                                        Simpan kuota
+                                        {updateProfileMutation.isPending
+                                            ? 'Menyimpan...'
+                                            : 'Simpan kuota'}
                                     </button>
                                     <p className="text-sm leading-5 text-[#46566B]">
                                         Perubahan berlaku untuk pengajuan baru
                                         berikutnya.
                                     </p>
                                 </div>
-                                {saved ? (
+                                {saveError ? (
+                                    <p
+                                        role="alert"
+                                        className="rounded-xl border border-[#F3C4C0] bg-[#FDF3F2] px-3.5 py-2.5 text-xs leading-4 font-medium text-[#B42318]"
+                                    >
+                                        {saveError}
+                                    </p>
+                                ) : null}
+                                {savedMessage ? (
                                     <p
                                         role="status"
                                         className="text-xs leading-4 font-medium text-[#137444]"
                                     >
-                                        Perubahan disimpan untuk prototipe ini
-                                        saja.
+                                        {savedMessage}
                                     </p>
                                 ) : null}
                             </form>
@@ -276,15 +354,20 @@ export const LecturerProfilePage = ({
                             <h2 className="text-base leading-6 font-semibold text-[#101B2D]">
                                 Akses cepat
                             </h2>
-                            <button
-                                type="button"
-                                disabled
-                                title="Halaman notifikasi belum tersedia"
-                                className="inline-flex h-12 w-full max-w-[300px] items-center justify-center gap-2 rounded-full bg-navy-800 px-6 text-sm font-semibold text-white opacity-60"
+                            <NotificationsButton
+                                variant="button"
+                                label="Buka notifikasi"
+                            />
+                            <Link
+                                href="/settings/security"
+                                className="inline-flex h-12 w-full max-w-[300px] items-center justify-center gap-2 rounded-full border border-[#BFCBDD] px-6 text-sm font-semibold text-navy-800 hover:bg-navy-050"
                             >
-                                <Bell aria-hidden="true" className="size-4" />
-                                Buka notifikasi
-                            </button>
+                                <ShieldCheck
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                                Keamanan & 2FA
+                            </Link>
                             <Link
                                 href={`/${teamSlug}/dashboard`}
                                 className="inline-flex h-12 w-full max-w-[300px] items-center justify-center rounded-full border border-[#BFCBDD] px-6 text-sm font-semibold text-navy-800"

@@ -266,6 +266,38 @@ class SchedulingApiTest extends TestCase
             ->assertJsonPath('data.location_or_url', 'Room 101');
     }
 
+    public function test_lecturer_can_cancel_an_approved_session_with_reason_and_replay(): void
+    {
+        [$student, $lecturer, $supervision, $date] = $this->context();
+        $session = GuidanceSession::factory()->approved()->create([
+            'supervision_id' => $supervision->getKey(),
+            'created_by' => $student->getKey(),
+            'scheduled_at' => $date,
+        ]);
+        $headers = ['Authorization' => 'Bearer '.$this->token($lecturer), 'Idempotency-Key' => 'lecturer-cancel-key'];
+
+        $this->withToken($this->token($lecturer))
+            ->withHeader('Idempotency-Key', 'lecturer-cancel-no-reason')
+            ->patchJson('/api/v1/lecturer/sessions/'.$session->getKey().'/cancel', ['reason' => ''])
+            ->assertStatus(422);
+
+        $first = $this->withHeaders($headers)
+            ->patchJson('/api/v1/lecturer/sessions/'.$session->getKey().'/cancel', ['reason' => 'Rapat mendadak.']);
+        $replay = $this->withHeaders($headers)
+            ->patchJson('/api/v1/lecturer/sessions/'.$session->getKey().'/cancel', ['reason' => 'Rapat mendadak.']);
+
+        $first->assertOk()
+            ->assertJsonPath('data.status', 'cancelled')
+            ->assertJsonPath('data.status_reason', 'Rapat mendadak.');
+        $replay->assertOk()
+            ->assertJsonPath('data.id', $first->json('data.id'));
+        $this->assertDatabaseHas('audit_logs', [
+            'auditable_id' => $session->getKey(),
+            'action' => 'guidance_session_cancelled_by_lecturer',
+        ]);
+        $this->assertSame(1, $student->notifications()->count());
+    }
+
     /** @return array{0: User, 1: User, 2: Supervision, 3: Carbon, 4: LecturerAvailability} */
     private function context(): array
     {

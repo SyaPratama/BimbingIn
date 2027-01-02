@@ -94,6 +94,15 @@ class DocumentsApiTest extends TestCase
             ->get('/api/v1/documents/versions/'.$version->getKey().'/download')
             ->assertOk()
             ->assertDownload($version->original_filename);
+
+        $annotatedPath = 'guidance-documents/'.$supervision->getKey().'/annotations/1-annotated.pdf';
+        Storage::disk('private')->put($annotatedPath, $this->pdfContent());
+        $version->forceFill(['annotated_file_path' => $annotatedPath])->save();
+
+        $this->withToken($this->token($lecturer))
+            ->get('/api/v1/documents/versions/'.$version->getKey().'/download?variant=annotated')
+            ->assertOk()
+            ->assertDownload($version->original_filename);
     }
 
     /** @return array{0: User, 1: Supervision, 2: User} */

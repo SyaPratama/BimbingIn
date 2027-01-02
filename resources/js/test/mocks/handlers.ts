@@ -25,10 +25,12 @@ import {
     mockAvailabilities,
     mockBadges,
     mockDocuments,
+    mockIds,
     mockLecturerDashboard,
     mockLecturerStudents,
     mockLogbook,
     mockNote,
+    mockNotifications,
     mockPendingSessionCard,
     mockSessionDetail,
     mockSessions,
@@ -332,6 +334,88 @@ export const handlers = [
         return HttpResponse.json(success(mockLecturerDashboard));
     }),
 
+    http.patch(
+        `${API_BASE}${API_ENDPOINTS.LECTURER.PROFILE}`,
+        async ({ request }) => {
+            const body = (await request.json()) as {
+                expertise?: string | null;
+                supervision_quota?: number;
+                minimum_sessions?: number;
+            };
+
+            return HttpResponse.json(
+                success(
+                    {
+                        id: mockIds.lecturer,
+                        name: 'Jane Smith',
+                        department: 'Teknik Informatika',
+                        expertise: body.expertise ?? null,
+                        supervision_quota: body.supervision_quota ?? 8,
+                        minimum_sessions: body.minimum_sessions ?? 8,
+                    },
+                    'Lecturer profile updated.',
+                ),
+            );
+        },
+    ),
+
+    http.patch(
+        `${API_BASE}${API_ENDPOINTS.LECTURER.SUPERVISION_MINIMUM_SESSIONS}`,
+        async ({ params, request }) => {
+            const body = (await request.json()) as {
+                minimum_sessions?: number;
+            };
+
+            return HttpResponse.json(
+                success(
+                    {
+                        ...mockSupervisions[0],
+                        id: String(params.supervisionId),
+                        minimum_sessions: body.minimum_sessions ?? 8,
+                    },
+                    'Minimum session requirement updated.',
+                ),
+            );
+        },
+    ),
+
+    http.get(
+        `${API_BASE}${API_ENDPOINTS.LECTURER.AVAILABILITY_EXCEPTIONS}`,
+        () => HttpResponse.json(success({ exceptions: [] })),
+    ),
+
+    http.post(
+        `${API_BASE}${API_ENDPOINTS.LECTURER.AVAILABILITY_EXCEPTIONS}`,
+        async ({ request }) => {
+            const body = (await request.json()) as {
+                exception_date: string;
+                reason?: string | null;
+            };
+
+            return HttpResponse.json(
+                success(
+                    {
+                        id: '13131313-1313-4131-8131-131313131313',
+                        exception_date: body.exception_date,
+                        reason: body.reason ?? null,
+                    },
+                    'Availability exception saved.',
+                ),
+                { status: 201 },
+            );
+        },
+    ),
+
+    http.delete(
+        `${API_BASE}${API_ENDPOINTS.LECTURER.AVAILABILITY_EXCEPTION_DELETE}`,
+        () => HttpResponse.json(success({}, 'Availability exception deleted.')),
+    ),
+
+    http.get(
+        `${API_BASE}${API_ENDPOINTS.LECTURER.SUPERVISION_APPLICATIONS}`,
+        () => HttpResponse.json(success([])),
+    ),
+
     http.get(`${API_BASE}${API_ENDPOINTS.LECTURER.STUDENTS}`, () => {
         return HttpResponse.json(success(mockLecturerStudents));
     }),
@@ -417,6 +501,29 @@ export const handlers = [
     ),
 
     http.patch(
+        `${API_BASE}${API_ENDPOINTS.LECTURER.SESSION_CANCEL}`,
+        async ({ request }) => {
+            const body = (await request.json()) as { reason?: string };
+
+            return HttpResponse.json(
+                success(
+                    {
+                        ...mockSessionDetail,
+                        status: 'cancelled',
+                        status_reason: body.reason ?? null,
+                        status_badge: {
+                            label: 'Dibatalkan',
+                            variant: 'danger',
+                        },
+                        decided_at: new Date().toISOString(),
+                    },
+                    'Session cancelled.',
+                ),
+            );
+        },
+    ),
+
+    http.patch(
         `${API_BASE}${API_ENDPOINTS.LECTURER.NOTE_VERIFY}`,
         async ({ request }) => {
             const body = (await request.json()) as {
@@ -434,6 +541,25 @@ export const handlers = [
 
             return HttpResponse.json(
                 success(verified, 'Catatan berhasil diverifikasi'),
+            );
+        },
+    ),
+
+    http.patch(
+        `${API_BASE}${API_ENDPOINTS.LECTURER.NOTE_UNLOCK}`,
+        async ({ request }) => {
+            const body = (await request.json()) as { reason?: string };
+
+            return HttpResponse.json(
+                success(
+                    {
+                        ...mockNote,
+                        verification_status: 'revision_needed',
+                        lecturer_feedback: body.reason ?? null,
+                        verified_at: null,
+                    },
+                    'Guidance note unlocked.',
+                ),
             );
         },
     ),
@@ -521,16 +647,53 @@ export const handlers = [
             const formData = await request.formData();
             const decision = (formString(formData, 'decision') ||
                 'under_review') as DocumentReviewDecision;
+            const reviewerNote =
+                formString(formData, 'reviewer_note')?.trim() ?? '';
+            const annotatedFile = formData.get('annotated_file');
             const documentId = String(params.documentId);
             const document =
                 mockDocuments.find((item) => item.id === documentId) ??
                 mockDocuments[0];
+
+            if (decision === 'revision_needed' && reviewerNote.length === 0) {
+                return HttpResponse.json(
+                    {
+                        success: false,
+                        message:
+                            'Reviewer feedback is required for a revision.',
+                        data: {
+                            error_code: 'DOCUMENT_REVISION_REQUIRED',
+                            errors: {},
+                        },
+                        meta: { timestamp: new Date().toISOString() },
+                    },
+                    { status: 409 },
+                );
+            }
+
+            const versions = document.versions ?? [];
+            const highestVersionNumber = versions.reduce(
+                (max, version) => Math.max(max, version.version_number),
+                0,
+            );
+            const updatedVersions = versions.map((version) =>
+                version.version_number === highestVersionNumber
+                    ? {
+                          ...version,
+                          reviewer_note: reviewerNote || null,
+                          annotated:
+                              annotatedFile instanceof File ||
+                              version.annotated,
+                      }
+                    : version,
+            );
 
             return HttpResponse.json(
                 success(
                     {
                         ...document,
                         review_status: decision,
+                        versions: updatedVersions,
                     },
                     'Review dokumen berhasil disimpan',
                 ),
@@ -569,6 +732,49 @@ export const handlers = [
                     'Content-Disposition': `attachment; filename="${version?.original_filename ?? 'document.pdf'}"`,
                 },
             });
+        },
+    ),
+
+    http.get(
+        `${API_BASE}${API_ENDPOINTS.NOTIFICATIONS.INDEX}`,
+        ({ request }) => {
+            const { items, pagination } = paginate(mockNotifications, request);
+            return HttpResponse.json(
+                success({ notifications: items }, 'Notifications retrieved.', {
+                    pagination,
+                }),
+            );
+        },
+    ),
+
+    http.patch(`${API_BASE}${API_ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ}`, () =>
+        HttpResponse.json(success({}, 'Notifications marked as read.')),
+    ),
+
+    http.patch(
+        `${API_BASE}${API_ENDPOINTS.NOTIFICATIONS.MARK_READ}`,
+        ({ params }) => {
+            const found = mockNotifications.find(
+                (item) => item.id === String(params.notificationId),
+            );
+            if (!found) {
+                return HttpResponse.json(
+                    {
+                        success: false,
+                        message: 'The notification was not found.',
+                        data: {
+                            error_code: 'RESOURCE_NOT_FOUND',
+                            errors: {},
+                        },
+                        meta: { timestamp: new Date().toISOString() },
+                    },
+                    { status: 404 },
+                );
+            }
+
+            return HttpResponse.json(
+                success({}, 'Notification marked as read.'),
+            );
         },
     ),
 ];

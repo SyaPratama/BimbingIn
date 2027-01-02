@@ -92,7 +92,10 @@ final class SupervisionApplicationService
         return SupervisionApplication::query()
             ->with('student')
             ->where('lecturer_id', $lecturer->getKey())
-            ->where('status', SupervisionApplicationStatus::Submitted)
+            ->whereIn('status', [
+                SupervisionApplicationStatus::Submitted,
+                SupervisionApplicationStatus::Accepted,
+            ])
             ->orderBy('submitted_at')
             ->get();
     }

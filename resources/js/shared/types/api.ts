@@ -201,6 +201,33 @@ export type LecturerDashboard = {
     badges: BadgeCounts;
 };
 
+export type LecturerSupervisionApplication = {
+    id: string;
+    student: {
+        id: string;
+        name: string;
+    };
+    guidance_type: string;
+    role_type: SupervisionRole;
+    thesis_title: string | null;
+    reason: string | null;
+    status: 'submitted' | 'accepted' | 'rejected' | 'cancelled' | 'terminated';
+    decision_reason?: string | null;
+    submitted_at: string | null;
+    decided_at?: string | null;
+    ended_at?: string | null;
+    supervision_id?: string | null;
+};
+
+export type LecturerApplicationDecisionRequest = {
+    decision: 'accepted' | 'rejected';
+    decision_reason?: string;
+};
+
+export type EndLecturerSupervisionRequest = {
+    reason: string;
+};
+
 export type LecturerStudent = {
     supervision_id: string;
     student: {
@@ -211,8 +238,40 @@ export type LecturerStudent = {
     role_type: SupervisionRole;
     thesis_title: string;
     verified_sessions: number;
+    minimum_sessions?: number;
+    defense_eligible?: boolean;
     last_guidance_at: string | null;
     is_passive: boolean;
+};
+
+export type LecturerProfileData = {
+    id: string;
+    name: string;
+    department: string | null;
+    expertise: string | null;
+    supervision_quota: number;
+    minimum_sessions: number;
+};
+
+export type UpdateLecturerProfileRequest = {
+    expertise?: string | null;
+    supervision_quota?: number;
+    minimum_sessions?: number;
+};
+
+export type AvailabilityException = {
+    id: string;
+    exception_date: string;
+    reason: string | null;
+};
+
+export type AvailabilityExceptionsData = {
+    exceptions: AvailabilityException[];
+};
+
+export type CreateAvailabilityExceptionRequest = {
+    exception_date: string;
+    reason?: string | null;
 };
 
 export type LecturerStudentsData = {
@@ -369,6 +428,11 @@ export type LoginResponse = ApiResponse<LoginData>;
 export type LogoutResponse = ApiResponse<LogoutData>;
 export type StudentDashboardResponse = ApiResponse<StudentDashboard>;
 export type LecturerDashboardResponse = ApiResponse<LecturerDashboard>;
+export type LecturerSupervisionApplicationsResponse = ApiResponse<
+    LecturerSupervisionApplication[]
+>;
+export type LecturerSupervisionApplicationResponse =
+    ApiResponse<LecturerSupervisionApplication>;
 export type AvailabilityListResponse = ApiResponse<AvailabilitySlot[]>;
 export type AvailabilityUpdateResponse = ApiResponse<AvailabilityRule[]>;
 export type SessionListResponse = ApiResponse<SessionCard[]>;
@@ -383,3 +447,30 @@ export type ExportResponse = ApiResponse<ExportData>;
 export type LogbookExportFile = Blob;
 export type BatchVerifyResponse = ApiResponse<BatchVerifyResult>;
 export type SupervisionListResponse = ApiResponse<SupervisionSummary[]>;
+
+export type PortalNotification = {
+    id: string;
+    event: string | null;
+    title: string | null;
+    message: string | null;
+    resource_type: string | null;
+    resource_id: string | null;
+    read_at: string | null;
+    created_at: string | null;
+};
+
+export type NotificationsData = {
+    notifications: PortalNotification[];
+};
+
+export type NotificationsQuery = {
+    page?: number;
+    per_page?: number;
+};
+
+export type LecturerProfileResponse = ApiResponse<LecturerProfileData>;
+export type AvailabilityExceptionListResponse =
+    ApiResponse<AvailabilityExceptionsData>;
+export type AvailabilityExceptionResponse = ApiResponse<AvailabilityException>;
+export type SupervisionResponse = ApiResponse<SupervisionSummary>;
+export type NotificationsResponse = ApiResponse<NotificationsData>;

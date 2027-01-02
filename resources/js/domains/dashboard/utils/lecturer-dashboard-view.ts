@@ -2,6 +2,7 @@ import type { GuidanceSessionStatus } from '@/shared/constants/enums';
 import type {
     LecturerDashboard,
     LecturerStudent,
+    LecturerSupervisionApplication,
     LogbookEntry,
 } from '@/shared/types/api';
 
@@ -21,6 +22,20 @@ export type LecturerQueueItem = {
     initials: string;
     metaLabel: string;
     waitLabel: string;
+};
+
+export type LecturerScheduleRequestItem = {
+    sessionId: string;
+    studentName: string;
+    topic: string;
+    dateLabel: string;
+};
+
+export type LecturerApplicationItem = {
+    id: string;
+    studentName: string;
+    title: string;
+    detailLabel: string;
 };
 
 export type LecturerAttentionItem = {
@@ -49,6 +64,15 @@ export type LecturerDashboardView = {
     } | null;
     agenda: LecturerAgendaItem[];
     pendingSessionsLabel: string;
+    scheduleRequests: {
+        loaded: boolean;
+        items: LecturerScheduleRequestItem[];
+    };
+    applications: {
+        loaded: boolean;
+        count: number;
+        items: LecturerApplicationItem[];
+    };
     queue: {
         loaded: boolean;
         items: LecturerQueueItem[];
@@ -67,6 +91,7 @@ type BuildLecturerDashboardViewOptions = {
     dashboard: LecturerDashboard;
     logbook: LogbookEntry[] | null;
     students: LecturerStudent[] | null;
+    applications?: LecturerSupervisionApplication[] | null;
     userName: string;
     department?: string | null;
     now?: Date;
@@ -213,6 +238,7 @@ export const buildLecturerDashboardView = ({
     dashboard,
     logbook,
     students,
+    applications = null,
     userName,
     department = null,
     now = new Date(),
@@ -221,6 +247,20 @@ export const buildLecturerDashboardView = ({
     const greetingName = [...titles, plain[0] ?? 'Dosen'].join(' ');
     const loadedStudents = students ?? [];
     const loadedLogbook = logbook ?? [];
+    const pendingScheduleEntries = loadedLogbook
+        .filter((entry) => entry.session_status === 'pending')
+        .sort(
+            (left, right) =>
+                new Date(left.scheduled_at).getTime() -
+                new Date(right.scheduled_at).getTime(),
+        );
+    const pendingApplications = (applications ?? [])
+        .filter((application) => application.status === 'submitted')
+        .sort(
+            (left, right) =>
+                new Date(left.submitted_at ?? 0).getTime() -
+                new Date(right.submitted_at ?? 0).getTime(),
+        );
 
     const queueEntries = loadedLogbook
         .filter(
@@ -331,6 +371,34 @@ export const buildLecturerDashboardView = ({
             };
         }),
         pendingSessionsLabel: `${dashboard.pending_sessions} menunggu`,
+        scheduleRequests: {
+            loaded: logbook !== null && students !== null,
+            items:
+                logbook !== null && students !== null
+                    ? pendingScheduleEntries.slice(0, 3).map((entry) => ({
+                          sessionId: entry.session_id,
+                          studentName: findStudentName(
+                              loadedStudents,
+                              entry.supervision_id,
+                          ),
+                          topic: entry.topic,
+                          dateLabel: `${formatDate(new Date(entry.scheduled_at), { day: 'numeric', month: 'short' })} · ${formatTime(new Date(entry.scheduled_at))}`,
+                      }))
+                    : [],
+        },
+        applications: {
+            loaded: applications !== null,
+            count: pendingApplications.length,
+            items: pendingApplications.slice(0, 3).map((application) => ({
+                id: application.id,
+                studentName: application.student.name,
+                title:
+                    application.thesis_title ??
+                    application.reason ??
+                    'Judul belum diisi',
+                detailLabel: `${application.guidance_type} · ${application.role_type === 'pembimbing_1' ? 'Pembimbing 1' : 'Pembimbing 2'}`,
+            })),
+        },
         queue: {
             loaded: queueLoaded,
             items: queueItems,

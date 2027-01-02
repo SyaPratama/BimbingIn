@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '@/test/setup';
 import { renderWithProviders, screen, within } from '@/test/utils/render';
 import type {
+    BatchVerifyRequest,
+    BatchVerifyResult,
     LecturerStudent,
     LecturerStudentsData,
     LogbookEntry,
@@ -109,6 +111,48 @@ const serveQueue = (logbook: LogbookEntry[] = queueLogbook()) => {
     );
 };
 
+let batchPayload: BatchVerifyRequest | null = null;
+let batchIdempotencyKey: string | null = null;
+
+const serveBatchVerification = (logbook: LogbookEntry[]) => {
+    server.use(
+        http.post(
+            `${API_BASE}/api/v1/lecturer/logbook/batch-verify`,
+            async ({ request }) => {
+                const body = (await request.json()) as BatchVerifyRequest;
+                batchPayload = body;
+                batchIdempotencyKey = request.headers.get('Idempotency-Key');
+                let updated = 0;
+                logbook.forEach((entry) => {
+                    if (
+                        entry.note &&
+                        body.note_ids.includes(entry.note.id) &&
+                        entry.note.verification_status === 'submitted'
+                    ) {
+                        entry.note.verification_status = body.decision;
+                        entry.note.lecturer_feedback =
+                            body.lecturer_feedback ?? null;
+                        entry.note.verified_at =
+                            body.decision === 'verified'
+                                ? new Date().toISOString()
+                                : null;
+                        updated += 1;
+                    }
+                });
+                const result: BatchVerifyResult = {
+                    requested: body.note_ids.length,
+                    verified: body.decision === 'verified' ? updated : 0,
+                    revision_needed:
+                        body.decision === 'revision_needed' ? updated : 0,
+                    skipped: body.note_ids.length - updated,
+                };
+
+                return respond(result);
+            },
+        ),
+    );
+};
+
 const renderPage = () =>
     renderWithProviders(
         <LecturerVerificationQueuePage
@@ -121,6 +165,8 @@ const renderPage = () =>
 describe('LecturerVerificationQueuePage', () => {
     beforeEach(() => {
         routerPost.mockReset();
+        batchPayload = null;
+        batchIdempotencyKey = null;
         serveQueue();
     });
 
@@ -221,5 +267,88 @@ describe('LecturerVerificationQueuePage', () => {
             }),
         ).toBeInTheDocument();
         expect(calls).toBe(2);
+    });
+
+    it('batch verifies selected pending notes and refreshes the queue', async () => {
+        const user = userEvent.setup();
+        const logbook = queueLogbook();
+        serveQueue(logbook);
+        serveBatchVerification(logbook);
+        renderPage();
+
+        await screen.findByRole('heading', { name: 'Antrean verifikasi' });
+        await user.click(
+            screen.getByRole('checkbox', {
+                name: 'Pilih semua maksimal 50 catatan tertua',
+            }),
+        );
+        await user.click(
+            screen.getByRole('button', { name: 'Verifikasi terpilih' }),
+        );
+
+        expect(
+            await screen.findByText(/2 catatan diverifikasi/),
+        ).toBeInTheDocument();
+        expect(batchPayload).toEqual({
+            note_ids: ['note-older', 'note-newer'],
+            decision: 'verified',
+        });
+        expect(batchIdempotencyKey).toBeTruthy();
+        expect(
+            screen.getByText('0 catatan menunggu verifikasi'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText('Tidak ada catatan yang menunggu verifikasi.'),
+        ).toBeInTheDocument();
+    });
+
+    it('requires feedback for bulk revision and updates only selected notes', async () => {
+        const user = userEvent.setup();
+        const logbook = queueLogbook();
+        serveQueue(logbook);
+        serveBatchVerification(logbook);
+        renderPage();
+
+        await screen.findByRole('heading', { name: 'Antrean verifikasi' });
+        await user.click(
+            screen.getByRole('checkbox', {
+                name: 'Pilih catatan Ahmad Fauzi',
+            }),
+        );
+        await user.click(screen.getByRole('button', { name: 'Minta revisi' }));
+
+        const dialog = screen.getByRole('dialog');
+        const submit = within(dialog).getByRole('button', {
+            name: 'Kirim permintaan revisi',
+        });
+        expect(submit).toBeDisabled();
+        await user.type(
+            within(dialog).getByRole('textbox', {
+                name: 'Umpan balik revisi massal',
+            }),
+            'Lengkapi analisis metode.',
+        );
+        await user.click(submit);
+
+        expect(await screen.findByText(/1 diminta revisi/)).toBeInTheDocument();
+        expect(batchPayload).toEqual({
+            note_ids: ['note-older'],
+            decision: 'revision_needed',
+            lecturer_feedback: 'Lengkapi analisis metode.',
+        });
+        expect(batchIdempotencyKey).toBeTruthy();
+        expect(
+            screen.getByText('1 catatan menunggu verifikasi'),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('link', {
+                name: 'Tinjau catatan Ahmad Fauzi',
+            }),
+        ).toBeNull();
+        expect(
+            screen.getByRole('link', {
+                name: 'Tinjau catatan Siti Rahmawati',
+            }),
+        ).toBeInTheDocument();
     });
 });

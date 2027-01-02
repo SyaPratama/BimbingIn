@@ -137,6 +137,7 @@ let patchBodies: Array<{
     lecturer_feedback?: string | null;
 }> = [];
 let patchIdempotencyKeys: Array<string | null> = [];
+let currentLogbook: LogbookEntry[] = [];
 
 const serveVerification = ({
     logbook = logbookData(),
@@ -149,11 +150,14 @@ const serveVerification = ({
 } = {}) => {
     patchBodies = [];
     patchIdempotencyKeys = [];
+    currentLogbook = logbook;
     server.use(
         http.get(`${API_BASE}/api/v1/lecturer/students`, () =>
             respond({ students, total: students.length }),
         ),
-        http.get(`${API_BASE}/api/v1/lecturer/logbook`, () => respond(logbook)),
+        http.get(`${API_BASE}/api/v1/lecturer/logbook`, () =>
+            respond(currentLogbook),
+        ),
         http.patch(
             `${API_BASE}/api/v1/lecturer/notes/:noteId/verify`,
             async ({ request }) => {
@@ -170,6 +174,23 @@ const serveVerification = ({
                 patchBodies.push(body);
                 patchIdempotencyKeys.push(
                     request.headers.get('Idempotency-Key'),
+                );
+                currentLogbook = currentLogbook.map((entry) =>
+                    entry.note?.id === 'note-1'
+                        ? {
+                              ...entry,
+                              note: {
+                                  ...entry.note,
+                                  verification_status: body.decision,
+                                  lecturer_feedback:
+                                      body.lecturer_feedback ?? null,
+                                  verified_at:
+                                      body.decision === 'verified'
+                                          ? new Date().toISOString()
+                                          : null,
+                              },
+                          }
+                        : entry,
                 );
                 return respond(
                     baseNote(body.decision, body.lecturer_feedback ?? null),
@@ -364,6 +385,49 @@ describe('LecturerVerificationPage', () => {
         expect(
             screen.queryByRole('button', { name: 'Minta revisi' }),
         ).toBeNull();
+    });
+
+    it('unlocks a verified note with a required reason', async () => {
+        let receivedPayload: unknown = null;
+        let receivedKey: string | null = null;
+        serveVerification({
+            logbook: [entryFor(baseNote('verified', 'Catatan sudah lengkap.'))],
+        });
+        server.use(
+            http.patch(
+                `${API_BASE}/api/v1/lecturer/notes/note-1/unlock`,
+                async ({ request }) => {
+                    receivedKey = request.headers.get('Idempotency-Key');
+                    receivedPayload = await request.json();
+                    return respond(
+                        baseNote(
+                            'revision_needed',
+                            'Perlu koreksi hasil pengujian.',
+                        ),
+                    );
+                },
+            ),
+        );
+
+        renderPage();
+        await userEvent.click(
+            await screen.findByRole('button', { name: 'Buka kunci catatan' }),
+        );
+        await userEvent.type(
+            screen.getByRole('textbox', { name: 'Alasan membuka kunci' }),
+            'Perlu koreksi hasil pengujian.',
+        );
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Konfirmasi buka kunci' }),
+        );
+
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            'Kunci catatan dibuka dan dikembalikan ke status perlu perbaikan.',
+        );
+        expect(receivedPayload).toEqual({
+            reason: 'Perlu koreksi hasil pengujian.',
+        });
+        expect(receivedKey).toBeTruthy();
     });
 
     it('shows a not-found state when the note is not in the logbook', async () => {

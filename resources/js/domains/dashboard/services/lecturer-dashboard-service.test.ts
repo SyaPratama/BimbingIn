@@ -2,7 +2,11 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { mockLecturerDashboard } from '@/test/mocks/data';
 import { server } from '@/test/setup';
-import type { LecturerStudentsData, LogbookEntry } from '@/shared/types/api';
+import type {
+    LecturerStudentsData,
+    LecturerSupervisionApplication,
+    LogbookEntry,
+} from '@/shared/types/api';
 import { fetchLecturerDashboard } from './lecturer-dashboard-service';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -53,8 +57,21 @@ const students: LecturerStudentsData = {
     total: 1,
 };
 
+const applications: LecturerSupervisionApplication[] = [
+    {
+        id: 'application-1',
+        student: { id: 'student-2', name: 'Siti Rahmawati' },
+        guidance_type: 'skripsi',
+        role_type: 'pembimbing_1',
+        thesis_title: 'Sistem Informasi Bimbingan',
+        reason: null,
+        status: 'submitted',
+        submitted_at: '2026-12-13T09:00:00+07:00',
+    },
+];
+
 describe('fetchLecturerDashboard', () => {
-    it('returns the dashboard with optional logbook and students data', async () => {
+    it('returns the dashboard with supporting lecturer data', async () => {
         server.use(
             http.get(`${API_BASE}/api/v1/lecturer/dashboard`, () =>
                 respond(mockLecturerDashboard),
@@ -65,12 +82,17 @@ describe('fetchLecturerDashboard', () => {
             http.get(`${API_BASE}/api/v1/lecturer/students`, () =>
                 respond(students),
             ),
+            http.get(
+                `${API_BASE}/api/v1/lecturer/supervision-applications`,
+                () => respond(applications),
+            ),
         );
 
         await expect(fetchLecturerDashboard()).resolves.toEqual({
             dashboard: mockLecturerDashboard,
             logbook,
             students: students.students,
+            applications,
         });
     });
 
@@ -95,6 +117,7 @@ describe('fetchLecturerDashboard', () => {
         expect(data.dashboard).toEqual(mockLecturerDashboard);
         expect(data.logbook).toBeNull();
         expect(data.students).toEqual(students.students);
+        expect(data.applications).toEqual([]);
     });
 
     it('keeps the dashboard and logbook when the students request fails', async () => {
@@ -118,6 +141,7 @@ describe('fetchLecturerDashboard', () => {
         expect(data.dashboard).toEqual(mockLecturerDashboard);
         expect(data.logbook).toEqual(logbook);
         expect(data.students).toBeNull();
+        expect(data.applications).toEqual([]);
     });
 
     it('keeps the dashboard when both optional requests fail', async () => {
@@ -144,6 +168,28 @@ describe('fetchLecturerDashboard', () => {
         expect(data.dashboard).toEqual(mockLecturerDashboard);
         expect(data.logbook).toBeNull();
         expect(data.students).toBeNull();
+        expect(data.applications).toEqual([]);
+    });
+
+    it('keeps the dashboard when the applications request fails', async () => {
+        server.use(
+            http.get(`${API_BASE}/api/v1/lecturer/dashboard`, () =>
+                respond(mockLecturerDashboard),
+            ),
+            http.get(
+                `${API_BASE}/api/v1/lecturer/supervision-applications`,
+                () =>
+                    HttpResponse.json(
+                        { success: false, message: 'Not found' },
+                        { status: 404 },
+                    ),
+            ),
+        );
+
+        const data = await fetchLecturerDashboard();
+
+        expect(data.dashboard).toEqual(mockLecturerDashboard);
+        expect(data.applications).toBeNull();
     });
 
     it('rejects when the dashboard request fails', async () => {

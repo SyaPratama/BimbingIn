@@ -29,6 +29,9 @@ export type LecturerStudentRow = {
     initials: string;
     metaLabel: string;
     thesisTitle: string;
+    verifiedSessions: number;
+    minimumSessions: number | null;
+    defenseEligible: boolean | null;
     progressPercent: number;
     progressLabel: string;
     lastGuidanceLabel: string;
@@ -128,11 +131,25 @@ const buildRow = (
         logbook,
     );
     const totalSessions = totalSessionsFor(student, logbook);
+    const minimumSessions =
+        typeof student.minimum_sessions === 'number' &&
+        student.minimum_sessions > 0
+            ? student.minimum_sessions
+            : null;
+    const defenseEligible =
+        typeof student.defense_eligible === 'boolean'
+            ? student.defense_eligible
+            : minimumSessions !== null
+              ? student.verified_sessions >= minimumSessions
+              : null;
+    const progressTarget = minimumSessions ?? totalSessions;
     const progressPercent =
-        totalSessions > 0
+        progressTarget > 0
             ? Math.min(
                   100,
-                  Math.round((student.verified_sessions / totalSessions) * 100),
+                  Math.round(
+                      (student.verified_sessions / progressTarget) * 100,
+                  ),
               )
             : 0;
     const isPassive = student.is_passive;
@@ -143,11 +160,14 @@ const buildRow = (
         initials: studentInitials(student.student.name),
         metaLabel: `${student.student.identity_number ?? 'NIM belum tersedia'} · ${ROLE_LABELS[student.role_type]}`,
         thesisTitle: student.thesis_title,
+        verifiedSessions: student.verified_sessions,
+        minimumSessions,
+        defenseEligible,
         progressPercent,
         progressLabel:
-            totalSessions === 0
+            progressTarget === 0
                 ? 'Belum ada sesi'
-                : `${progressPercent}% · ${student.verified_sessions} dari ${totalSessions} sesi`,
+                : `${progressPercent}% · ${student.verified_sessions} dari ${progressTarget} sesi`,
         lastGuidanceLabel: student.last_guidance_at
             ? `Terakhir ${formatShortDate(student.last_guidance_at)}`
             : 'Belum ada sesi',
