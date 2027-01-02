@@ -60,7 +60,8 @@ const resolveNotificationPresentation = (
     linkLabel: string;
     href: string;
 } => {
-    const raw = `${notification.title ?? ''} ${notification.message ?? ''}`.toLowerCase();
+    const raw =
+        `${notification.title ?? ''} ${notification.message ?? ''}`.toLowerCase();
 
     if (raw.includes('revisi') || raw.includes('perbaikan')) {
         return {
@@ -96,7 +97,11 @@ const resolveNotificationPresentation = (
         };
     }
 
-    if (raw.includes('catatan') || raw.includes('note') || raw.includes('logbook')) {
+    if (
+        raw.includes('catatan') ||
+        raw.includes('note') ||
+        raw.includes('logbook')
+    ) {
         return {
             pillLabel: 'Catatan',
             tone: 'info',
@@ -119,8 +124,12 @@ export default function StudentNotifications() {
     const { props } = usePage<any>();
     const teamSlug = props.teamSlug ?? props.current_team?.slug ?? '';
 
-    const { data: notifications = [], isPending, isError, refetch } =
-        useNotifications();
+    const {
+        data: notifications = [],
+        isPending,
+        isError,
+        refetch,
+    } = useNotifications();
     const markReadMutation = useMarkNotificationAsRead();
     const markAllMutation = useMarkAllNotificationsAsRead();
 

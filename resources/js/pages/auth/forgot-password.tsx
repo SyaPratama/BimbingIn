@@ -24,8 +24,7 @@ const HELP_STEPS = [
     {
         step: 3,
         title: 'Hubungi admin prodi',
-        description:
-            'Jika email tidak masuk atau akun belum aktif di SIAKAD.',
+        description: 'Jika email tidak masuk atau akun belum aktif di SIAKAD.',
     },
 ];
 

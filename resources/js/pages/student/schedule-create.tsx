@@ -171,9 +171,7 @@ export default function StudentScheduleCreate({
         }
         setSelectedSlotId(slot.id);
         setManualStartTime(slot.start_time.slice(0, 5));
-        setDurationMinutes(
-            calcDurationMinutes(slot.start_time, slot.end_time),
-        );
+        setDurationMinutes(calcDurationMinutes(slot.start_time, slot.end_time));
         setMode(slot.default_mode);
         if (slot.default_location) {
             setLocationOrUrl(slot.default_location);

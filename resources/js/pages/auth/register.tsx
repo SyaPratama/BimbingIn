@@ -201,9 +201,9 @@ export default function Register({ passwordRules, teamInvitation }: Props) {
                                                 Daftar dengan email kampus
                                             </h2>
                                             <p className="text-sm leading-5 text-[#46566B]">
-                                                Isi NIM dan email kampus
-                                                aktifmu untuk mulai menggunakan
-                                                portal bimbingan.
+                                                Isi NIM dan email kampus aktifmu
+                                                untuk mulai menggunakan portal
+                                                bimbingan.
                                             </p>
                                         </div>
 

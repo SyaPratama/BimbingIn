@@ -201,7 +201,10 @@ export default function StudentSupervisorApply({ lecturerId }: Props) {
         <>
             <Head title="Ajukan pembimbing" />
             <StudentSubpageFrame>
-                <StudentAppBar title="Ajukan pembimbing" backHref={detailHref} />
+                <StudentAppBar
+                    title="Ajukan pembimbing"
+                    backHref={detailHref}
+                />
 
                 <main className="flex flex-1 flex-col gap-4 px-4 pt-2 pb-8">
                     {isLoading ? (

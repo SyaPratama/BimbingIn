@@ -129,7 +129,8 @@ const SessionCard = ({
         >
             <div className="flex items-center justify-between gap-2">
                 <p className="truncate text-xs leading-4 font-semibold text-navy-800">
-                    {prefixLabel ?? formatShortSessionTime(session.scheduled_at)}
+                    {prefixLabel ??
+                        formatShortSessionTime(session.scheduled_at)}
                 </p>
                 <StudentStatusPill tone={pill.tone} icon={pill.icon}>
                     {pill.label}

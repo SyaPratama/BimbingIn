@@ -102,9 +102,7 @@ export default function StudentSessionNote({ sessionId }: Props) {
                 onSuccess: () => {
                     if (action === 'submit') {
                         setSubmittedState(true);
-                        toast.success(
-                            'Catatan dikirim untuk verifikasi dosen',
-                        );
+                        toast.success('Catatan dikirim untuk verifikasi dosen');
                     } else {
                         toast.success('Draf catatan berhasil disimpan');
                     }

@@ -215,6 +215,5 @@ export default function Login({ status, canResetPassword }: Props) {
 
 Login.layout = {
     title: 'Masuk ke portal bimbingan',
-    description:
-        'Masuk dengan email kampus untuk mengakses portal bimbingan.',
+    description: 'Masuk dengan email kampus untuk mengakses portal bimbingan.',
 };

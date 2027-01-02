@@ -193,12 +193,7 @@ const QuickAccessCard = ({
         className="flex min-h-[108px] flex-col gap-2 rounded-2xl border border-[#DCE3EC] bg-white p-3.5 text-left transition-colors hover:border-navy-600/40 hover:bg-navy-050 lg:min-h-[120px] lg:p-4"
     >
         <span className="flex size-[30px] items-center justify-center rounded-[10px] bg-navy-050">
-            <img
-                src={icon}
-                alt=""
-                className="size-[17px]"
-                draggable={false}
-            />
+            <img src={icon} alt="" className="size-[17px]" draggable={false} />
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
             <span className="text-sm leading-5 font-semibold text-[#101B2D]">
@@ -407,7 +402,8 @@ const NoSupervisorState = ({ teamSlug }: { teamSlug: string }) => {
                     },
                     {
                         title: 'Tunggu persetujuan dosen',
-                        description: 'Hasilnya masuk ke Notifikasi dan Beranda.',
+                        description:
+                            'Hasilnya masuk ke Notifikasi dan Beranda.',
                     },
                 ]}
             />

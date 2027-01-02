@@ -22,7 +22,8 @@ import {
 } from '../services/student-portal-service';
 
 const QUERY_KEYS = {
-    LECTURERS: (search?: string) => ['student-lecturers', search ?? ''] as const,
+    LECTURERS: (search?: string) =>
+        ['student-lecturers', search ?? ''] as const,
     SUPERVISION_APPLICATIONS: ['student-supervision-applications'] as const,
     SUPERVISIONS: ['student-supervisions'] as const,
     SESSIONS: ['student-sessions'] as const,
