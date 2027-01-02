@@ -24,8 +24,16 @@ export type StudentDashboardView = StudentDashboardHeader & {
     progress: {
         total: number;
         target: number;
+        defenseEligible: boolean;
         valueLabel: string;
         caption: string;
+        byLecturer: Array<{
+            supervisionId: string;
+            lecturerName: string;
+            verifiedCount: number;
+            minimumSessions: number;
+            defenseEligible: boolean;
+        }>;
     };
     supervisorLabel: string | null;
     quickAccess: {
@@ -192,6 +200,37 @@ export const buildStudentDashboardView = (
     );
     const latestDocument = dashboard.latest_document;
 
+    const verifiedByLecturer = verified.map((entry) => {
+        const minSessions = entry.minimum_sessions ?? 8;
+        return {
+            supervisionId: entry.supervision_id,
+            lecturerName: entry.lecturer_name,
+            verifiedCount: entry.verified_count,
+            minimumSessions: minSessions,
+            defenseEligible:
+                entry.defense_eligible ?? entry.verified_count >= minSessions,
+        };
+    });
+    const targetTotal =
+        verifiedByLecturer.length > 0
+            ? verifiedByLecturer.reduce(
+                  (sum, entry) => sum + entry.minimumSessions,
+                  0,
+              )
+            : 8;
+    const allEligible =
+        verifiedByLecturer.length > 0 &&
+        verifiedByLecturer.every((entry) => entry.defenseEligible);
+    const remainingTotal =
+        verifiedByLecturer.length > 0
+            ? verifiedByLecturer.reduce(
+                  (sum, entry) =>
+                      sum +
+                      Math.max(0, entry.minimumSessions - entry.verifiedCount),
+                  0,
+              )
+            : Math.max(0, 8 - verifiedTotal);
+
     return {
         ...buildStudentHeader(userName, now),
         unreadNotifications: dashboard.badges.unread_notifications,
@@ -205,12 +244,13 @@ export const buildStudentDashboardView = (
         ),
         progress: {
             total: verifiedTotal,
-            target: 8,
-            valueLabel: `${verifiedTotal} dari 8`,
-            caption:
-                verifiedTotal >= 8
-                    ? 'Syarat minimal bimbingan terpenuhi'
-                    : `${8 - verifiedTotal} lagi untuk syarat sidang`,
+            target: targetTotal,
+            defenseEligible: allEligible,
+            valueLabel: `${verifiedTotal} dari ${targetTotal}`,
+            caption: allEligible
+                ? 'Syarat minimal bimbingan terpenuhi'
+                : `${remainingTotal} lagi untuk syarat sidang`,
+            byLecturer: verifiedByLecturer,
         },
         supervisorLabel:
             lecturerNames.length > 0 ? lecturerNames.join(', ') : null,

@@ -20,6 +20,7 @@ export const API_ENDPOINTS = {
         SESSION_CANCEL: '/api/v1/student/sessions/:sessionId/cancel',
         SESSION_NOTES: '/api/v1/student/sessions/:sessionId/notes',
         LOGBOOK: '/api/v1/student/logbook',
+        LOGBOOK_EXPORT: '/api/v1/student/logbook/export',
         DOCUMENTS: '/api/v1/student/documents',
     },
     LECTURER: {
@@ -126,7 +127,7 @@ export const SESSION_DURATION_LIMITS = {
     DEFAULT: 30,
 } as const;
 
-export const CANCELLATION_CUTOFF_HOURS = 2;
+export const CANCELLATION_CUTOFF_HOURS = 24;
 
 export const AVAILABILITY_LIMITS = {
     MIN_DAY_OF_WEEK: 1,

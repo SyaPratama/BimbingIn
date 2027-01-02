@@ -2123,6 +2123,28 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /student/logbook/export:
+    get:
+      operationId: studentExportLogbook
+      summary: Ekspor logbook mahasiswa PDF dengan QR verifikasi
+      description: Mengunduh berkas PDF logbook bimbingan milik mahasiswa yang login beserta QR code dan checksum SHA-256 untuk verifikasi keaslian.
+      tags: [Student]
+      security:
+        - SanctumBearerAuth: []
+        - SanctumSpaCookie: []
+      responses:
+        '200':
+          description: Berkas PDF logbook mahasiswa sebagai attachment.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /student/documents:
     get:
       operationId: studentDocuments

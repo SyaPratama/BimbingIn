@@ -191,12 +191,8 @@ export default function StudentSession({ sessionId }: StudentSessionProps) {
     }
 
     const waitingForNote =
-        session &&
-        (canEditNote(session, existingNote?.verification_status ?? null) ||
-            (session.status === 'completed' &&
-                (!existingNote ||
-                    existingNote.verification_status === 'draft' ||
-                    existingNote.verification_status === 'revision_needed')));
+        session !== undefined &&
+        canEditNote(session, existingNote?.verification_status ?? null);
 
     const statusPill = (() => {
         if (!session) {

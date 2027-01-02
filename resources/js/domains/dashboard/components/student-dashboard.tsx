@@ -38,8 +38,6 @@ type Props = {
 
 type NearestSessionView = NonNullable<StudentDashboardView['nearestSession']>;
 
-const DEFAULT_MIN_SESSIONS = 8;
-
 const NextSessionBanner = ({
     session,
     teamSlug,
@@ -140,7 +138,7 @@ const ProgressCard = ({
 }) => {
     const ratio = Math.min(
         100,
-        Math.round((progress.total / DEFAULT_MIN_SESSIONS) * 100),
+        Math.round((progress.total / Math.max(1, progress.target)) * 100),
     );
 
     return (
@@ -162,6 +160,23 @@ const ProgressCard = ({
                     style={{ width: `${ratio}%` }}
                 />
             </div>
+            {progress.byLecturer.length > 1 ? (
+                <ul className="flex flex-col gap-1">
+                    {progress.byLecturer.map((item) => (
+                        <li
+                            key={item.supervisionId}
+                            className="flex items-center justify-between gap-2 text-xs leading-4 text-[#5A6A80]"
+                        >
+                            <span className="truncate">
+                                {item.lecturerName}
+                            </span>
+                            <span className="shrink-0 font-semibold text-navy-800">
+                                {item.verifiedCount} / {item.minimumSessions}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
             <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 flex-1 text-xs leading-4 font-medium text-[#5A6A80]">
                     {progress.caption}

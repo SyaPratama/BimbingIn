@@ -280,7 +280,7 @@ describe('StudentDocumentDetail page', () => {
         await waitFor(() => {
             expect(
                 studentPortalService.fetchDocumentVersionBlob,
-            ).toHaveBeenCalledWith('ver-2');
+            ).toHaveBeenCalledWith('ver-2', 'original');
             expect(saveBlobAsFile).toHaveBeenCalledWith(blob, 'bab2-v2.pdf');
         });
 
@@ -300,7 +300,7 @@ describe('StudentDocumentDetail page', () => {
         await waitFor(() => {
             expect(
                 studentPortalService.fetchDocumentVersionBlob,
-            ).toHaveBeenLastCalledWith('ver-3');
+            ).toHaveBeenLastCalledWith('ver-3', 'original');
             expect(saveBlobAsFile).toHaveBeenLastCalledWith(
                 blob,
                 'bab2-v3.pdf',

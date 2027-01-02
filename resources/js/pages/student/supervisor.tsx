@@ -1,12 +1,23 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { UserPlus } from 'lucide-react';
+import { Loader2, UserPlus } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     StudentAppBar,
     StudentSubpageFrame,
 } from '@/domains/student/components/student-subpage-shell';
 import {
+    useEndSupervisionApplication,
     useStudentLecturers,
+    useStudentSupervisionApplications,
     useStudentSupervisions,
 } from '@/domains/student/hooks/use-student-portal';
 import {
@@ -15,7 +26,12 @@ import {
 } from '@/domains/student/utils/student-document-view';
 import { dashboard as dashboardRoute } from '@/routes';
 import { create as scheduleCreateRoute } from '@/routes/student/schedule';
+import { index as applicationsIndexRoute } from '@/routes/student/supervision-applications';
 import { index as supervisorsIndexRoute } from '@/routes/student/supervisors';
+import {
+    getUserFriendlyMessage,
+    handleApiError,
+} from '@/shared/utils/error-handler';
 
 const GUIDANCE_TYPE_LABELS: Record<string, string> = {
     skripsi: 'Skripsi / Tugas Akhir',
@@ -46,13 +62,62 @@ export default function StudentSupervisor() {
         refetch,
     } = useStudentSupervisions();
     const { data: lecturers = [] } = useStudentLecturers();
+    const { data: applications = [] } = useStudentSupervisionApplications();
+    const endMutation = useEndSupervisionApplication();
+
+    const [endTarget, setEndTarget] = useState<{
+        applicationId: string;
+        lecturerName: string;
+    } | null>(null);
+    const [endReason, setEndReason] = useState('');
+    const [endError, setEndError] = useState<string | null>(null);
 
     const dashboardHref = dashboardRoute({ current_team: teamSlug }).url;
+    const supervisorsHref = supervisorsIndexRoute({
+        current_team: teamSlug,
+    }).url;
+    const applicationsHref = applicationsIndexRoute({
+        current_team: teamSlug,
+    }).url;
+
     const activeSupervisions = supervisions.filter(
         (item) => item.status === 'active',
     );
     const displaySupervisions =
         activeSupervisions.length > 0 ? activeSupervisions : supervisions;
+
+    const handleConfirmEnd = () => {
+        if (!endTarget) {
+            return;
+        }
+        const trimmed = endReason.trim();
+        if (!trimmed) {
+            setEndError('Alasan pengakhiran bimbingan wajib diisi.');
+            return;
+        }
+        setEndError(null);
+
+        endMutation.mutate(
+            {
+                applicationId: endTarget.applicationId,
+                reason: trimmed,
+            },
+            {
+                onSuccess: () => {
+                    setEndTarget(null);
+                    setEndReason('');
+                    toast.success('Hubungan bimbingan berhasil diakhiri');
+                },
+                onError: (error) => {
+                    const message = getUserFriendlyMessage(
+                        handleApiError(error),
+                    );
+                    setEndError(message);
+                    toast.error(message);
+                },
+            },
+        );
+    };
 
     return (
         <>
@@ -111,15 +176,19 @@ export default function StudentSupervisor() {
                                 </p>
                             </div>
                             <Link
-                                href={
-                                    supervisorsIndexRoute({
-                                        current_team: teamSlug,
-                                    }).url
-                                }
+                                href={supervisorsHref}
                                 className="flex h-12 w-full items-center justify-center rounded-full bg-navy-800 px-5 text-[15px] leading-5 font-semibold text-white transition-colors hover:bg-navy-700"
                             >
                                 Cari dosen pembimbing
                             </Link>
+                            {applications.length > 0 ? (
+                                <Link
+                                    href={applicationsHref}
+                                    className="flex h-10 w-full items-center justify-center rounded-full text-sm leading-5 font-semibold text-navy-800 transition-colors hover:bg-navy-050"
+                                >
+                                    Lihat status pengajuan
+                                </Link>
+                            ) : null}
                         </section>
                     ) : (
                         <>
@@ -127,6 +196,11 @@ export default function StudentSupervisor() {
                                 const lecturerMeta = lecturers.find(
                                     (item) =>
                                         item.id === supervision.lecturer.id,
+                                );
+                                const acceptedApplication = applications.find(
+                                    (app) =>
+                                        app.status === 'accepted' &&
+                                        app.supervision_id === supervision.id,
                                 );
                                 const scheduleCreateHref = scheduleCreateRoute(
                                     { current_team: teamSlug },
@@ -225,6 +299,29 @@ export default function StudentSupervisor() {
                                                 label="Target bimbingan terverifikasi"
                                                 value={`${supervision.minimum_sessions ?? 8} sesi`}
                                             />
+                                            {acceptedApplication &&
+                                            supervision.status === 'active' ? (
+                                                <div className="border-t border-[#DCE3EC] pt-3">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setEndReason('');
+                                                            setEndError(null);
+                                                            setEndTarget({
+                                                                applicationId:
+                                                                    acceptedApplication.id,
+                                                                lecturerName:
+                                                                    supervision
+                                                                        .lecturer
+                                                                        .name,
+                                                            });
+                                                        }}
+                                                        className="text-xs leading-4 font-semibold text-[#A3231B] hover:underline"
+                                                    >
+                                                        Akhiri bimbingan ini
+                                                    </button>
+                                                </div>
+                                            ) : null}
                                         </section>
                                     </div>
                                 );
@@ -249,16 +346,92 @@ export default function StudentSupervisor() {
                                     Ajukan jadwal
                                 </Link>
                                 <Link
-                                    href={dashboardHref}
+                                    href={supervisorsHref}
+                                    className="flex h-12 w-full items-center justify-center rounded-full border border-[#C3CEDD] bg-white px-5 text-[15px] leading-5 font-semibold text-navy-800 transition-colors hover:bg-navy-050"
+                                >
+                                    Ajukan pembimbing lain
+                                </Link>
+                                <Link
+                                    href={applicationsHref}
                                     className="flex h-10 w-full items-center justify-center rounded-full text-sm leading-5 font-semibold text-navy-800 transition-colors hover:bg-navy-050"
                                 >
-                                    Kembali ke Beranda
+                                    Lihat riwayat &amp; status pengajuan
                                 </Link>
                             </div>
                         </>
                     )}
                 </main>
             </StudentSubpageFrame>
+
+            <Dialog
+                open={endTarget !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setEndTarget(null);
+                        setEndError(null);
+                    }
+                }}
+            >
+                <DialogContent className="rounded-[24px] border-[#DCE3EC] p-6 sm:max-w-[390px]">
+                    <DialogHeader className="text-left">
+                        <DialogTitle className="font-display text-[20px] leading-7 font-semibold text-navy-900">
+                            Akhiri bimbingan?
+                        </DialogTitle>
+                        <DialogDescription className="text-sm leading-5 text-[#5A6A80]">
+                            Hubungan bimbingan aktif dengan{' '}
+                            {endTarget?.lecturerName} akan diakhiri. Riwayat
+                            logbook dan dokumen tetap tersimpan.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="mt-1 flex flex-col gap-3">
+                        <div className="flex flex-col gap-1.5">
+                            <label
+                                htmlFor="end-supervision-reason"
+                                className="text-xs font-semibold text-[#101B2D]"
+                            >
+                                Alasan pengakhiran (wajib)
+                            </label>
+                            <textarea
+                                id="end-supervision-reason"
+                                rows={3}
+                                value={endReason}
+                                onChange={(event) =>
+                                    setEndReason(event.target.value)
+                                }
+                                placeholder="Contoh: perubahan topik penelitian sehingga berpindah pembimbing."
+                                className="w-full rounded-xl border border-[#DCE3EC] bg-white px-3 py-2.5 text-sm text-[#101B2D] placeholder:text-[#5A6A80]"
+                            />
+                        </div>
+                        {endError ? (
+                            <p
+                                role="alert"
+                                className="text-xs font-medium text-[#A3231B]"
+                            >
+                                {endError}
+                            </p>
+                        ) : null}
+                        <button
+                            type="button"
+                            disabled={endMutation.isPending}
+                            onClick={handleConfirmEnd}
+                            className="flex h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] leading-5 font-semibold text-[#A3231B] transition-colors hover:bg-[#FDECEC] disabled:opacity-60"
+                        >
+                            {endMutation.isPending ? (
+                                <Loader2 className="size-4 animate-spin" />
+                            ) : null}
+                            Ya, akhiri bimbingan
+                        </button>
+                        <button
+                            type="button"
+                            disabled={endMutation.isPending}
+                            onClick={() => setEndTarget(null)}
+                            className="flex h-12 w-full items-center justify-center rounded-full bg-navy-800 px-5 text-[15px] leading-5 font-semibold text-white transition-colors hover:bg-navy-700"
+                        >
+                            Batal
+                        </button>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </>
     );
 }

@@ -188,9 +188,26 @@ describe('buildStudentDashboardView', () => {
 
         expect(view.progress).toEqual({
             total: 5,
-            target: 8,
-            valueLabel: '5 dari 8',
-            caption: '3 lagi untuk syarat sidang',
+            target: 16,
+            defenseEligible: false,
+            valueLabel: '5 dari 16',
+            caption: '11 lagi untuk syarat sidang',
+            byLecturer: [
+                {
+                    supervisionId: 'supervision-1',
+                    lecturerName: 'Jane Smith',
+                    verifiedCount: 2,
+                    minimumSessions: 8,
+                    defenseEligible: false,
+                },
+                {
+                    supervisionId: 'supervision-2',
+                    lecturerName: 'Budi Santoso',
+                    verifiedCount: 3,
+                    minimumSessions: 8,
+                    defenseEligible: false,
+                },
+            ],
         });
         expect(view.quickAccess.lecturers).toBe('Jane Smith, Budi Santoso');
         expect(view.quickAccess.logbook).toBe('5 terverifikasi');
@@ -205,8 +222,10 @@ describe('buildStudentDashboardView', () => {
         expect(view.progress).toEqual({
             total: 0,
             target: 8,
+            defenseEligible: false,
             valueLabel: '0 dari 8',
             caption: '8 lagi untuk syarat sidang',
+            byLecturer: [],
         });
         expect(view.quickAccess.lecturers).toBe('Belum ada pembimbing');
         expect(view.quickAccess.logbook).toBe('0 terverifikasi');

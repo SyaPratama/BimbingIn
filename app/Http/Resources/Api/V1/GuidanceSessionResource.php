@@ -35,7 +35,11 @@ class GuidanceSessionResource extends JsonResource
             'scheduled_at' => $this->scheduled_at->toISOString(),
             'duration_minutes' => $this->duration_minutes,
             'mode' => $this->mode->value,
-            'location_or_url' => $status === GuidanceSessionStatus::Approved ? $this->location_or_url : null,
+            'location_or_url' => in_array($status, [
+                GuidanceSessionStatus::Approved,
+                GuidanceSessionStatus::Rescheduled,
+                GuidanceSessionStatus::Completed,
+            ], true) ? $this->location_or_url : null,
             'status' => $status->value,
             'status_reason' => $this->status_reason,
             'decided_at' => $this->decided_at?->toISOString(),

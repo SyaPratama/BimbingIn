@@ -108,9 +108,9 @@ describe('StudentDashboard', () => {
             screen.getByText('Dr. Budi Santoso · Ruang 3.2'),
         ).toBeInTheDocument();
 
-        expect(screen.getByText('6 dari 8')).toBeInTheDocument();
+        expect(screen.getByText('6 dari 16')).toBeInTheDocument();
         expect(
-            screen.getByText('2 lagi untuk syarat sidang'),
+            screen.getByText('10 lagi untuk syarat sidang'),
         ).toBeInTheDocument();
 
         const main = screen.getByRole('main');
@@ -238,7 +238,12 @@ describe('StudentDashboard', () => {
         );
 
         expect(await screen.findByText('Revisi BAB I')).toBeInTheDocument();
-        expect(screen.getByText('Dr. Budi Santoso')).toBeInTheDocument();
+        const banner = screen.getByRole('region', {
+            name: 'Bimbingan berikutnya',
+        });
+        expect(
+            within(banner).getByText('Dr. Budi Santoso'),
+        ).toBeInTheDocument();
     });
 
     it('shows an error state and retries the dashboard request', async () => {

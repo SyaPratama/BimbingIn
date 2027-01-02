@@ -42,6 +42,7 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('student/sessions/{sessionId}/cancel', [StudentSchedulingController::class, 'sessionCancel']);
             Route::post('student/sessions/{sessionId}/notes', [NotesController::class, 'studentSave']);
             Route::get('student/logbook', [NotesController::class, 'studentLogbook']);
+            Route::get('student/logbook/export', [NotesController::class, 'studentLogbookExport']);
             Route::get('student/dashboard', [DashboardController::class, 'student']);
             Route::get('student/documents', [DocumentsController::class, 'studentIndex']);
             Route::post('student/documents', [DocumentsController::class, 'studentStore']);

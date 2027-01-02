@@ -4,6 +4,7 @@ import {
     cancelStudentSupervisionApplication,
     createStudentSession,
     createStudentSupervisionApplication,
+    endStudentSupervisionApplication,
     fetchStudentAvailabilities,
     fetchStudentDocument,
     fetchStudentDocuments,
@@ -76,6 +77,31 @@ export const useCancelSupervisionApplication = () => {
         onSuccess: () => {
             void queryClient.invalidateQueries({
                 queryKey: QUERY_KEYS.SUPERVISION_APPLICATIONS,
+            });
+            void queryClient.invalidateQueries({
+                queryKey: ['student-dashboard'],
+            });
+        },
+    });
+};
+
+export const useEndSupervisionApplication = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({
+            applicationId,
+            reason,
+        }: {
+            applicationId: string;
+            reason: string;
+        }) => endStudentSupervisionApplication({ applicationId, reason }),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({
+                queryKey: QUERY_KEYS.SUPERVISION_APPLICATIONS,
+            });
+            void queryClient.invalidateQueries({
+                queryKey: QUERY_KEYS.SUPERVISIONS,
             });
             void queryClient.invalidateQueries({
                 queryKey: ['student-dashboard'],

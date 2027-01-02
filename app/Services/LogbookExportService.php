@@ -74,4 +74,53 @@ final class LogbookExportService
     {
         return Excel::download(new LogbookExport($this->rows($lecturer)), 'logbook-bimbingan.xlsx', ExcelWriter::XLSX);
     }
+
+    /** @return array<int, array<string, mixed>> */
+    public function studentRows(User $student): array
+    {
+        $rows = [];
+
+        $sessions = GuidanceSession::query()
+            ->with(['note', 'supervision.lecturer'])
+            ->whereHas('supervision', fn ($query) => $query->where('student_id', $student->getKey()))
+            ->orderBy('scheduled_at')
+            ->get();
+
+        foreach ($sessions as $session) {
+            $rows[] = [
+                'lecturer_name' => $session->supervision->lecturer->name,
+                'role_type' => $session->supervision->role_type->value,
+                'topic' => $session->topic,
+                'scheduled_at' => $session->scheduled_at->toISOString(),
+                'session_status' => $session->status->value,
+                'verification_status' => $session->note?->verification_status->value,
+                'discussion_summary' => $session->note?->discussion_summary,
+                'next_action_plan' => $session->note?->next_action_plan,
+                'lecturer_feedback' => $session->note?->lecturer_feedback,
+                'submitted_at' => $session->note?->submitted_at?->toISOString(),
+                'verified_at' => $session->note?->verified_at?->toISOString(),
+            ];
+        }
+
+        return $rows;
+    }
+
+    public function studentPdf(User $student): Response
+    {
+        $rows = $this->studentRows($student);
+        $checksum = $this->checksum($rows);
+        $qr = (new Builder)->build(
+            data: 'BimbingIn student logbook verification: sha256:'.$checksum,
+            size: 140,
+            margin: 4,
+        );
+
+        return Pdf::loadView('pdf.student-logbook', [
+            'student' => $student,
+            'rows' => $rows,
+            'checksum' => $checksum,
+            'generatedAt' => now()->toISOString(),
+            'qrCode' => $qr->getDataUri(),
+        ])->setPaper('a4', 'landscape')->download('logbook-bimbingan-mahasiswa.pdf');
+    }
 }
