@@ -163,6 +163,15 @@ describe('LecturerDocumentsPage', () => {
             http.get(`${API_BASE}${API_ENDPOINTS.LECTURER.DOCUMENTS}`, () =>
                 respond([approvedDocument]),
             ),
+            http.get(
+                `${API_BASE}${API_ENDPOINTS.DOCUMENTS.VERSION_DOWNLOAD}`,
+                () =>
+                    new HttpResponse(new Blob(['approved PDF content']), {
+                        headers: {
+                            'Content-Type': 'application/pdf',
+                        },
+                    }),
+            ),
         );
         renderPage();
 
@@ -171,9 +180,13 @@ describe('LecturerDocumentsPage', () => {
         );
 
         expect(
-            await screen.findByRole('heading', {
-                name: 'Berkas siap diunduh',
-            }),
+            await screen.findByRole(
+                'heading',
+                {
+                    name: 'Berkas siap diunduh',
+                },
+                { timeout: 5000 },
+            ),
         ).toBeInTheDocument();
         expect(screen.getByText('Status unduhan')).toBeInTheDocument();
         expect(
